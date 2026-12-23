@@ -2247,13 +2247,14 @@ window.RayanRoomConfig={host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publisha
 let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
 let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true;
 document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="12" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
+el('roomInput').inputMode='numeric';el('roomInput').maxLength=8;
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
 document.querySelector('main > header').before(roomBar);
 const roomLabel=document.createElement('span');roomBar.append(roomLabel);
 roomLabel.style.cssText='font-size:20px;font-weight:700;user-select:all';
 const createRoomBarButton=document.createElement('button');createRoomBarButton.textContent='Создать комнату';roomBar.append(createRoomBarButton);
 createRoomBarButton.onclick=()=>el('startHost').click();
-const joinBarInput=document.createElement('input');joinBarInput.id='roomJoinBarInput';joinBarInput.placeholder='Код друга';joinBarInput.maxLength=8;
+const joinBarInput=document.createElement('input');joinBarInput.id='roomJoinBarInput';joinBarInput.placeholder='Код друга';joinBarInput.maxLength=8;joinBarInput.inputMode='numeric';
 joinBarInput.setAttribute('aria-label','Код комнаты друга');
 joinBarInput.style.cssText='padding:8px;border-radius:8px;background:#172820;color:#fff0d0;border:1px solid #82956f;font:inherit;width:130px';
 roomBar.append(joinBarInput);
@@ -2309,7 +2310,7 @@ el('startSolo').onclick=()=>startLocal(false,false);
 el('startBot').onclick=()=>startLocal(true,false);
 el('startLocal').onclick=()=>startLocal(false,true);
 function roomRandom(){
- const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint8Array(8);crypto.getRandomValues(a);
+ const chars='0123456789',a=new Uint8Array(8);crypto.getRandomValues(a);
  return Array.from(a,n=>chars[n%chars.length]).join('');
 }
 function roomSend(payload){
@@ -2317,6 +2318,25 @@ function roomSend(payload){
  roomSocket.send(JSON.stringify({topic:'realtime:forest-room-'+roomCode,event:'broadcast',payload:{type:'broadcast',event:'game',payload}}));
 }
 function roomPosition(){return {id:roomId,x:p.x,y:p.y,z:p.z||0,heading:angle}}
+function homeForPlayer(a){
+ if(a.x>210&&a.x<730&&a.y>175&&a.y<550)return {kind:'base',z:(a.z||0)>=80?90:0};
+ const h=villageHomes.find(h=>a.x>h.x+15&&a.x<h.x+165&&a.y>h.y+15&&a.y<h.y+135);
+ return h?{kind:'village',home:h,z:0}:null;
+}
+function sharedHomeSpawn(host){
+ const home=homeForPlayer(host);
+ let spots,z=0;
+ if(home?.kind==='village'){
+  const h=home.home;spots=[[h.x+90,h.y+95],[h.x+105,h.y+90],[h.x+80,h.y+85]];
+ }else if(home?.kind==='base'&&home.z===90){
+  z=90;spots=[[450,380],[510,400],[410,380]];
+ }else spots=[[480,370],[530,390],[430,390]];
+ const [x,y]=spots.find(([x,y])=>Math.hypot(x-host.x,y-host.y)>28)||spots[0];
+ return {x,y,z};
+}
+function placeAtSharedHome(host){
+ const spot=sharedHomeSpawn(host);p.x=spot.x;p.y=spot.y;p.z=spot.z;upstairs=spot.z>=85;
+}
 function roomReceive(msg){
  if(!msg||msg.id===roomId)return;
  if(roomRole==='host'){
@@ -2330,7 +2350,7 @@ function roomReceive(msg){
   if(!host||!Number.isFinite(host.x)||!Number.isFinite(host.y))return;
   roomLastWorld=Date.now();
   if(!roomJoined){
-   roomJoined=true;p.x=host.x+25;p.y=host.y+25;p.z=host.z||0;upstairs=p.z>=85;
+   roomJoined=true;placeAtSharedHome(host);
    setCompanions(false,false);hideStartMenu();startStatus('');
   }
   remoteFigures=msg.players.filter(v=>v.id!==roomId&&Number.isFinite(v.x)&&Number.isFinite(v.y));
@@ -2369,12 +2389,16 @@ function showRoomBar(){
 }
 el('startHost').onclick=async()=>{
  closeRoom();setCompanions(false,false);startStatus('Создаём комнату…');
- try{await connectRoom(roomRandom(),'host');showRoomBar();hideStartMenu();roomForceCuts=true}
+ try{
+  await connectRoom(roomRandom(),'host');
+  if(!homeForPlayer(p)){p.x=480;p.y=370;p.z=0;upstairs=false}
+  showRoomBar();hideStartMenu();roomForceCuts=true
+ }
  catch{closeRoom();startStatus('Не удалось создать комнату. Проверь интернет.')}
 };
 el('startJoin').onclick=async()=>{
  const code=el('roomInput').value.trim().toUpperCase();
- if(!/^[A-Z2-9]{8}$/.test(code)){startStatus('Введи 8 символов кода.');return}
+ if(!/^[A-Z0-9]{8}$/.test(code)){startStatus('Введи 8 цифр кода.');return}
  closeRoom();startStatus('Ищем комнату…');
  try{
   await connectRoom(code,'guest');remoteMode=true;roomLastWorld=Date.now();
