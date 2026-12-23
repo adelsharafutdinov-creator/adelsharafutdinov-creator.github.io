@@ -105,7 +105,7 @@ if(window.renderForest && window.firstPerson){window.renderForest()}else{let ox=
 rect(0,0,1000,580,'#3b5936');g.save();g.translate(-ox,-oy);
 for(let i=0;i<1000;i++){let x=rand(i+1200)*16000,y=rand(i+2400)*12000;if(x<ox-10||x>ox+1010||y<oy-10||y>oy+590)continue;rect(x,y,4,2,'#60784a');if(i%9===0)circle(x,y,3,'#d7b76c')}
 if(Math.hypot(p.x-15200,p.y-11100)<1800){rect(14800,10850,1100,1100,'#8a8052');for(let j=0;j<3;j++){rect(14850+j*300,11050,90,90,'#9b633e');g.fillStyle='#653e30';g.beginPath();g.moveTo(14800+j*110,11050);g.lineTo(14995+j*300,10900);g.lineTo(15150+j*300,11050);g.fill()}label('Деревня · Глава 2',15200,10880,22)}for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();drawVillageTop();drawFieldsTop();for(const m of dugMines){circle(m.x,m.y,47,'#88775b');circle(m.x,m.y,34,'#242821')}for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
-for(let a of animals){if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
+ for(let a of animals){if(a.flashUntil>performance.now())circle(a.x,a.y,22,'#f05248');if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
 if(t%180>60)for(let a of shadows)icon(a.type,a.x,a.y,32);
 circle(p.x,p.y+9,15,'#253c2b');circle(p.x,p.y-4,13,'#edc296');rect(p.x-10,p.y+4,20,16,'#e1a34e');circle(p.x,p.y-13,12,'#5b3b29');g.restore();
 if(t%180>60){rect(0,0,1000,580,'rgba(24,30,69,.31)')}
@@ -399,6 +399,7 @@ function petMove(a,X,Y){
 window.updatePets=dt=>{
  for(let a of animals.filter(a=>a.tamed)){
   if(a.type==='🐄'&&a.milkHoldUntil>t)continue;
+  if(a.nudgedUntil>t||!characterCanMove(a,20))continue;
   let ownerInside=p.x>202&&p.x<738&&p.y>162&&p.y<558;
   let petInside=a.x>202&&a.x<738&&a.y>162&&a.y<558;
   let target=p;
@@ -478,6 +479,7 @@ reset=function(){resetWithPets();populateWildlife()};
 populateWildlife();
 window.updateWildlife=dt=>{
  for(let a of animals){
+  if(a.nudgedUntil>t||!characterCanMove(a,20))continue;
   if(a.tamed)continue;
   let home=Math.hypot(a.x-a.homeX,a.y-a.homeY);
   if(home>100)a.heading=Math.atan2(a.homeY-a.y,a.homeX-a.x);
@@ -693,25 +695,6 @@ drawVolume=function(face,a,type,heading){
  const flash=a.flashUntil>performance.now();
  return volumeBeforeFlash(flash?(points,color)=>face(points,'#f05248'):face,a,type,heading);
 };
-let lastCreatureClick=0;
-c.addEventListener('click',e=>{
- if(e.button!==0||s.hp<=0||!document.getElementById('inventoryPanel').hidden)return;
- let now=performance.now();if(now-lastCreatureClick<300)return;
- let targets=[...visitors,...spiders].map(a=>{
-  let dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);
-  let bearing=Math.atan2(dy,dx),delta=Math.atan2(Math.sin(bearing-angle),Math.cos(bearing-angle));
-  return {a,dx,dy,d,delta};
- }).filter(v=>v.d<125&&Math.abs(v.delta)<.65).sort((a,b)=>a.d-b.d);
- if(!targets.length)return;
- let hit=targets[0];lastCreatureClick=now;
- hit.a.flashUntil=now+420;if(damageMob(hit.a,1))return;
- let d=hit.d||1,dx=hit.dx/d,dy=hit.dy/d;
- for(let i=0;i<12;i++){
-  let X=hit.a.x+dx*4,Y=hit.a.y+dy*4;
-  if(walls.some(b=>overlaps(X,Y,9,b))||segmentDistance(X,Y,...doorSegment())<11)break;
-  hit.a.x=X;hit.a.y=Y;
- }
-});
 </script>
 <script>
 window.computerMap=false;
@@ -1087,6 +1070,7 @@ window.updateVisitors=dt=>{
  for(let a of animals){
   if(!a.tamed||a.resting||!['🐕','🐇','🐔'].includes(a.type))continue;
   if(a.type==='🐕'&&!(a.energy>0))continue;
+  if(a.nudgedUntil>t||a.hp===0)continue;
   let target=[...visitors,...spiders].filter(v=>Math.hypot(v.x-a.x,v.y-a.y)<150)
    .sort((u,v)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(v.x-a.x,v.y-a.y))[0];
   if(!target)continue;
@@ -1815,7 +1799,7 @@ addEventListener('keyup',e=>allyHeld.delete(e.code),true);
 addEventListener('blur',()=>allyHeld.clear());
 function updateAllies(dt){
  if(botEnabled&&botAlly)updateAutonomousBot(dt);
- if(localEnabled&&localAlly){
+ if(localEnabled&&localAlly&&characterCanMove(localAlly,100)&&!(localAlly.nudgedUntil>t)){
   let x=0,y=0;for(const k of allyHeld){x+=localKeys[k][0];y+=localKeys[k][1]}
   const n=Math.hypot(x,y)||1;moveAlly(localAlly,x/n*120*dt,y/n*120*dt);
  }
@@ -1829,7 +1813,7 @@ function drawAllAllies(face){
   if(Math.hypot(a.x-p.x,a.y-p.y)>950)continue;
   const z=a.z||0,x=a.x,y=a.y;
  const cs=Math.cos(a.heading||0),sn=Math.sin(a.heading||0);
- function avatarFace(pts,col){face(pts.map(([X,Y,Z])=>[x+(X-x)*cs-(Y-y)*sn,y+(X-x)*sn+(Y-y)*cs,Z]),col)}
+ function avatarFace(pts,col){face(pts.map(([X,Y,Z])=>[x+(X-x)*cs-(Y-y)*sn,y+(X-x)*sn+(Y-y)*cs,Z]),a.flashUntil>performance.now()?'#f05248':col)}
   function block(l,b,h,L,B,H,c){
    avatarFace([[l,b,h],[L,b,h],[L,b,H],[l,b,H]],c[0]);
    avatarFace([[L,B,h],[l,B,h],[l,B,H],[L,B,H]],c[1]);
@@ -1856,7 +1840,7 @@ window.drawContext=()=>{
   g.fillStyle='#76b9e8';g.beginPath();g.arc(a.x-ox,a.y-oy,12,0,Math.PI*2);g.fill();
  }
 };
-let remoteFigures=[],peerLinks=new Map(),clientLink=null,myPeerId='local',remoteMode=false,remoteVisitors=[];
+let remoteFigures=[],peerLinks=new Map(),clientLink=null,myPeerId='local',remoteMode=false,remoteVisitors=[],remoteSpiders=[];
 function allyStatus(t){el('allyStatus').textContent=t}
 function encodeInvite(obj){return btoa(JSON.stringify(obj))}
 function decodeInvite(){return JSON.parse(atob(el('allyCode').value.trim()))}
@@ -1926,7 +1910,7 @@ function syncAllies(){
 }
 const visitorsBeforeRemote=window.updateVisitors;
 window.updateVisitors=dt=>{
- if(remoteMode){visitors=remoteVisitors;return}
+ if(remoteMode){visitors=remoteVisitors;spiders=remoteSpiders;return}
  visitorsBeforeRemote(dt);
 };
 const resetBeforeAllies=reset;
@@ -1968,8 +1952,12 @@ function drawVillage(face,box){
   box(X-58,y+24,0,X-19,y+63,32,plank);
   face([[X-58,y+24,32.2],[X-19,y+24,32.2],[X-19,y+63,32.2],[X-58,y+63,32.2]],'#684529');
  }
+ const residentBox=box,residentFace=face;
  for(let i=0;i<6;i++){
-  const x=villageResidents[i].x,y=villageResidents[i].y;
+  const resident=villageResidents[i],x=resident.x,y=resident.y;
+  const flash=resident.flashUntil>performance.now();
+  const box=(...args)=>{if(flash)args[6]=['#f05248','#d94a3f','#ff7162'];residentBox(...args)};
+  const face=(pts,col)=>residentFace(pts,flash?'#f05248':col);
   const z=Math.sin(t*5+i)*1.5;
   box(x-6,y-7,z,x+5,y-1,18,['#584837','#43382d','#6d5943']);
   box(x-6,y+1,-z,x+5,y+7,18,['#584837','#43382d','#6d5943']);
@@ -2012,7 +2000,7 @@ window.updateVisitors=dt=>{
  visitors=visitors.filter(a=>!(a.skeleton&&inVillage(a.x,a.y)));
 };
 </script><script>
-let hunger=10,hungerClock=0,regenClock=0,lastSurvivalHit=-100,seedCount=3;
+let hunger=10,hungerClock=0,regenClock=0,lastSurvivalHit=-100,seedCount=3,playerFlashUntil=0,playerHitSerial=0;
 const fields=[];
 for(const [x,y] of [[820,650],[866,650],[912,650],[958,650],[15770,11180],[15770,11226],[15770,11272],[15770,11318]]){
  fields.push({x,y,planted:true,readyAt:0});
@@ -2041,6 +2029,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&invPanel.hidden&&e
 function takeSurvivalHit(source){
  if(s.hp<=0||t-lastSurvivalHit<1.2)return;
  lastSurvivalHit=t;s.hp=Math.max(0,s.hp-10);regenClock=0;
+ playerFlashUntil=performance.now()+350;playerHitSerial++;
  if(source)pushPlayerAway(source,22);
 }
 function updateSurvival(dt){
@@ -2088,7 +2077,7 @@ window.drawContext=()=>{
 };
 const resetBeforeSurvival=reset;
 reset=function(){
- resetBeforeSurvival();hunger=10;hungerClock=0;regenClock=0;lastSurvivalHit=-100;seedCount=3;
+ resetBeforeSurvival();hunger=10;hungerClock=0;regenClock=0;lastSurvivalHit=-100;seedCount=3;playerFlashUntil=0;
  fields.forEach(f=>{f.planted=true;f.readyAt=0});paintHunger();
 };
 paintHunger();
@@ -2104,7 +2093,8 @@ function drawVillageTop(){
  }
  for(let i=0;i<6;i++){
   const x=villageResidents[i].x,y=villageResidents[i].y;
-  circle(x,y,10,'#765337');circle(x,y-5,6,'#bb8963');
+  const flash=villageResidents[i].flashUntil>performance.now();
+  circle(x,y,10,flash?'#f05248':'#765337');circle(x,y-5,6,flash?'#ff7162':'#bb8963');
  }
 }
 function drawFieldsTop(){
@@ -2262,6 +2252,7 @@ function nudgeBotFrom(a,v){
  const dx=a.x-v.x,dy=a.y-v.y,d=Math.hypot(dx,dy)||1;
  for(let i=0;i<5;i++)moveAlly(a,dx/d*3,dy/d*3);
  a.threatX=v.x;a.threatY=v.y;a.fleeUntil=t+2;
+ a.flashUntil=performance.now()+350;a.hitSerial=(a.hitSerial||0)+1;
  if(a.hp===0)a.recoverAt=t+8;
 }
 const resetBeforeBotPlan=reset;
@@ -2279,7 +2270,7 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 <script>
 window.RayanRoomConfig={host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"};
 let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
-let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0,roomMessageRef=1;
+let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0,roomMessageRef=1,roomMobSerial=0;
 document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="12" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
 el('roomInput').inputMode='numeric';el('roomInput').maxLength=8;
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
@@ -2337,7 +2328,7 @@ function closeRoom(){
  const ws=roomSocket;roomSocket=null;
  clearInterval(roomHeartbeat);roomHeartbeat=0;
  if(ws)ws.close();
- roomRole='';roomCode='';roomReady=false;roomJoined=false;roomPeers.clear();remoteMode=false;remoteFigures=[];remoteVisitors=[];
+ roomRole='';roomCode='';roomReady=false;roomJoined=false;roomPeers.clear();remoteMode=false;remoteFigures=[];remoteVisitors=[];remoteSpiders=[];
  refreshRoomBar();roomCutStamp='';roomForceCuts=true;
 }
 function startLocal(bot,local){closeRoom();setCompanions(bot,local);hideStartMenu()}
@@ -2352,7 +2343,7 @@ function roomSend(payload){
  if(roomSocket?.readyState!==WebSocket.OPEN||!roomReady)return;
  roomSocket.send(JSON.stringify({topic:'realtime:forest-room-'+roomCode,event:'broadcast',payload:{type:'broadcast',event:'game',payload},ref:String(++roomMessageRef),join_ref:'1'}));
 }
-function roomPosition(){return {id:roomId,x:p.x,y:p.y,z:p.z||0,heading:angle}}
+function roomPosition(){return {id:roomId,x:p.x,y:p.y,z:p.z||0,heading:angle,hp:s.hp,hitSerial:playerHitSerial}}
 function homeForPlayer(a){
  if(a.x>210&&a.x<730&&a.y>175&&a.y<550)return {kind:'base',z:(a.z||0)>=80?90:0};
  const h=villageHomes.find(h=>a.x>h.x+15&&a.x<h.x+165&&a.y>h.y+15&&a.y<h.y+135);
@@ -2377,7 +2368,8 @@ function roomReceive(msg){
  if(roomRole==='host'){
   if(msg.type==='hello'){roomForceCuts=true;syncAllies();return}
   if(msg.type==='position'&&typeof msg.id==='string'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
-   roomPeers.set(msg.id,{seen:Date.now(),figure:{id:msg.id,x:Math.max(0,Math.min(16000,msg.x)),y:Math.max(0,Math.min(12000,msg.y)),z:Math.max(0,Math.min(180,msg.z||0)),heading:msg.heading||0}});
+   const figure={id:msg.id,x:Math.max(0,Math.min(16000,msg.x)),y:Math.max(0,Math.min(12000,msg.y)),z:Math.max(0,Math.min(180,msg.z||0)),heading:msg.heading||0,hp:msg.hp,hitSerial:msg.hitSerial};
+   roomPeers.set(msg.id,{seen:Date.now(),figure:receivedFigure(figure,roomPeers.get(msg.id)?.figure)});
    if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
   }
  }else if(roomRole==='guest'&&msg.type==='world'&&Array.isArray(msg.players)){
@@ -2388,8 +2380,10 @@ function roomReceive(msg){
    roomJoined=true;clearInterval(roomJoinRetry);roomJoinRetry=0;placeAtSharedHome(host);
    setCompanions(false,false);hideStartMenu();startStatus('');
   }
-  remoteFigures=msg.players.filter(v=>v.id!==roomId&&Number.isFinite(v.x)&&Number.isFinite(v.y));
-  remoteVisitors=Array.isArray(msg.visitors)?msg.visitors.slice(0,20):[];
+  remoteFigures=msg.players.filter(v=>v.id!==roomId&&Number.isFinite(v.x)&&Number.isFinite(v.y))
+   .map(v=>receivedFigure(v,remoteFigures.find(old=>old.id===v.id)));
+  remoteVisitors=Array.isArray(msg.visitors)?msg.visitors.slice(0,20).map(v=>receivedFigure(v,remoteVisitors.find(old=>old.mobId===v.mobId))):[];
+  remoteSpiders=Array.isArray(msg.spiders)?msg.spiders.slice(0,20).map(v=>receivedFigure(v,remoteSpiders.find(old=>old.mobId===v.mobId))):[];
   if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
  }
 }
@@ -2467,7 +2461,8 @@ syncAllies=function(){
  const players=[roomPosition(),...others];
  if(botAlly)players.push({...botAlly,id:'bot-'+roomId});
  if(localAlly)players.push({...localAlly,id:'local-'+roomId});
- const msg={type:'world',id:roomId,host:roomId,players,visitors:visitors.map(v=>({x:v.x,y:v.y,heading:v.heading,kind:v.kind,skeleton:v.skeleton}))};
+ const packMob=v=>({mobId:v.mobId??=++roomMobSerial,x:v.x,y:v.y,heading:v.heading,kind:v.kind,skeleton:v.skeleton,hp:v.hp??3,hitSerial:v.hitSerial||0});
+ const msg={type:'world',id:roomId,host:roomId,players,visitors:visitors.map(packMob),spiders:spiders.map(packMob)};
  if(roomForceCuts||stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp;roomForceCuts=false}
  roomSend(msg);
 };
@@ -2549,6 +2544,7 @@ function updateVillageResidents(dt){
  const night=t%180>60;
  for(let i=0;i<villageResidents.length;i++){
   const v=villageResidents[i],h=v.home,cx=h.x+90,front=h.y+150;
+  if(!characterCanMove(v,30))continue;
   if(v.nudgedUntil>t)continue;
   const phase=night?'night':'day';
   if(v.phase!==phase){
@@ -2582,9 +2578,14 @@ function pushPlayerAway(source,amount){
  for(let i=0;i<Math.ceil(amount/3);i++)movePlayer(nx*3,ny*3);
 }
 </script><script>
-function nudgeFigure(a){
+function characterCanMove(a,max){
+ if(a.hp!==0)return true;
+ if(t<(a.recoverAt||Infinity))return false;
+ a.hp=max;delete a.recoverAt;return true;
+}
+function nudgeFigure(a,source=p){
  if(!a)return;
- const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy)||1;
+ const dx=a.x-source.x,dy=a.y-source.y,d=Math.hypot(dx,dy)||1;
  const nx=d===1&&dx===0?Math.cos(angle):dx/d,ny=d===1&&dx===0?Math.sin(angle):dy/d;
  for(let i=0;i<6;i++){
   const x=a.x+nx*3,y=a.y+ny*3;
@@ -2592,18 +2593,43 @@ function nudgeFigure(a){
   a.x=x;a.y=y;
  }
  a.nudgedUntil=t+.6;
+ a.flashUntil=performance.now()+350;a.hitSerial=(a.hitSerial||0)+1;
+}
+function hitCharacter(a,type,source=p,quiet=false){
+ if(!a)return;
+ if(type==='mob'){
+  if(remoteMode&&a.mobId!==undefined){
+   a.flashUntil=performance.now()+350;
+   roomSend({type:'hitMob',id:roomId,target:a.mobId,x:source.x,y:source.y});return;
+  }
+  if(damageMob(a,1)){if(!quiet)say('Моб побеждён.');return}
+  nudgeFigure(a,source);a.stunUntil=t+.6;
+  if(!quiet)say('Моб · ХП '+a.hp+'/3');
+  return;
+ }
+ const max=type==='ally'?100:type==='resident'?30:20;
+ if(a.hp===0)return;
+ a.hp=Math.max(0,(a.hp??max)-10);
+ if(a.hp===0)a.recoverAt=t+8;
+ nudgeFigure(a,source);
+ if(!quiet)say('ХП '+a.hp+'/'+max);
+}
+function receivedFigure(v,previous){
+ const changed=previous&&v.hitSerial!==undefined&&v.hitSerial!==previous.hitSerial;
+ return {...v,flashUntil:changed?performance.now()+350:(previous?.flashUntil||0)};
 }
 function visibleHitTarget(screenX,screenY){
  const targets=[
   ...[botAlly,localAlly].filter(Boolean).map(a=>({a,type:'ally'})),
   ...remoteFigures.map(a=>({a,type:'remote'})),
   ...villageResidents.map(a=>({a,type:'resident'})),
-  ...animals.map(a=>({a,type:'animal'}))
+  ...animals.map(a=>({a,type:'animal'})),
+  ...[...visitors,...spiders].map(a=>({a,type:'mob'}))
  ];
  let best=null,depth=Infinity;
  for(const target of targets){
   const a=target.a,dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);
-  const range=target.type==='animal'&&a.type==='🐄'?120:90;
+  const range=target.type==='mob'?125:target.type==='animal'&&a.type==='🐄'?120:90;
   if(d>range||Math.abs((a.z||0)-(p.z||0))>20)continue;
   let hit=false;
   if(window.firstPerson){
@@ -2622,25 +2648,51 @@ function visibleHitTarget(screenX,screenY){
  }
  return best;
 }
+let lastCharacterHit=-Infinity;
+let hitMode=false;
+const hitModeButton=document.createElement('button');
+hitModeButton.type='button';hitModeButton.textContent='Режим удара · выкл';
+hitModeButton.setAttribute('aria-pressed','false');
+hitModeButton.onclick=()=>{
+ hitMode=!hitMode;hitModeButton.textContent='Режим удара · '+(hitMode?'вкл':'выкл');
+ hitModeButton.setAttribute('aria-pressed',String(hitMode));
+};
+document.querySelector('.controls').prepend(hitModeButton);
 c.addEventListener('click',e=>{
  if(e.button!==0||gamePaused||mineOpen||startMenuOpen||!invPanel.hidden||s.hp<=0)return;
  const b=c.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width,y=(e.clientY-b.top)*580/b.height;
  const target=visibleHitTarget(x,y);if(!target)return;
  e.preventDefault();e.stopImmediatePropagation();
- if(target.type==='animal'&&target.a.type==='🐄'){
+ if(target.type==='animal'&&target.a.type==='🐄'&&!e.shiftKey&&!hitMode){
   if(!target.a.tamed){say('Сначала приручи корову.');return}
   milkCow(target.a);return;
  }
+ const now=performance.now();if(now-lastCharacterHit<250)return;lastCharacterHit=now;
  if(target.type==='remote'){roomSend({type:'nudge',id:roomId,target:target.a.id,x:p.x,y:p.y});return}
- nudgeFigure(target.a);say('Персонаж отшатнулся.');
+ hitCharacter(target.a,target.type);
 },true);
 const receiveBeforeNudges=roomReceive;
 roomReceive=function(msg){
- if(msg&&msg.type==='nudge'&&msg.target===roomId&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
-  if(Math.hypot(p.x-msg.x,p.y-msg.y)<120)takeSurvivalHit({x:msg.x,y:msg.y});
+ if(msg&&msg.type==='hitMob'&&roomRole==='host'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
+  const mob=[...visitors,...spiders].find(v=>v.mobId===msg.target);
+  if(mob&&Math.hypot(mob.x-msg.x,mob.y-msg.y)<125)hitCharacter(mob,'mob',{x:msg.x,y:msg.y},true);
+  return;
+ }
+ if(msg&&msg.type==='nudge'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
+  const source={x:msg.x,y:msg.y};
+  if(msg.target===roomId&&Math.hypot(p.x-msg.x,p.y-msg.y)<120)takeSurvivalHit(source);
+  else if(msg.target==='bot-'+roomId&&botAlly&&Math.hypot(botAlly.x-msg.x,botAlly.y-msg.y)<120)hitCharacter(botAlly,'ally',source,true);
+  else if(msg.target==='local-'+roomId&&localAlly&&Math.hypot(localAlly.x-msg.x,localAlly.y-msg.y)<120)hitCharacter(localAlly,'ally',source,true);
   return;
  }
  receiveBeforeNudges(msg);
+};
+const contextBeforeHitFlash=window.drawContext;
+window.drawContext=()=>{
+ contextBeforeHitFlash();
+ if(playerFlashUntil>performance.now()){
+  g.fillStyle='rgba(235,52,43,.16)';g.fillRect(0,0,1000,580);
+ }
 };
 </script></html>
 
