@@ -28,7 +28,7 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(gamePaused){last=now;requestAnimationFrame(safeFrame);return}
+ if(gamePaused||startMenuOpen){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{frame(now)}
  catch(error){
@@ -1749,16 +1749,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>allyHeld.delete(e.code),true);
 addEventListener('blur',()=>allyHeld.clear());
 function updateAllies(dt){
- if(botEnabled&&botAlly){
-  const a=botAlly,dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy);
-  if(d>45)moveAlly(a,dx/d*110*dt,dy/d*110*dt);
-  botWork+=dt;
-  if(botWork>8){
-   botWork=0;
-   const tr=trees.find(v=>!v.cut&&Math.hypot(v.x-a.x,v.y-a.y)<55);
-   if(tr){tr.cut=true;s.wood+=3;say('Помощник принёс дерево.')}
-  }
- }
+ if(botEnabled&&botAlly)updateAutonomousBot(dt);
  if(localEnabled&&localAlly){
   let x=0,y=0;for(const k of allyHeld){x+=localKeys[k][0];y+=localKeys[k][1]}
   const n=Math.hypot(x,y)||1;moveAlly(localAlly,x/n*120*dt,y/n*120*dt);
@@ -2062,6 +2053,209 @@ window.updateVisitors=dt=>{
   }
  }
 };
+</script><script>
+let botPlan=null,botSearch=0,botTrees=0,botVisit=0,botGoal='Ищет деревья';
+const botStatusHud=document.createElement('div');botStatusHud.hidden=true;
+botStatusHud.style.cssText='padding:5px 10px;color:#a6d9ed';
+document.querySelector('.hud').append(botStatusHud);
+function resetBotPlan(){
+ botPlan=null;botSearch=0;botTrees=0;botVisit=0;botGoal='Ищет деревья';
+}
+el('allyBot').addEventListener('click',resetBotPlan);
+function botTravel(a,x,y,dt){
+ const dx=x-a.x,dy=y-a.y,dist=Math.hypot(dx,dy);
+ if(dist<2)return true;
+ const dir=Math.atan2(dy,dx),step=Math.min(dist,145*dt);
+ let best=null,score=Infinity;
+ for(const turn of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,Math.PI]){
+  const h=dir+turn,X=a.x+Math.cos(h)*step,Y=a.y+Math.sin(h)*step;
+  if(!allyFree(X,Y))continue;
+  const cost=Math.hypot(x-X,y-Y)+Math.abs(turn)*.4;
+  if(cost<score){score=cost;best=[X,Y,h]}
+ }
+ if(best){a.x=best[0];a.y=best[1];a.heading=best[2]}
+ return false;
+}
+function updateAutonomousBot(dt){
+ const a=botAlly;botSearch-=dt;
+ if(!botPlan||botSearch<=0){
+  botSearch=2;
+  if(!botPlan||botPlan.type==='tree'&&botPlan.tree.cut){
+   if(botTrees>=3){botPlan={type:'village'};botGoal='Бежит в деревню'}
+   else{
+    let best=null,near=1800;
+    for(const tr of trees){if(tr.cut)continue;const d=Math.hypot(tr.x-a.x,tr.y-a.y);if(d<near){near=d;best=tr}}
+    if(best){botPlan={type:'tree',tree:best};botGoal='Идёт к дереву'}
+    else{botPlan={type:'village'};botGoal='Бежит в деревню'}
+   }
+  }
+ }
+ if(botPlan.type==='tree'){
+  const tr=botPlan.tree;
+  if(Math.hypot(tr.x-a.x,tr.y-a.y)<40){
+   if(!tr.cut){tr.cut=true;s.wood+=3;botTrees++}
+   botPlan=null;botSearch=0;
+  }else botTravel(a,tr.x,tr.y,dt);
+ }else if(botPlan.type==='village'){
+  if(Math.hypot(villagePoint.x-a.x,villagePoint.y-a.y)<160){
+   botPlan={type:'visit'};botVisit=12;botGoal='Отдыхает в деревне';botTrees=0;
+  }else botTravel(a,villagePoint.x,villagePoint.y,dt);
+ }else if(botPlan.type==='visit'){
+  botVisit-=dt;
+  if(botVisit<=0){botPlan=null;botSearch=0;botGoal='Ищет деревья'}
+ }
+ botStatusHud.hidden=false;botStatusHud.textContent='🤖 '+botGoal;
+}
+const resetBeforeBotPlan=reset;
+reset=function(){resetBeforeBotPlan();resetBotPlan()};
+setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
+</script><style>
+#startMenu[hidden],#roomBar[hidden]{display:none}
+#startMenu{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:linear-gradient(145deg,#172b20f5,#304b35f5);padding:12px}
+#startCard{width:min(510px,96vw);max-height:94vh;overflow:auto;background:#263d30;border:2px solid #80916b;border-radius:18px;padding:20px;color:#ffedc8}
+#startCard h2{color:#ffcf80;margin:0 0 8px}
+#startOptions{display:grid;gap:8px;margin:12px 0}
+#startCard input{width:100%;padding:10px;border-radius:8px;background:#172820;color:#fff0d0;border:1px solid #82956f;font:inherit}
+#roomBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#304b35;padding:8px;border-radius:9px;color:#ffedc8;margin:6px 0}
+</style>
+<script>
+window.RayanRoomConfig={host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"};
+let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
+let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true;
+document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="12" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
+const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
+document.querySelector('.hud').after(roomBar);
+const roomLabel=document.createElement('span');roomBar.append(roomLabel);
+const shareRoom=document.createElement('button');shareRoom.textContent='Скопировать ссылку';roomBar.append(shareRoom);
+const roomMenu=document.createElement('button');roomMenu.textContent='Меню';roomBar.append(roomMenu);
+function startStatus(s){el('startStatus').textContent=s}
+function showStartMenu(){
+ startMenuOpen=true;el('startMenu').hidden=false;el('resumeGame').hidden=false;keys={};allyHeld.clear();
+ startStatus(roomCode?'Комната '+roomCode:'');
+}
+function hideStartMenu(){
+ startMenuOpen=false;el('startMenu').hidden=true;keys={};allyHeld.clear();el('resumeGame').hidden=false;
+}
+allyOpen.onclick=showStartMenu;roomMenu.onclick=showStartMenu;
+el('resumeGame').onclick=hideStartMenu;
+addEventListener('keydown',e=>{
+ if(startMenuOpen){e.stopImmediatePropagation();if(e.code==='Escape'&&!el('resumeGame').hidden){e.preventDefault();hideStartMenu()}}
+},true);
+function setCompanions(bot,local){
+ botEnabled=bot;localEnabled=local;botAlly=bot?makeAlly():null;localAlly=local?makeAlly():null;resetBotPlan();allyHeld.clear();
+}
+function closeRoom(){
+ const ws=roomSocket;roomSocket=null;
+ clearInterval(roomHeartbeat);roomHeartbeat=0;
+ if(ws)ws.close();
+ roomRole='';roomCode='';roomReady=false;roomJoined=false;roomPeers.clear();remoteMode=false;remoteFigures=[];remoteVisitors=[];
+ roomBar.hidden=true;roomCutStamp='';roomForceCuts=true;
+}
+function startLocal(bot,local){closeRoom();setCompanions(bot,local);hideStartMenu()}
+el('startSolo').onclick=()=>startLocal(false,false);
+el('startBot').onclick=()=>startLocal(true,false);
+el('startLocal').onclick=()=>startLocal(false,true);
+function roomRandom(){
+ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint8Array(8);crypto.getRandomValues(a);
+ return Array.from(a,n=>chars[n%chars.length]).join('');
+}
+function roomSend(payload){
+ if(roomSocket?.readyState!==WebSocket.OPEN||!roomReady)return;
+ roomSocket.send(JSON.stringify({topic:'realtime:forest-room-'+roomCode,event:'broadcast',payload:{type:'broadcast',event:'game',payload}}));
+}
+function roomPosition(){return {id:roomId,x:p.x,y:p.y,z:p.z||0,heading:angle}}
+function roomReceive(msg){
+ if(!msg||msg.id===roomId)return;
+ if(roomRole==='host'){
+  if(msg.type==='hello'){roomForceCuts=true;return}
+  if(msg.type==='position'&&typeof msg.id==='string'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
+   roomPeers.set(msg.id,{seen:Date.now(),figure:{id:msg.id,x:Math.max(0,Math.min(16000,msg.x)),y:Math.max(0,Math.min(12000,msg.y)),z:Math.max(0,Math.min(180,msg.z||0)),heading:msg.heading||0}});
+   if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
+  }
+ }else if(roomRole==='guest'&&msg.type==='world'&&Array.isArray(msg.players)){
+  const host=msg.players.find(v=>v.id===msg.host);
+  if(!host||!Number.isFinite(host.x)||!Number.isFinite(host.y))return;
+  roomLastWorld=Date.now();
+  if(!roomJoined){
+   roomJoined=true;p.x=host.x+25;p.y=host.y+25;p.z=host.z||0;upstairs=p.z>=85;
+   setCompanions(false,false);hideStartMenu();startStatus('');
+  }
+  remoteFigures=msg.players.filter(v=>v.id!==roomId&&Number.isFinite(v.x)&&Number.isFinite(v.y));
+  remoteVisitors=Array.isArray(msg.visitors)?msg.visitors.slice(0,20):[];
+  if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
+ }
+}
+function connectRoom(code,role){
+ return new Promise((resolve,reject)=>{
+  const a=window.RayanRoomConfig;
+  if(!a){reject(Error('config'));return}
+  roomCode=code;roomRole=role;roomId=crypto.randomUUID();roomReady=false;roomJoined=false;
+  const url='wss://'+a.host+'/realtime/v1/websocket?apikey='+encodeURIComponent(a.key)+'&vsn=1.0.0';
+  const ws=new WebSocket(url);roomSocket=ws;
+  const topic='realtime:forest-room-'+code;
+  const timeout=setTimeout(()=>{if(!roomReady){ws.close();reject(Error('timeout'))}},12000);
+  ws.onopen=()=>ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{self:false,ack:false},presence:{key:''}}},ref:'1'}));
+  ws.onmessage=e=>{
+   let m;try{m=JSON.parse(e.data)}catch{return}
+   if(m.event==='phx_reply'&&m.ref==='1'){
+    clearTimeout(timeout);
+    if(m.payload.status!=='ok'){ws.close();reject(Error('join'));return}
+    roomReady=true;
+    roomHeartbeat=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(Date.now())}))},25000);
+    resolve();return;
+   }
+   if(m.event==='broadcast'&&m.payload?.event==='game')roomReceive(m.payload.payload);
+  };
+  ws.onerror=()=>{clearTimeout(timeout);reject(Error('connection'))};
+  ws.onclose=()=>{clearTimeout(timeout);if(roomSocket===ws&&roomReady){roomReady=false;roomBar.hidden=true;startStatus('Связь с комнатой потеряна.');showStartMenu()}};
+ });
+}
+function roomLink(){return location.origin+location.pathname+'?room='+roomCode}
+function showRoomBar(){
+ roomBar.hidden=false;roomLabel.textContent='🤝 Комната '+roomCode+(roomRole==='host'?' · организатор':'');
+}
+el('startHost').onclick=async()=>{
+ closeRoom();setCompanions(false,false);startStatus('Создаём комнату…');
+ try{await connectRoom(roomRandom(),'host');showRoomBar();hideStartMenu();roomForceCuts=true}
+ catch{closeRoom();startStatus('Не удалось создать комнату. Проверь интернет.')}
+};
+el('startJoin').onclick=async()=>{
+ const code=el('roomInput').value.trim().toUpperCase();
+ if(!/^[A-Z2-9]{8}$/.test(code)){startStatus('Введи 8 символов кода.');return}
+ closeRoom();startStatus('Ищем комнату…');
+ try{
+  await connectRoom(code,'guest');remoteMode=true;roomLastWorld=Date.now();
+  roomSend({type:'hello',id:roomId});
+  setTimeout(()=>{if(roomRole==='guest'&&!roomJoined){closeRoom();startStatus('Комната не найдена. Проверь код и попроси организатора открыть игру.')}},10000);
+  const check=setInterval(()=>{if(roomRole!=='guest'){clearInterval(check);return}if(roomJoined)showRoomBar()},300);
+ }catch{closeRoom();startStatus('Не удалось подключиться. Проверь интернет.')}
+};
+shareRoom.onclick=async()=>{try{await navigator.clipboard.writeText(roomLink());roomLabel.textContent='Ссылка скопирована · '+roomCode}catch{roomLabel.textContent='Код комнаты · '+roomCode}};
+syncAllies=function(){
+ if(!roomReady||!roomSocket)return;
+ roomTick++;if(roomTick%3!==0)return;
+ const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut)cuts.push(i);
+ const stamp=cuts.join(',');
+ if(roomRole==='guest'){
+  const msg={type:'position',...roomPosition()};
+  if(stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp}
+  roomSend(msg);
+  if(roomJoined&&Date.now()-roomLastWorld>15000){closeRoom();showStartMenu();startStatus('Организатор отключился.')}
+  return;
+ }
+ if(roomRole!=='host')return;
+ for(const [id,v] of roomPeers)if(Date.now()-v.seen>12000)roomPeers.delete(id);
+ const others=[...roomPeers.values()].map(v=>v.figure);
+ remoteFigures=others;
+ const players=[roomPosition(),...others];
+ if(botAlly)players.push({...botAlly,id:'bot-'+roomId});
+ if(localAlly)players.push({...localAlly,id:'local-'+roomId});
+ const msg={type:'world',id:roomId,host:roomId,players,visitors:visitors.map(v=>({x:v.x,y:v.y,heading:v.heading,kind:v.kind,skeleton:v.skeleton}))};
+ if(roomForceCuts||stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp;roomForceCuts=false}
+ roomSend(msg);
+};
+const incomingRoom=new URLSearchParams(location.search).get('room');
+if(incomingRoom){el('roomInput').value=incomingRoom.toUpperCase();startStatus('Нажми «Войти по коду».')}
 </script></html>
 
 
