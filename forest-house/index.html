@@ -19,7 +19,7 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
- if(mineOpen){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)handleMineKey(e.code);return}
+ if(mineOpen){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown"].includes(e.code))handleMineKey(e.code);return}
 
  if(e.code==='KeyP'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleGamePause();return}
  if(gamePaused){
@@ -28,7 +28,8 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(gamePaused||mineOpen){last=now;requestAnimationFrame(safeFrame);return}
+ if(gamePaused){last=now;requestAnimationFrame(safeFrame);return}
+ if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{frame(now)}
  catch(error){
   console.error(error);
@@ -152,7 +153,7 @@ c.addEventListener('pointermove',e=>{if(drag!==null&&window.firstPerson){turn((e
 c.addEventListener('pointerup',()=>drag=null);c.addEventListener('pointercancel',()=>drag=null);
 function shade(i){return ['#657d45','#426641','#527849','#34593a'][i%4]}
 window.renderForest=function(){
-let w=1000,H=580,hor=245, focal=570,eye=(p.z||0)+47+(typeof jumpHeight!=='undefined'?jumpHeight:0),cs=Math.cos(angle),sn=Math.sin(angle),night=t%180>60;
+let w=1000,H=580,hor=245, focal=570*worldZoom,eye=(p.z||0)+47+(typeof jumpHeight!=='undefined'?jumpHeight:0),cs=Math.cos(angle),sn=Math.sin(angle),night=t%180>60;
 let sky=g.createLinearGradient(0,0,0,hor);sky.addColorStop(0,night?'#151d3d':'#7baab5');sky.addColorStop(1,night?'#536080':'#b0c9a0');g.fillStyle=sky;g.fillRect(0,0,w,hor+2);
 let ground=g.createLinearGradient(0,hor,0,H);ground.addColorStop(0,night?'#38453c':'#71834e');ground.addColorStop(1,night?'#24332c':'#465b33');g.fillStyle=ground;g.fillRect(0,hor,w,H-hor);
 function cam(v){let dx=v[0]-p.x,dy=v[1]-p.y;return [dx*(-sn)+dy*cs,v[2]-eye,dx*cs+dy*sn]}
@@ -274,7 +275,7 @@ if(Math.abs(delta)>1.05){g.fillStyle='#ffda8b';g.beginPath();let d=Math.sign(del
 };
 
 let touches=new Map(),pinchBase=null,pinched=false;
-c.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;e.stopImmediatePropagation();c.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()];pinchBase=Math.hypot(a.x-b.x,a.y-b.y);pinched=false}},true);
+c.addEventListener('pointerdown',e=>{if(mineOpen||e.pointerType!=='touch')return;e.stopImmediatePropagation();c.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()];pinchBase=Math.hypot(a.x-b.x,a.y-b.y);pinched=false}},true);
 c.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;e.stopImmediatePropagation();let old=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchBase!==null&&!pinched&&Math.abs(d-pinchBase)>28){window.firstPerson=d>pinchBase;pinched=true}}else if(window.firstPerson&&!pinched)turn((e.clientX-old.x)*.008)},true);
 function release(e){if(e.pointerType!=='touch')return;e.stopImmediatePropagation();touches.delete(e.pointerId);if(touches.size<2)pinchBase=null;if(!touches.size)pinched=false}
 c.addEventListener('pointerup',release,true);c.addEventListener('pointercancel',release,true);
@@ -303,7 +304,7 @@ wasNight=nightNow;
 for(let v of dawnFlares)v.ttl-=dt;dawnFlares=dawnFlares.filter(v=>v.ttl>0);
 doorSwing+=Math.max(-dt*3,Math.min(dt*3,(doorOpen?1:0)-doorSwing));
 visitorTimer+=dt;
-if(nightNow&&visitorTimer>8&&visitors.length<4){
+if(nightNow&&visitorTimer>8&&visitors.length<8){
  visitorTimer=0;
  let atHome=p.x>150&&p.x<790&&p.y>110&&p.y<620;
  let a=window.walkAngle||0,x=atHome?480:p.x+Math.cos(a)*210,y=atHome?730:p.y+Math.sin(a)*210;
@@ -1257,76 +1258,118 @@ setInterval(()=>{
  pickupBenchButton.hidden=gamePaused||!invPanel.hidden||nearbyBenchIndex()<0;
 },150);
 </script><style>
-#coalMine[hidden]{display:none}
-#coalMine{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#171b16e8;padding:8px}
-#coalMineCard{width:min(590px,96vw);max-height:94vh;overflow:auto;background:linear-gradient(145deg,#55564a,#272c26);border:3px solid #838471;border-radius:16px;padding:12px;color:#f4e8cc}
-#coalMineGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;aspect-ratio:1;margin:10px auto;max-width:480px}
-#coalMineGrid button{min-width:0;min-height:0;padding:0;border-radius:3px;border:1px solid #756650;font-size:clamp(10px,3vw,24px)}
-#coalMineGrid .mine-soil{background:repeating-linear-gradient(145deg,#8b704e 0 5px,#725b40 6px 10px);color:#e2c99b}
-#coalMineGrid .mine-floor{background:#393b34;color:#ffe1a3}
-#coalMineGrid .mine-player{background:#596c49}
-#coalMineGrid .mine-dark{background:#252820;border-color:#30332a;opacity:1}
-#coalMineMoves{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#mineToolbar[hidden]{display:none}
+#mineToolbar{position:absolute;top:8px;left:8px;right:8px;z-index:5;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#242a23e8;padding:8px;border-radius:10px;color:#ffe4ad}
+#mineToolbar button{padding:7px 10px;font-size:14px}
 </style>
 <script>
-let mineOpen=false;let dugMines=[];let activeMine=null;
-document.body.insertAdjacentHTML('beforeend',`<div id="coalMine" hidden role="dialog" aria-modal="true" aria-label="Угольная шахта"><section id="coalMineCard"><header><b>⛏️ Подземная шахта</b><button id="leaveCoalMine">Выйти · Esc</button></header><p id="coalMineCount"></p><div id="coalMineGrid"></div><div id="coalMineMoves"></div><p>Копай соседние клетки киркой. Уголь скрыт в земле. Нажми клетку рядом или используй WASD.</p><p id="mineMessage" role="status"></p></section></div>`);
+let mineOpen=false;let dugMines=[];let activeMine=null,mineAngle=0,mineZoom=1;
+const mineToolbar=document.createElement('div');mineToolbar.id='mineToolbar';mineToolbar.hidden=true;
+el('stage').append(mineToolbar);
+const mineInfo=document.createElement('span');mineToolbar.append(mineInfo);
+function mineButton(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;mineToolbar.append(b)}
+mineButton('⛏️ Копать · E',digMineWall);
+mineButton('↶',()=>{mineAngle-=Math.PI/2});
+mineButton('↷',()=>{mineAngle+=Math.PI/2});
+mineButton('Выйти · Esc',leaveCoalMine);
 function mineKey(x,y){return x+','+y}
 function coalAt(m,x,y){
- if(x===3&&y===0)return true;
  const n=Math.sin(x*127.1+y*311.7+m.x*.03+m.y*.07)*43758.5453;
  return n-Math.floor(n)<.22;
 }
 function mineCell(m,x,y){return m.tiles[mineKey(x,y)]}
-function moveInMine(dx,dy){
- if(!mineOpen||!activeMine||Math.abs(dx)+Math.abs(dy)!==1)return;
+function mineDirection(){
+ const i=((Math.round(mineAngle/(Math.PI/2))%4)+4)%4;
+ return [[1,0],[0,1],[-1,0],[0,-1]][i];
+}
+function moveMine(dx,dy){
+ if(!mineOpen||!activeMine)return;
  const m=activeMine,x=m.cx+dx,y=m.cy+dy;
- if(Math.abs(x)>32||Math.abs(y)>32){el('mineMessage').textContent='Здесь конец шахты.';return}
- const key=mineKey(x,y);
- if(!m.tiles[key]){
-  const coal=coalAt(m,x,y);
-  m.tiles[key]=coal?'coal':'floor';
-  if(coal){inv.coal++;el('mineMessage').textContent='Найден уголь! +1 в рюкзак.'}
-  else el('mineMessage').textContent='Земля выкопана.';
- }else el('mineMessage').textContent='Ты прошёл по тоннелю.';
- m.cx=x;m.cy=y;paintCoalMine();
+ if(!mineCell(m,x,y)){mineInfo.textContent='Стена. Нажми E, чтобы копать.';return}
+ m.cx=x;m.cy=y;updateMineInfo();
 }
+function digMineWall(){
+ if(!mineOpen||!activeMine)return;
+ const m=activeMine,[dx,dy]=mineDirection(),x=m.cx+dx,y=m.cy+dy,key=mineKey(x,y);
+ if(Math.abs(x)>32||Math.abs(y)>32){mineInfo.textContent='Дальше стена.';return}
+ if(m.tiles[key]){mineInfo.textContent='Здесь уже тоннель.';return}
+ const coal=coalAt(m,x,y);m.tiles[key]=coal?'coal':'floor';
+ if(coal){inv.coal++;mineInfo.textContent='⬛ Найден уголь!'}
+ else mineInfo.textContent='Стена выкопана.';
+}
+function updateMineInfo(){mineInfo.textContent='⛏️ Шахта · Уголь '+inv.coal+(activeMine&&activeMine.cx===0&&activeMine.cy===0?' · Здесь выход':'')}
 function handleMineKey(code){
- const moves={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
  if(code==='Escape'){leaveCoalMine();return}
- if(moves[code])moveInMine(...moves[code]);
-}
-function paintCoalMine(){
- if(!activeMine)return;
- const m=activeMine,grid=el('coalMineGrid');grid.innerHTML='';
- el('coalMineCount').textContent='⬛ Уголь в рюкзаке · '+inv.coal;
- for(let y=m.cy-4;y<=m.cy+4;y++)for(let x=m.cx-4;x<=m.cx+4;x++){
-  const b=document.createElement('button');b.type='button';
-  const dx=x-m.cx,dy=y-m.cy,adj=Math.abs(dx)+Math.abs(dy)===1,seen=!!mineCell(m,x,y);
-  const inside=Math.abs(x)<=32&&Math.abs(y)<=32;
-  b.className=dx===0&&dy===0?'mine-player':seen?'mine-floor':adj&&inside?'mine-soil':'mine-dark';
-  b.textContent=dx===0&&dy===0?'🙂':seen?(mineCell(m,x,y)==='coal'?'⬛':'·'):adj&&inside?'⛏':'';
-  b.disabled=!adj||!inside;
-  b.setAttribute('aria-label',adj?'Шаг или копать рядом':'Клетка шахты');
-  if(adj)b.onclick=()=>moveInMine(dx,dy);
-  grid.append(b);
- }
+ if(code==='KeyE'){digMineWall();return}
+ if(code==='KeyQ'||code==='ArrowLeft'){mineAngle-=Math.PI/2;return}
+ if(code==='KeyZ'||code==='ArrowRight'){mineAngle+=Math.PI/2;return}
+ const [dx,dy]=mineDirection();
+ if(code==='KeyW'||code==='ArrowUp')moveMine(dx,dy);
+ if(code==='KeyS'||code==='ArrowDown')moveMine(-dx,-dy);
+ if(code==='KeyA')moveMine(dy,-dx);
+ if(code==='KeyD')moveMine(-dy,dx);
 }
 function enterCoalMine(){
  if(!inv.pick){say('Для шахты нужна кирка.');return}
  activeMine=dugMines.reduce((best,m)=>!best||Math.hypot(m.x-p.x,m.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?m:best,null);
  if(!activeMine)return;
  activeMine.tiles??={[mineKey(0,0)]:'floor'};
- activeMine.cx??=0;activeMine.cy??=0;
- mineOpen=true;keys={};el('coalMine').hidden=false;
- el('mineMessage').textContent='';paintCoalMine();el('leaveCoalMine').focus();
+ activeMine.cx=0;activeMine.cy=0;mineAngle=0;mineZoom=1;mineOpen=true;keys={};
+ mineToolbar.hidden=false;updateMineInfo();
 }
-function leaveCoalMine(){mineOpen=false;activeMine=null;keys={};el('coalMine').hidden=true;say('Ты вышел из шахты.')}
-el('leaveCoalMine').onclick=leaveCoalMine;
-const mineMoves=el('coalMineMoves');
-for(const [label,dx,dy] of [['↑',0,-1],['←',-1,0],['↓',0,1],['→',1,0]]){
- const b=document.createElement('button');b.textContent=label;b.onclick=()=>moveInMine(dx,dy);mineMoves.append(b);
-}const actBeforeMine=act;
+function leaveCoalMine(){
+ if(activeMine&&(activeMine.cx!==0||activeMine.cy!==0)){mineInfo.textContent='Вернись к входу, чтобы выйти.';return}
+ mineOpen=false;activeMine=null;keys={};mineToolbar.hidden=true;say('Ты вышел из шахты.');
+}
+function renderMine(){
+ if(!activeMine)return;
+ const m=activeMine,W=1000,H=580,hor=260,px=m.cx+.5,py=m.cy+.5;
+ const ceil=g.createLinearGradient(0,0,0,hor);ceil.addColorStop(0,'#1c201c');ceil.addColorStop(1,'#4b493c');
+ g.fillStyle=ceil;g.fillRect(0,0,W,hor);
+ const floor=g.createLinearGradient(0,hor,0,H);floor.addColorStop(0,'#514b3c');floor.addColorStop(1,'#302b23');
+ g.fillStyle=floor;g.fillRect(0,hor,W,H-hor);
+ const dirX=Math.cos(mineAngle),dirY=Math.sin(mineAngle),focal=480*mineZoom;
+ for(let col=0;col<W;col+=8){
+  const offset=(col+4-W/2)/focal,rx=dirX-dirY*offset,ry=dirY+dirX*offset;
+  let gx=Math.floor(px),gy=Math.floor(py),ddx=Math.abs(1/(rx||1e-9)),ddy=Math.abs(1/(ry||1e-9));
+  const sx=rx<0?-1:1,sy=ry<0?-1:1;
+  let tx=(rx<0?px-gx:gx+1-px)*ddx,ty=(ry<0?py-gy:gy+1-py)*ddy,side=0,distWall=0;
+  for(let n=0;n<40;n++){
+   if(tx<ty){distWall=tx;tx+=ddx;gx+=sx;side=0}
+   else{distWall=ty;ty+=ddy;gy+=sy;side=1}
+   if(!mineCell(m,gx,gy))break;
+  }
+  distWall=Math.max(.12,distWall);
+  const height=Math.min(2400,500/distWall),top=hor-height/2;
+  let u=side===0?py+distWall*ry:px+distWall*rx;u-=Math.floor(u);
+  const noise=Math.sin(gx*17+gy*41+Math.floor(u*12)*7)*7;
+  const light=Math.max(.18,Math.min(1,1.15/(1+distWall*.24)))*(side?.82:1);
+  const color=(r,gc,b)=>'rgb('+[r,gc,b].map(v=>Math.round(Math.max(0,Math.min(255,v*light+noise)))).join(',')+')';
+  g.fillStyle=color(125,110,85);g.fillRect(col,top,9,height);
+  g.fillStyle=color(83,73,56);
+  for(let j=1;j<5;j++)g.fillRect(col,top+height*j/5,9,Math.max(1,height*.012));
+  if(Math.floor(u*12)%4===0){g.fillStyle=color(101,86,64);g.fillRect(col,top,2,height)}
+ }
+ if(m.cx===0&&m.cy===0){
+  g.fillStyle='rgba(255,214,129,.8)';g.font='600 19px system-ui';g.textAlign='center';g.fillText('Вход в шахту · Esc',500,550);
+ }
+ const shade=g.createRadialGradient(500,270,120,500,270,600);shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,'rgba(0,0,0,.4)');g.fillStyle=shade;g.fillRect(0,0,W,H);
+}
+let mineDrag=null,mineDragged=false,mineDragDistance=0;
+c.addEventListener('pointerdown',e=>{
+ if(!mineOpen)return;e.preventDefault();e.stopImmediatePropagation();
+ mineDrag=e.clientX;mineDragged=false;mineDragDistance=0;c.setPointerCapture(e.pointerId);
+},true);
+c.addEventListener('pointermove',e=>{
+ if(!mineOpen)return;e.stopImmediatePropagation();
+ if(mineDrag!==null){const dx=e.clientX-mineDrag;mineDragDistance+=Math.abs(dx);if(mineDragDistance>5)mineDragged=true;mineAngle+=dx*.008;mineDrag=e.clientX}
+},true);
+c.addEventListener('pointerup',e=>{
+ if(!mineOpen)return;e.stopImmediatePropagation();if(mineDrag!==null&&!mineDragged)digMineWall();mineDrag=null;
+},true);
+c.addEventListener('pointercancel',()=>{mineDrag=null},true);
+c.addEventListener('click',e=>{if(mineOpen){e.preventDefault();e.stopImmediatePropagation()}},true);
+</script>const actBeforeMine=act;
 act=function(){
  if(s.hp>0&&dugMines.some(m=>Math.hypot(m.x-p.x,m.y-p.y)<65)){enterCoalMine();return}
  actBeforeMine();
@@ -1340,7 +1383,7 @@ window.drawContext=()=>{
  }
 };
 const resetBeforeMine=reset;
-reset=function(){resetBeforeMine();dugMines=[];if(mineOpen)leaveCoalMine()};
+reset=function(){resetBeforeMine();dugMines=[];mineOpen=false;activeMine=null;mineToolbar.hidden=true};
 </script><script>
 const digMineButton=document.createElement('button');
 digMineButton.type='button';digMineButton.textContent='⛏️ Выкопать вход · X';
@@ -1420,7 +1463,7 @@ function doorScreenPolygon(){
   if(ib)clipped.push(b);
   if(ib!==id){const k=(8-b[2])/(d[2]-b[2]);clipped.push(b.map((n,j)=>n+(d[j]-n)*k))}
  }
- return clipped.map(([x,y,z])=>[500+x*570/z,245-y*570/z]);
+ return clipped.map(([x,y,z])=>[500+x*570*worldZoom/z,245-y*570*worldZoom/z]);
 }
 c.addEventListener('click',e=>{
  if(e.button!==0||gamePaused||mineOpen||!invPanel.hidden||s.hp<=0||!closeToDoor())return;
@@ -1504,7 +1547,7 @@ setInterval(()=>{
  doorControl.textContent=doorOpen?'🚪 Закрыть дверь · E':'🚪 Открыть дверь · E';
 },100);
 </script><script>
-const cameraAngles=[0,0,0],cameraAuto=[true,true,true];
+const cameraAngles=[0,0,0],cameraAuto=[false,false,false];
 let lastCameraTick=performance.now();
 const cameraControls=document.createElement('div');
 cameraControls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';
@@ -1514,9 +1557,9 @@ function cameraButton(label,action){
 }
 cameraButton('↶ Влево',()=>{cameraAuto[cam]=false;cameraAngles[cam]-=.25;paintCameraControls();drawFeed()});
 cameraButton('Вправо ↷',()=>{cameraAuto[cam]=false;cameraAngles[cam]+=.25;paintCameraControls();drawFeed()});
-const autoCameraButton=cameraButton('Автоповорот',()=>{cameraAuto[cam]=!cameraAuto[cam];paintCameraControls();drawFeed()});
+const autoCameraButton=cameraButton('Сбросить вид',()=>{cameraAngles[cam]=0;cameraZoom[cam]=1;drawFeed()});
 function paintCameraControls(){
- autoCameraButton.textContent=cameraAuto[cam]?'Автоповорот: вкл.':'Автоповорот: выкл.';
+ 
  cameraControls.style.display=window.computerMap?'none':'flex';
 }
 const oldDrawFeed=drawFeed;
@@ -1534,7 +1577,7 @@ drawFeed=function(){
  function project(x,y){
   const dx=x-cx,dy=y-cy,depth=dx*cs+dy*sn+70,side=-dx*sn+dy*cs;
   if(depth<15||depth>650)return null;
-  const scale=230/depth,X=300+side*scale;
+  const scale=230*cameraZoom[cam]/depth,X=300+side*scale;
   if(X<-90*scale||X>600+90*scale)return null;
   return {x:X,y:horizon+35*scale,k:scale,depth};
  }
@@ -1545,7 +1588,7 @@ drawFeed=function(){
  items.sort((a,b)=>b.at.depth-a.at.depth);
  function poly(pts,color){q.fillStyle=color;q.beginPath();pts.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath();q.fill()}
  for(const {at,type,v} of items){
-  const {x,y,k}=at;
+  const {x,y}=at;let k=at.k;if(type==='zombie'&&at.depth<115)k*=1.35;
   if(type==='tree'){
    q.fillStyle='#63452f';q.fillRect(x-4*k,y-34*k,8*k,34*k);
    for(let j=0;j<3;j++){const top=y-(100-j*18)*k,base=top+48*k,r=(20+j*7)*k;poly([[x,top],[x-r,base],[x+r,base]],['#355d3d','#426c42','#4f7849'][j])}
@@ -1560,6 +1603,42 @@ drawFeed=function(){
  q.fillStyle='#e6edce';q.textAlign='left';q.font='15px system-ui';q.fillText('● Камера '+(cam+1),12,21);
 };
 document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>{lastCameraTick=performance.now();paintCameraControls();drawFeed()}));
+</script><script>
+let worldZoom=1;
+const cameraZoom=[1,1,1];
+function zoomStep(value,delta){return Math.max(.65,Math.min(2.5,value*Math.exp(-Math.sign(delta)*.12)))}
+c.addEventListener('wheel',e=>{
+ if(gamePaused)return;
+ e.preventDefault();if(mineOpen)mineZoom=zoomStep(mineZoom,e.deltaY);else worldZoom=zoomStep(worldZoom,e.deltaY);
+},{passive:false});
+el('feed').addEventListener('wheel',e=>{
+ e.preventDefault();cameraZoom[cam]=zoomStep(cameraZoom[cam],e.deltaY);drawFeed();
+},{passive:false});
+let cameraDrag=null;
+el('feed').style.touchAction='none';
+el('feed').addEventListener('pointerdown',e=>{cameraDrag=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)});
+el('feed').addEventListener('pointermove',e=>{
+ if(cameraDrag===null)return;
+ cameraAngles[cam]+=(e.clientX-cameraDrag)*.008;cameraDrag=e.clientX;drawFeed();
+});
+for(const type of ['pointerup','pointercancel'])el('feed').addEventListener(type,()=>{cameraDrag=null});
+</script><script>
+const updateBeforeCameraGathering=window.updateVisitors;
+window.updateVisitors=dt=>{
+ updateBeforeCameraGathering(dt);
+ for(let i=0;i<visitors.length;i++){
+  const v=visitors[i];if(v.skeleton)continue;
+  const nearest=points.map(([x,y])=>({x,y,d:Math.hypot(v.x-x,v.y-y)})).sort((a,b)=>a.d-b.d)[0];
+  if(nearest.d>300)continue;
+  const a=i*2.39996,r=12+(i%3)*9,tx=nearest.x+Math.cos(a)*r,ty=nearest.y+Math.sin(a)*r;
+  const dx=tx-v.x,dy=ty-v.y,d=Math.hypot(dx,dy);
+  if(d>2){
+   const step=Math.min(d,42*dt),X=v.x+dx/d*step,Y=v.y+dy/d*step;
+   if(!walls.some(b=>overlaps(X,Y,9,b))&&segmentDistance(X,Y,...doorSegment())>10){v.x=X;v.y=Y}
+  }
+  v.heading=Math.atan2(nearest.y-v.y,nearest.x-v.x);
+ }
+};
 </script></html>
 
 
