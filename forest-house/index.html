@@ -389,6 +389,7 @@ function petMove(a,X,Y){
 }
 window.updatePets=dt=>{
  for(let a of animals.filter(a=>a.tamed)){
+  if(a.type==='🐄'&&a.milkHoldUntil>t)continue;
   let ownerInside=p.x>202&&p.x<738&&p.y>162&&p.y<558;
   let petInside=a.x>202&&a.x<738&&a.y>162&&a.y<558;
   let target=p;
@@ -743,6 +744,7 @@ function milkCow(cow){
  if(cow.milkDay!==day){cow.milkDay=day;cow.milkCount=0}
  if((cow.milkCount||0)>=3){say('Корова отдохнёт до завтра.');return}
  cow.milkCount=(cow.milkCount||0)+1;
+ cow.milkHoldUntil=t+5;
  farm.milk++;
  say('Молоко в рюкзаке: '+farm.milk+'/3. Ведро осталось у тебя.');
 }
@@ -2499,7 +2501,8 @@ function visibleHitTarget(screenX,screenY){
  let best=null,depth=Infinity;
  for(const target of targets){
   const a=target.a,dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);
-  if(d>90||Math.abs((a.z||0)-(p.z||0))>20)continue;
+  const range=target.type==='animal'&&a.type==='🐄'?120:90;
+  if(d>range||Math.abs((a.z||0)-(p.z||0))>20)continue;
   let hit=false;
   if(window.firstPerson){
    const cs=Math.cos(angle),sn=Math.sin(angle),z=dx*cs+dy*sn;
@@ -2522,7 +2525,10 @@ c.addEventListener('click',e=>{
  const b=c.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width,y=(e.clientY-b.top)*580/b.height;
  const target=visibleHitTarget(x,y);if(!target)return;
  e.preventDefault();e.stopImmediatePropagation();
- if(target.type==='animal'&&target.a.type==='🐄'&&target.a.tamed&&Math.hypot(target.a.x-p.x,target.a.y-p.y)<75){milkCow(target.a);return}
+ if(target.type==='animal'&&target.a.type==='🐄'){
+  if(!target.a.tamed){say('Сначала приручи корову.');return}
+  milkCow(target.a);return;
+ }
  if(target.type==='remote'){roomSend({type:'nudge',id:roomId,target:target.a.id,x:p.x,y:p.y});return}
  nudgeFigure(target.a);say('Персонаж отшатнулся.');
 },true);
