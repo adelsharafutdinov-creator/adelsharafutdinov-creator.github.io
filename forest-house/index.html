@@ -19,6 +19,10 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
+ if(e.target?.id==='roomJoinBarInput'){
+  if(e.key==='Enter'){e.preventDefault();joinFromBar()}
+  e.stopImmediatePropagation();return;
+ }
  if(mineOpen){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown"].includes(e.code))handleMineKey(e.code);return}
 
  if(e.code==='KeyP'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleGamePause();return}
@@ -2240,17 +2244,46 @@ let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,r
 let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true;
 document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="12" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
-document.querySelector('.hud').after(roomBar);
+document.querySelector('main > header').before(roomBar);
 const roomLabel=document.createElement('span');roomBar.append(roomLabel);
+roomLabel.style.cssText='font-size:20px;font-weight:700;user-select:all';
+const createRoomBarButton=document.createElement('button');createRoomBarButton.textContent='Создать комнату';roomBar.append(createRoomBarButton);
+createRoomBarButton.onclick=()=>el('startHost').click();
+const joinBarInput=document.createElement('input');joinBarInput.id='roomJoinBarInput';joinBarInput.placeholder='Код друга';joinBarInput.maxLength=8;
+joinBarInput.setAttribute('aria-label','Код комнаты друга');
+joinBarInput.style.cssText='padding:8px;border-radius:8px;background:#172820;color:#fff0d0;border:1px solid #82956f;font:inherit;width:130px';
+roomBar.append(joinBarInput);
+const joinBarButton=document.createElement('button');joinBarButton.textContent='Войти по коду';roomBar.append(joinBarButton);
+function joinFromBar(){el('roomInput').value=joinBarInput.value;el('startJoin').click()}
+joinBarButton.onclick=joinFromBar;
+joinBarInput.addEventListener('focus',()=>{keys={}});
+const copyCodeButton=document.createElement('button');copyCodeButton.textContent='Скопировать код';roomBar.append(copyCodeButton);
+copyCodeButton.onclick=async()=>{
+ try{await navigator.clipboard.writeText(roomCode);copyCodeButton.textContent='Код скопирован'}
+ catch{roomLabel.focus();roomLabel.textContent='Код комнаты · '+roomCode}
+};
+roomLabel.tabIndex=0;
 const shareRoom=document.createElement('button');shareRoom.textContent='Скопировать ссылку';roomBar.append(shareRoom);
 const roomMenu=document.createElement('button');roomMenu.textContent='Меню';roomBar.append(roomMenu);
-function startStatus(s){el('startStatus').textContent=s}
+function refreshRoomBar(){
+ roomBar.hidden=false;
+ roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?'Код комнаты · '+roomCode:'Игра без комнаты';
+ createRoomBarButton.hidden=!!roomReady;
+ joinBarInput.hidden=!!roomReady;joinBarButton.hidden=!!roomReady;
+ copyCodeButton.hidden=!roomReady;copyCodeButton.textContent='Скопировать код';
+ shareRoom.hidden=!roomReady;
+}
+function startStatus(s){
+ el('startStatus').textContent=s;
+ if(s)roomLabel.textContent=s;
+}
 function showStartMenu(){
  startMenuOpen=true;el('startMenu').hidden=false;el('resumeGame').hidden=false;keys={};allyHeld.clear();
  startStatus(roomCode?'Комната '+roomCode:'');
 }
 function hideStartMenu(){
  startMenuOpen=false;el('startMenu').hidden=true;keys={};allyHeld.clear();el('resumeGame').hidden=false;
+ refreshRoomBar();
 }
 allyOpen.onclick=showStartMenu;roomMenu.onclick=showStartMenu;
 el('resumeGame').onclick=hideStartMenu;
@@ -2265,7 +2298,7 @@ function closeRoom(){
  clearInterval(roomHeartbeat);roomHeartbeat=0;
  if(ws)ws.close();
  roomRole='';roomCode='';roomReady=false;roomJoined=false;roomPeers.clear();remoteMode=false;remoteFigures=[];remoteVisitors=[];
- roomBar.hidden=true;roomCutStamp='';roomForceCuts=true;
+ refreshRoomBar();roomCutStamp='';roomForceCuts=true;
 }
 function startLocal(bot,local){closeRoom();setCompanions(bot,local);hideStartMenu()}
 el('startSolo').onclick=()=>startLocal(false,false);
@@ -2328,7 +2361,7 @@ function connectRoom(code,role){
 }
 function roomLink(){return location.origin+location.pathname+'?room='+roomCode}
 function showRoomBar(){
- roomBar.hidden=false;roomLabel.textContent='🤝 Комната '+roomCode+(roomRole==='host'?' · организатор':'');
+ refreshRoomBar();
 }
 el('startHost').onclick=async()=>{
  closeRoom();setCompanions(false,false);startStatus('Создаём комнату…');
@@ -2343,7 +2376,7 @@ el('startJoin').onclick=async()=>{
   await connectRoom(code,'guest');remoteMode=true;roomLastWorld=Date.now();
   roomSend({type:'hello',id:roomId});
   setTimeout(()=>{if(roomRole==='guest'&&!roomJoined){closeRoom();startStatus('Комната не найдена. Проверь код и попроси организатора открыть игру.')}},10000);
-  const check=setInterval(()=>{if(roomRole!=='guest'){clearInterval(check);return}if(roomJoined)showRoomBar()},300);
+  const check=setInterval(()=>{if(roomRole!=='guest'){clearInterval(check);return}if(roomJoined){showRoomBar();clearInterval(check)}},300);
  }catch{closeRoom();startStatus('Не удалось подключиться. Проверь интернет.')}
 };
 shareRoom.onclick=async()=>{try{await navigator.clipboard.writeText(roomLink());roomLabel.textContent='Ссылка скопирована · '+roomCode}catch{roomLabel.textContent='Код комнаты · '+roomCode}};
