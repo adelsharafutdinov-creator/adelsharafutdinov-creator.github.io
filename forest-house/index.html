@@ -239,7 +239,7 @@ for(let tree of trees){
  });
 }
 function creature(a,color){sprite(a.x,a.y,65,(x,y,k)=>{ellipse(x,y,23*k,6*k,'#293b2b');ellipse(x,y-25*k,18*k,25*k,color);ellipse(x,y-49*k,22*k,19*k,color);ellipse(x-8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x+8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x-7*k,y-50*k,2.4*k,4*k,'#25272a');ellipse(x+9*k,y-50*k,2.4*k,4*k,'#25272a')})}
-if(Math.hypot(p.x-15200,p.y-11100)<1800){for(let j=0;j<3;j++){let x=14850+j*300,y=11050;box(x,y,0,x+200,y+180,95,wood);face([[x,y,95],[x+200,y,95],[x+100,y+90,155]],'#70432d');face([[x+200,y+180,95],[x,y+180,95],[x+100,y+90,155]],'#815235');face([[x,y,95],[x,y+180,95],[x+100,y+90,155]],'#633d2c');face([[x+200,y,95],[x+200,y+180,95],[x+100,y+90,155]],'#986143')}}
+if(Math.hypot(p.x-15200,p.y-11100)<5500){for(let j=0;j<3;j++){let x=14850+j*300,y=11050;box(x,y,0,x+200,y+180,95,wood);face([[x,y,95],[x+200,y,95],[x+100,y+90,155]],'#70432d');face([[x+200,y+180,95],[x,y+180,95],[x+100,y+90,155]],'#815235');face([[x,y,95],[x,y+180,95],[x+100,y+90,155]],'#633d2c');face([[x+200,y,95],[x+200,y+180,95],[x+100,y+90,155]],'#986143')}}
 if(typeof dawnFlares!=='undefined')for(let v of dawnFlares){
  if(Math.hypot(v.x-p.x,v.y-p.y)>1050)continue;
  drawVolume(face,v,'zombie',v.heading);
@@ -253,7 +253,13 @@ if(typeof dawnFlares!=='undefined')for(let v of dawnFlares){
 if(typeof visitors!=='undefined')for(let v of visitors)if(Math.hypot(v.x-p.x,v.y-p.y)<1050)drawVolume(face,v,'zombie',v.heading);
 for(let a of animals)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,a.type,a.heading);
 supplies.filter(a=>!a.taken).forEach(a=>sprite(a.x,a.y,30,(x,y,k)=>{g.font=(30*k)+'px system-ui';g.textAlign='center';g.fillText('📦',x,y)}));
-drawWorkshop(face);if(typeof spiders!=='undefined')for(let a of spiders)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,'spider',a.heading);for(const m of dugMines){
+if(Math.hypot(p.x-15200,p.y-11100)<11000){
+ const x=15200,y=11100;
+ box(x-12,y-12,0,x+12,y+12,430,['#876d48','#6c5539','#aa895d']);
+ const tip=510;
+ face([[x-36,y,430],[x+36,y,430],[x,y,tip]],'#a6e9a1');
+ face([[x,y-36,430],[x,y+36,430],[x,y,tip]],'#70c47b');
+}drawWorkshop(face);if(typeof spiders!=='undefined')for(let a of spiders)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,'spider',a.heading);for(const m of dugMines){
  if(Math.hypot(m.x-p.x,m.y-p.y)>1100)continue;
  const ring=(r,z)=>Array.from({length:20},(_,i)=>[m.x+Math.cos(i*Math.PI/10)*r,m.y+Math.sin(i*Math.PI/10)*r,z]);
  const outer=ring(47,.8),inner=ring(34,1);
@@ -1685,6 +1691,16 @@ window.drawContext=()=>{
  const direction=Math.atan2(mapWaypoint.y-p.y,mapWaypoint.x-p.x)-angle;
  g.save();g.translate(950,38);g.rotate(direction);g.fillStyle='#ffda8b';
  g.beginPath();g.moveTo(15,0);g.lineTo(-8,-9);g.lineTo(-3,0);g.lineTo(-8,9);g.closePath();g.fill();g.restore();
+};
+</script><script>
+const contextBeforeVillageBeacon=window.drawContext;
+window.drawContext=()=>{
+ contextBeforeVillageBeacon();
+ const dx=villagePoint.x-p.x,dy=villagePoint.y-p.y,d=Math.hypot(dx,dy);
+ const dir=Math.atan2(dy,dx)-angle;
+ g.save();g.fillStyle='rgba(20,35,27,.88)';g.beginPath();g.roundRect(758,8,232,42,9);g.fill();
+ g.translate(780,29);g.rotate(dir-Math.PI/2);g.fillStyle='#9dffae';g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-3,0);g.lineTo(-8,8);g.closePath();g.fill();g.restore();
+ g.fillStyle='#c1ffbd';g.font='600 16px system-ui';g.textAlign='left';g.fillText('Деревня · '+Math.round(d/40)+' м',800,35);
 };
 </script></html>
 
