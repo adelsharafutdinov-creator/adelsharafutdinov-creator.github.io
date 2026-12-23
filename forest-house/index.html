@@ -56,7 +56,7 @@ for(let i=0;i<85;i++)for(let j=0;j<64;j++){
  if(!nearPath)trees.push({x,y,cut:false,height:105+rand(seed+3)*75,seed});
 }
 trees.push({x:600,y:740,cut:false,height:145,seed:12},{x:840,y:580,cut:false,height:160,seed:13});
-[['🐕',1050,480],['🐇',1600,850],['🦊',2200,1400]].forEach(([type,x,y])=>animals.push({type,x,y,tamed:false}));
+
 for(let i=0;i<90;i++)shadows.push({x:900+rand(i+700)*15000,y:rand(i+900)*11900,type:['🧟','🕷️','🐺'][i%3]});
 supplies=[{x:920,y:520,count:2},{x:1450,y:900,count:3},{x:2200,y:1300,count:2}];say('Ты на первом этаже. Иди к двери, затем исследуй лес. Найди зверя и угости его.');}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -416,7 +416,7 @@ function drawVolume(face,a,type,heading){
 </script><script>
 function populateWildlife(){
  const types=['🐕','🐇','🦊'];
- for(let i=0;i<38;i++){
+ for(let i=0;i<7;i++){
   let x=770+rand(i+8300)*2400,y=220+rand(i+9500)*2100;
   if(Math.hypot(x-480,y-360)<260)continue;
   animals.push({type:types[i%3],x,y,tamed:false,homeX:x,homeY:y,heading:rand(i+42)*Math.PI*2,phase:rand(i+91)*6.28});
@@ -559,20 +559,20 @@ drawVolume=function(face,a,type,heading){
   cube(-6,-4,0,-3,-1,8,'#ca9037');cube(1,1,0,4,4,8,'#ca9037');
  }
 };
-for(let i=0;i<12;i++){
+for(let i=0;i<3;i++){
  let x=850+rand(i+19000)*1400,y=680+rand(i+21000)*900;
  animals.push({type:i%2?'🐄':'🐔',x,y,homeX:x,homeY:y,heading:rand(i+50)*6.28,phase:i,tamed:false});
 }
 const populateBeforeFarm=populateWildlife;
 populateWildlife=function(){
  populateBeforeFarm();
- for(let i=0;i<12;i++){let x=850+rand(i+19000)*1400,y=680+rand(i+21000)*900;animals.push({type:i%2?'🐄':'🐔',x,y,homeX:x,homeY:y,heading:rand(i+50)*6.28,phase:i,tamed:false})}
+ for(let i=0;i<3;i++){let x=850+rand(i+19000)*1400,y=680+rand(i+21000)*900;animals.push({type:i%2?'🐄':'🐔',x,y,homeX:x,homeY:y,heading:rand(i+50)*6.28,phase:i,tamed:false})}
 };
 </script>
 <script>
 let spiders=[];
 function addForestCreatures(){
- for(let i=0;i<9;i++){
+ for(let i=0;i<1;i++){
   let x=760+rand(i+33000)*1500,y=350+rand(i+34000)*1100;
   animals.push({type:'🐕',x,y,homeX:x,homeY:y,heading:rand(i+73)*6.28,phase:i,tamed:false});
  }
