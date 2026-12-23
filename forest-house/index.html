@@ -721,8 +721,9 @@ act=function(){
  if(cow){
   if(!farm.bucket)return say('Нужно пустое ведро.');
   let day=Math.floor(t/180);
-  if(cow.milkDay===day)return say('Корова отдохнёт до завтра.');
-  cow.milkDay=day;farm.bucket--;farm.milk++;say('Ведро молока готово!');return;
+  if(cow.milkDay!==day){cow.milkDay=day;cow.milkCount=0}
+  if((cow.milkCount||0)>=3)return say('Корова отдохнёт до завтра.');
+  cow.milkCount=(cow.milkCount||0)+1;farm.bucket--;farm.milk++;say('Ведро молока готово!');return;
  }
  beforeFarmAct();
 };
@@ -889,6 +890,7 @@ function changeProgress(k,n){
  else if(k==='coal')inv.coal+=n;
  else if(k==='iron')inv.ingot+=n;
  else if(k==='pick')inv.pick+=n;
+ else if(k==='milk'&&n<0){farm.milk+=n;farm.bucket-=n}
  else if(k in crafted)crafted[k]+=n;
  else farm[k]+=n;
 }
@@ -1442,6 +1444,52 @@ paintInventory=function(){
  const eat=document.createElement('button');eat.textContent='Съесть торт';eat.disabled=!farm.cake;
  eat.onclick=()=>{if(!farm.cake)return;farm.cake--;s.food+=3;say('Торт съеден. +3 еды.');paintInventory()};
  section.append(eat);invBody.prepend(section);
+};
+</script><script>
+Object.assign(labelsProgress,{bucket:'Ведро'});Object.assign(iconsProgress,{bucket:'🪣'});
+recipesProgress.push({id:'bucket',name:'Ведро',cells:['iron','','iron','','iron','','','',''],out:1});
+let placedTorches=[];
+const resetBeforeLights=reset;
+reset=function(){resetBeforeLights();placedTorches=[]};
+const drawWorkshopBeforeLights=drawWorkshop;
+drawWorkshop=function(face){
+ drawWorkshopBeforeLights(face);
+ for(const a of placedTorches){
+  if(Math.hypot(a.x-p.x,a.y-p.y)>1000)continue;
+  const x=a.x,y=a.y,z=a.z;
+  function cube(l,b,h,L,B,H,colors){
+   const [c,d,e]=colors;
+   face([[l,b,h],[L,b,h],[L,b,H],[l,b,H]],c);
+   face([[L,B,h],[l,B,h],[l,B,H],[L,B,H]],c);
+   face([[l,B,h],[l,b,h],[l,b,H],[l,B,H]],d);
+   face([[L,b,h],[L,B,h],[L,B,H],[L,b,H]],d);
+   face([[l,b,H],[L,b,H],[L,B,H],[l,B,H]],e);
+  }
+  cube(x-4,y-4,z,x+4,y+4,z+37,['#92613d','#684329','#ad8151']);
+  cube(x-7,y-7,z+32,x+7,y+7,z+40,['#d08b37','#ac672c','#f5c55e']);
+  face([[x-8,y,z+40],[x+8,y,z+40],[x+2,y,z+59]],'#ffad35');
+  face([[x,y-8,z+40],[x,y+8,z+40],[x,y,z+59]],'#ffd16a');
+  const radius=t%180>60?100:38;
+  for(let i=0;i<16;i++){
+   const q=i*Math.PI/8,Q=(i+1)*Math.PI/8;
+   face([[x,y,z+.7],[x+radius*Math.cos(q),y+radius*Math.sin(q),z+.7],[x+radius*Math.cos(Q),y+radius*Math.sin(Q),z+.7]],'rgba(255,185,75,.045)');
+  }
+ }
+};
+function placeTorch(){
+ if(!crafted.torch||gamePaused||mineOpen)return;
+ const x=p.x+Math.cos(angle)*35,y=p.y+Math.sin(angle)*35;
+ if(walls.some(b=>overlaps(x,y,5,b))||segmentDistance(x,y,...doorSegment())<10){say('Выбери свободное место.');return}
+ crafted.torch--;placedTorches.push({x,y,z:p.z||0});
+ closeInventory();say('Факел установлен.');
+}
+const paintBeforeLights=paintInventory;
+paintInventory=function(){
+ paintBeforeLights();
+ if(invPage==='bag'&&crafted.torch){
+  const b=document.createElement('button');b.textContent='🔥 Поставить факел · '+crafted.torch;
+  b.onclick=placeTorch;invBody.prepend(b);
+ }
 };
 </script></html>
 
