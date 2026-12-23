@@ -284,10 +284,10 @@ if(typeof destination!=='undefined'&&routeOn){let v=stations[destination],d=Math
 if(Math.abs(delta)>1.05){g.fillStyle='#ffda8b';g.beginPath();let d=Math.sign(delta);g.moveTo(mx+d*34,my);g.lineTo(mx+d*25,my-6);g.lineTo(mx+d*25,my+6);g.fill()}
 };
 
-let touches=new Map(),pinchBase=null,pinched=false;
-c.addEventListener('pointerdown',e=>{if(mineOpen||e.pointerType!=='touch')return;e.stopImmediatePropagation();c.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()];pinchBase=Math.hypot(a.x-b.x,a.y-b.y);pinched=false}},true);
-c.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;e.stopImmediatePropagation();let old=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchBase!==null&&!pinched&&Math.abs(d-pinchBase)>28){window.firstPerson=d>pinchBase;pinched=true}}else if(window.firstPerson&&!pinched)turn((e.clientX-old.x)*.008)},true);
-function release(e){if(e.pointerType!=='touch')return;e.stopImmediatePropagation();touches.delete(e.pointerId);if(touches.size<2)pinchBase=null;if(!touches.size)pinched=false}
+let touches=new Map(),pinchBase=null,pinched=false,pinchLast=null;
+c.addEventListener('pointerdown',e=>{if(mineOpen||e.pointerType!=='touch')return;e.stopImmediatePropagation();c.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()];pinchBase=pinchLast=Math.hypot(a.x-b.x,a.y-b.y);pinched=false}},true);
+c.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;e.stopImmediatePropagation();let old=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchBase!==null&&!pinched&&Math.abs(d-pinchBase)>28){window.firstPerson=d>pinchBase;pinched=true;pinchLast=d}else if(pinched&&pinchLast>0&&d>0){worldZoom=clampZoom(worldZoom*d/pinchLast);pinchLast=d}}else if(window.firstPerson&&!pinched)turn((e.clientX-old.x)*.008)},true);
+function release(e){if(e.pointerType!=='touch')return;e.stopImmediatePropagation();touches.delete(e.pointerId);if(touches.size<2)pinchBase=pinchLast=null;if(!touches.size)pinched=false}
 c.addEventListener('pointerup',release,true);c.addEventListener('pointercancel',release,true);
 window.drawHomeMap=()=>{let x=470-Math.max(0,Math.min(15000,p.x-500)),y=360-Math.max(0,Math.min(11420,p.y-290));if(x>=0&&x<=1000&&y>=0&&y<=580)return;g.fillStyle='#ffda8b';g.beginPath();g.moveTo(500,13);g.lineTo(484,28);g.lineTo(516,28);g.fill();g.fillRect(489,28,22,15)};
 
@@ -1578,6 +1578,8 @@ function cameraButton(label,action){
 }
 cameraButton('↶ Влево',()=>{cameraAuto[cam]=false;cameraAngles[cam]-=.25;paintCameraControls();drawFeed()});
 cameraButton('Вправо ↷',()=>{cameraAuto[cam]=false;cameraAngles[cam]+=.25;paintCameraControls();drawFeed()});
+cameraButton('＋',()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],-1);drawFeed()});
+cameraButton('−',()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],1);drawFeed()});
 const autoCameraButton=cameraButton('Сбросить вид',()=>{cameraAngles[cam]=0;cameraZoom[cam]=1;drawFeed()});
 function paintCameraControls(){
  
@@ -1636,7 +1638,8 @@ document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()
 </script><script>
 let worldZoom=1;
 const cameraZoom=[1,1,1];
-function zoomStep(value,delta){return Math.max(.65,Math.min(2.5,value*Math.exp(-Math.sign(delta)*.12)))}
+function clampZoom(value){return Math.max(.65,Math.min(24,value))}
+function zoomStep(value,delta){return clampZoom(value*Math.exp(-Math.sign(delta)*.25))}
 c.addEventListener('wheel',e=>{
  if(gamePaused)return;
  e.preventDefault();if(mineOpen)mineZoom=zoomStep(mineZoom,e.deltaY);else worldZoom=zoomStep(worldZoom,e.deltaY);
@@ -1644,14 +1647,17 @@ c.addEventListener('wheel',e=>{
 el('feed').addEventListener('wheel',e=>{
  e.preventDefault();cameraZoom[cam]=zoomStep(cameraZoom[cam],e.deltaY);drawFeed();
 },{passive:false});
-let cameraDrag=null;
+let cameraDrag=null,cameraTouches=new Map(),cameraPinch=null;
 el('feed').style.touchAction='none';
-el('feed').addEventListener('pointerdown',e=>{cameraDrag=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)});
+el('feed').addEventListener('pointerdown',e=>{e.currentTarget.setPointerCapture(e.pointerId);cameraTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(cameraTouches.size===2){let [a,b]=[...cameraTouches.values()];cameraPinch=Math.hypot(a.x-b.x,a.y-b.y);cameraDrag=null}else cameraDrag=e.clientX});
 el('feed').addEventListener('pointermove',e=>{
+ if(!cameraTouches.has(e.pointerId))return;
+ cameraTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(cameraTouches.size===2){let [a,b]=[...cameraTouches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(cameraPinch>0&&d>0)cameraZoom[cam]=clampZoom(cameraZoom[cam]*d/cameraPinch);cameraPinch=d;drawFeed();return}
  if(cameraDrag===null)return;
  cameraAngles[cam]+=(e.clientX-cameraDrag)*.008;cameraDrag=e.clientX;drawFeed();
 });
-for(const type of ['pointerup','pointercancel'])el('feed').addEventListener(type,()=>{cameraDrag=null});
+for(const type of ['pointerup','pointercancel'])el('feed').addEventListener(type,e=>{cameraTouches.delete(e.pointerId);cameraDrag=null;cameraPinch=null});
 </script><script>
 const updateBeforeCameraGathering=window.updateVisitors;
 const cameraVisits=points.map(()=>({next:0,visitor:null,phase:'',until:0}));
