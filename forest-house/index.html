@@ -1174,6 +1174,29 @@ house=function(){
  for(const x of [250,610])pane(x,558,74,12);
  for(const y of [290,435]){pane(190,y,12,74);pane(738,y,12,74)}
 };
+</script><script>
+const paintBeforeVisiblePlanks=paintInventory;
+paintInventory=function(){
+ paintBeforeVisiblePlanks();
+ if(invPage!=='bag')return;
+ const section=document.createElement('section');
+ section.style.cssText='padding:10px;margin:8px 0;background:#344a39;border-radius:10px';
+ const count=document.createElement('p');
+ count.textContent='🟫 Доски в рюкзаке · '+farm.planks;
+ const craft=document.createElement('button');
+ craft.type='button';
+ craft.textContent='1 бревно → 4 доски';
+ craft.disabled=s.wood<1;
+ craft.onclick=()=>{
+  if(s.wood<1)return;
+  s.wood-=1;
+  farm.planks+=4;
+  say('Получено 4 доски.');
+  paintInventory();
+ };
+ section.append(count,craft);
+ invBody.prepend(section);
+};
 </script></html>
 
 
