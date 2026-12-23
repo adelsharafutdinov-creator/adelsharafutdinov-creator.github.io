@@ -1197,6 +1197,33 @@ paintInventory=function(){
  section.append(count,craft);
  invBody.prepend(section);
 };
+</script><script>
+const pickupBenchButton=document.createElement('button');
+pickupBenchButton.type='button';
+pickupBenchButton.textContent='Забрать верстак · G';
+pickupBenchButton.hidden=true;
+document.querySelector('.controls').prepend(pickupBenchButton);
+function nearbyBenchIndex(){
+ return stationsPlaced.findIndex(a=>a.type==='bench'&&dist(a,p)<65&&Math.abs(a.z-(p.z||0))<15);
+}
+function pickUpBench(){
+ if(gamePaused||!invPanel.hidden||s.hp<=0)return;
+ const i=nearbyBenchIndex();
+ if(i<0){say('Подойди к верстаку.');return}
+ stationsPlaced.splice(i,1);
+ crafted.bench++;
+ pickupBenchButton.hidden=true;
+ say('Верстак в рюкзаке.');
+}
+pickupBenchButton.onclick=pickUpBench;
+addEventListener('keydown',e=>{
+ if(e.code==='KeyG'&&!e.repeat&&!gamePaused&&invPanel.hidden&&nearbyBenchIndex()>=0){
+  e.preventDefault();e.stopImmediatePropagation();pickUpBench();
+ }
+},true);
+setInterval(()=>{
+ pickupBenchButton.hidden=gamePaused||!invPanel.hidden||nearbyBenchIndex()<0;
+},150);
 </script></html>
 
 
