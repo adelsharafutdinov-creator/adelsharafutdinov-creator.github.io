@@ -1295,6 +1295,25 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyX'&&!e.repeat&&!gamePaused&&!mineOpen&&invPanel.hidden){e.preventDefault();e.stopImmediatePropagation();digMineEntrance()}
 },true);
 setInterval(()=>{digMineButton.hidden=gamePaused||mineOpen||!invPanel.hidden||!inv.pick},150);
+</script><script>
+const paintBeforeDirectSticks=paintInventory;
+paintInventory=function(){
+ paintBeforeDirectSticks();
+ if(invPage!=='bag')return;
+ const section=document.createElement('section');
+ section.style.cssText='padding:10px;margin:8px 0;background:#344a39;border-radius:10px';
+ const count=document.createElement('p');
+ count.textContent='🟫 Доски · '+farm.planks+'   │ Палки · '+farm.sticks;
+ const craft=document.createElement('button');
+ craft.type='button';craft.textContent='2 доски → 4 палки';
+ craft.disabled=farm.planks<2;
+ craft.onclick=()=>{
+  if(farm.planks<2){say('Нужно 2 доски.');return}
+  farm.planks-=2;farm.sticks+=4;
+  say('Получено 4 палки.');paintInventory();
+ };
+ section.append(count,craft);invBody.prepend(section);
+};
 </script></html>
 
 
