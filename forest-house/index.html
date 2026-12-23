@@ -288,7 +288,7 @@ c.addEventListener('pointerup',release,true);c.addEventListener('pointercancel',
 window.drawHomeMap=()=>{let x=470-Math.max(0,Math.min(15000,p.x-500)),y=360-Math.max(0,Math.min(11420,p.y-290));if(x>=0&&x<=1000&&y>=0&&y<=580)return;g.fillStyle='#ffda8b';g.beginPath();g.moveTo(500,13);g.lineTo(484,28);g.lineTo(516,28);g.fill();g.fillRect(489,28,22,15)};
 
 </script><script>
-let doorOpen=false,doorSwing=0,visitorTimer=0,visitors=[],routeOn=false;
+let doorOpen=false,doorSwing=0,visitorTimer=0,visitors=[],routeOn=false,mainDoorManualUntil=0;
 let dawnFlares=[],wasNight=false;
 let trail=[[480,610],[690,650],[950,430],[1200,580],[1600,850],[1950,1060],[2350,1450]];
 function segmentDistance(x,y,a,b){let dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-u*dx,y-a[1]-u*dy)}
@@ -297,7 +297,7 @@ function doorSegment(){return [[440,564],doorOpen?[440,644]:[520,564]]}
 const baseTryStep=tryStep;
 tryStep=function(x,y){let [a,b]=doorSegment();if((p.z||0)<65&&segmentDistance(x,y,a,b)<11)return false;return baseTryStep(x,y)};
 const oldReset=reset;
-reset=function(){doorOpen=false;doorSwing=0;visitors=[];dawnFlares=[];wasNight=false;visitorTimer=0;routeOn=false;oldReset()};
+reset=function(){doorOpen=false;doorSwing=0;mainDoorManualUntil=0;visitors=[];dawnFlares=[];wasNight=false;visitorTimer=0;routeOn=false;oldReset()};
 window.houseAction=()=>{
 if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75||doorOpen&&(p.z||0)<15&&Math.hypot(p.x-440,p.y-615)<45){doorOpen=!doorOpen;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true}
 if((p.z||0)>80&&Math.hypot(p.x-295,p.y-425)<75){t=(Math.floor(t/180)+1)*180; s.hp=100;visitors=[];visitorTimer=0;say('Доброе утро! Здоровье восстановлено.');return true}
@@ -314,12 +314,19 @@ if(nightNow&&visitorTimer>8&&visitors.length<8){
  visitorTimer=0;
  let atHome=p.x>150&&p.x<790&&p.y>110&&p.y<620;
  let a=window.walkAngle||0,x=atHome?480:p.x+Math.cos(a)*210,y=atHome?730:p.y+Math.sin(a)*210;
+ if(botEnabled&&botAlly&&botAlly.hp!==0&&Math.hypot(botAlly.x-p.x,botAlly.y-p.y)>350){
+  const bx=botAlly.x+Math.cos(a)*180,by=botAlly.y+Math.sin(a)*180;
+  if(!walls.some(b=>overlaps(bx,by,12,b))&&!villageHomes.some(h=>bx>h.x-15&&bx<h.x+195&&by>h.y-15&&by<h.y+165)){x=bx;y=by}
+ }
  visitors.push({x:Math.max(20,Math.min(15980,x)),y:Math.max(20,Math.min(11980,y)),kind:Math.floor(Math.random()*3),knock:0,heading:a});
 }
 for(let v of visitors){
- let inside=p.x>202&&p.x<738&&p.y>162&&p.y<558;
+ const bot=botEnabled?botAlly:null;
+ const chaseBot=bot&&bot.hp!==0&&Math.hypot(v.x-bot.x,v.y-bot.y)<Math.min(220,Math.hypot(v.x-p.x,v.y-p.y));
+ const victim=chaseBot?bot:p;
+ let inside=victim.x>202&&victim.x<738&&victim.y>162&&victim.y<558;
  let vin=v.x>202&&v.x<738&&v.y>162&&v.y<558;
- let target=p;
+ let target=victim;
  if(inside&&!vin){
   if(v.y<550){target={x:v.x<470?140:800,y:610};if(v.x<165||v.x>775)target={x:v.x,y:610}}
   else if(Math.abs(v.x-480)>28)target={x:480,y:605};
@@ -329,7 +336,14 @@ for(let v of visitors){
  let dx=target.x-v.x,dy=target.y-v.y,d=Math.hypot(dx,dy);
  if(d>3){v.heading=Math.atan2(dy,dx);let step=Math.min(d,(pet?20:30)*dt),X=v.x+dx/d*step,Y=v.y+dy/d*step;
  if(!walls.some(b=>overlaps(X,Y,9,b))&&segmentDistance(X,Y,...doorSegment())>10){v.x=X;v.y=Y}}
- if((p.z||0)<20&&Math.hypot(v.x-p.x,v.y-p.y)<28)takeSurvivalHit(v);
+ if((victim.z||0)<20&&Math.hypot(v.x-victim.x,v.y-victim.y)<28){
+  if(chaseBot){
+   if(t>=(bot.nextMobHit||0)){
+    bot.nextMobHit=t+1.5;bot.hp=Math.max(0,(bot.hp??100)-10);
+    nudgeBotFrom(bot,v);
+   }
+  }else takeSurvivalHit(v);
+ }
 }
 };
 
@@ -1437,7 +1451,7 @@ function closeToDoor(){
 }
 function toggleNearbyDoor(){
  if(!closeToDoor())return false;
- doorOpen=!doorOpen;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true;
+ doorOpen=!doorOpen;mainDoorManualUntil=t+15;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true;
 }
 const actBeforeDoorPriority=act;
 act=function(){
@@ -1634,6 +1648,7 @@ window.updateVisitors=dt=>{
  updateBeforeCameraGathering(dt);
  for(let i=0;i<visitors.length;i++){
   const v=visitors[i];if(v.skeleton)continue;
+  if(botEnabled&&botAlly&&Math.hypot(v.x-botAlly.x,v.y-botAlly.y)<Math.min(220,Math.hypot(v.x-p.x,v.y-p.y)))continue;
   const nearest=points.map(([x,y])=>({x,y,d:Math.hypot(v.x-x,v.y-y)})).sort((a,b)=>a.d-b.d)[0];
   if(nearest.d>300)continue;
   const a=i*2.39996,r=12+(i%3)*9,tx=nearest.x+Math.cos(a)*r,ty=nearest.y+Math.sin(a)*r;
@@ -2085,10 +2100,16 @@ function botTravel(a,x,y,dt){
   let q=points[a.mainExit];
   if(Math.hypot(a.x-q[0],a.y-q[1])<8){
    a.mainExit++;
-   if(a.mainExit===2){delete a.mainExit;return false}
+   if(a.mainExit===2){
+    if(a.openedMain&&t>=mainDoorManualUntil&&Math.hypot(p.x-480,p.y-564)>75)doorOpen=false;
+    delete a.openedMain;delete a.mainExit;return false
+   }
    q=points[a.mainExit];
   }
-  if(a.mainExit===1)doorOpen=true;
+  if(a.mainExit===1&&!doorOpen){
+   if(t<mainDoorManualUntil)return false;
+   doorOpen=true;a.openedMain=true;
+  }
   [x,y]=q;
  }
  const villageHomeAt=(X,Y)=>villageHomes.find(h=>X>h.x+10&&X<h.x+170&&Y>h.y+10&&Y<h.y+140);
@@ -2103,10 +2124,16 @@ function botTravel(a,x,y,dt){
   let q=points[route.stage];
   if(Math.hypot(a.x-q[0],a.y-q[1])<8){
    route.stage++;
-   if(route.stage===points.length){a.homeRoute=null;return false}
+   if(route.stage===points.length){
+    if(route.opened&&Math.hypot(p.x-cx,p.y-front)>65)residentDoor(h,false);
+    a.homeRoute=null;return false
+   }
    q=points[route.stage];
   }
-  if(route.stage===1&&Math.hypot(a.x-cx,a.y-front)<55)residentDoor(h,true);
+  if(route.stage===1&&!h.open){
+   if(!residentDoor(h,true))return false;
+   route.opened=true;
+  }
   [x,y]=q;
  }
  if((!here&&!there&&!a.homeRoute)||(a.homeRoute&&!a.homeRoute.exit&&a.homeRoute.stage===0)){
@@ -2143,6 +2170,15 @@ function segmentHitsHome(x,y,X,Y,h){
 }
 function updateAutonomousBot(dt){
  const a=botAlly;botSearch-=dt;
+ if(a.hp===0){
+  if(t>=(a.recoverAt||0)){a.hp=50;delete a.recoverAt}
+  else{botStatusHud.hidden=false;botStatusHud.textContent='🤖 Отдыхает';return}
+ }
+ if(a.fleeUntil>t){
+  const dx=a.x-a.threatX,dy=a.y-a.threatY,d=Math.hypot(dx,dy)||1;
+  botTravel(a,a.x+dx/d*90,a.y+dy/d*90,dt);
+  botStatusHud.hidden=false;botStatusHud.textContent='🤖 Отступает · '+(a.hp??100)+' HP';return;
+ }
  if(a.nudgedUntil>t)return;
  if(!botPlan||botSearch<=0){
   botSearch=2;
@@ -2168,9 +2204,16 @@ function updateAutonomousBot(dt){
   }else botTravel(a,villagePoint.x,villagePoint.y,dt);
  }else if(botPlan.type==='visit'){
   botVisit-=dt;
+  botTravel(a,villagePoint.x+Math.sin(t*.23)*85,11108+Math.cos(t*.17)*8,dt);
   if(botVisit<=0){botPlan=null;botSearch=0;botGoal='Ищет деревья'}
  }
- botStatusHud.hidden=false;botStatusHud.textContent='🤖 '+botGoal;
+ botStatusHud.hidden=false;botStatusHud.textContent='🤖 '+botGoal+' · '+(a.hp??100)+' HP';
+}
+function nudgeBotFrom(a,v){
+ const dx=a.x-v.x,dy=a.y-v.y,d=Math.hypot(dx,dy)||1;
+ for(let i=0;i<5;i++)moveAlly(a,dx/d*3,dy/d*3);
+ a.threatX=v.x;a.threatY=v.y;a.fleeUntil=t+2;
+ if(a.hp===0)a.recoverAt=t+8;
 }
 const resetBeforeBotPlan=reset;
 reset=function(){resetBeforeBotPlan();resetBotPlan()};
@@ -2335,7 +2378,7 @@ function toggleVillageDoor(h){
  }else{
   const i=walls.indexOf(h.doorWall);if(i>=0)walls.splice(i,1);
  }
- h.open=!h.open;say(h.open?'Дверь открыта.':'Дверь закрыта.');
+ h.open=!h.open;h.manualUntil=t+15;say(h.open?'Дверь открыта.':'Дверь закрыта.');
 }
 const actBeforeVillageDoors=act;
 act=function(){
@@ -2362,7 +2405,7 @@ window.drawContext=()=>{
 const resetBeforeVillageDoors=reset;
 reset=function(){
  resetBeforeVillageDoors();
- for(const h of villageHomes){h.open=false;if(!walls.includes(h.doorWall))walls.push(h.doorWall)}
+ for(const h of villageHomes){h.open=false;h.manualUntil=0;if(!walls.includes(h.doorWall))walls.push(h.doorWall)}
 };
 </script><script>
 let villageResidents=[];
@@ -2371,10 +2414,13 @@ function resetResidents(){
 }
 resetResidents();
 function residentDoor(h,open){
- if(h.open===open)return;
+ if(h.open===open)return true;
+ if(t<(h.manualUntil||0))return false;
+ if(!open&&Math.hypot(p.x-(h.x+90),p.y-(h.y+145))<20)return false;
  if(open){const i=walls.indexOf(h.doorWall);if(i>=0)walls.splice(i,1)}
  else if(!walls.includes(h.doorWall))walls.push(h.doorWall);
  h.open=open;
+ return true;
 }
 function residentStep(v,tx,ty,dt,speed){
  const dx=tx-v.x,dy=ty-v.y,d=Math.hypot(dx,dy);
@@ -2402,16 +2448,16 @@ function updateVillageResidents(dt){
   }
   const go=(x,y,speed)=>residentStep(v,x,y,dt,speed);
   if(v.mode==='approach'){
-   if(go(cx,front+32,130)){residentDoor(h,true);v.mode='enter'}
+   if(go(cx,front+32,130)&&residentDoor(h,true))v.mode='enter';
   }else if(v.mode==='enter'){
-   residentDoor(h,true);
+   if(!residentDoor(h,true))continue;
    if(go(cx,front-32,105)){residentDoor(h,false);v.mode='bed'}
   }else if(v.mode==='bed'){
    if(go(h.x+41,h.y+49,75))v.resting=true;
   }else if(v.mode==='exitAlign'){
-   if(go(cx,front-32,95)){residentDoor(h,true);v.mode='exit'}
+   if(go(cx,front-32,95)&&residentDoor(h,true))v.mode='exit';
   }else if(v.mode==='exit'){
-   residentDoor(h,true);
+   if(!residentDoor(h,true))continue;
    if(go(cx,front+32,95)){residentDoor(h,false);v.mode='wander'}
   }else{
    const tx=cx+Math.sin(t*.12+i*2)*70,ty=front+65+Math.cos(t*.14+i)*20;
