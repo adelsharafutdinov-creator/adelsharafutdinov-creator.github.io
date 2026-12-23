@@ -164,32 +164,38 @@ let wood=['#92603c','#70472e','#b68554'];
 function windowPane(axis,fixed,start,z){
  const point=(u,h)=>axis==='x'?[u,fixed,z+h]:[fixed,u,z+h];
  const panel=(a,b,c,d,color)=>face([point(a,c),point(b,c),point(b,d),point(a,d)],color);
- panel(start,start+74,22,72,'#68452f');
- panel(start+5,start+69,27,67,night?'#536c8b':'#91c7d0');
- panel(start+35,start+39,25,69,'#b78250');
- panel(start+4,start+70,45,49,'#b78250');
- panel(start+9,start+25,55,59,night?'#8799ad':'#c3e1df');
+ panel(start,start+74,22,27,'#68452f');
+ panel(start,start+74,67,72,'#68452f');
+ panel(start,start+5,27,67,'#68452f');
+ panel(start+69,start+74,27,67,'#68452f');
+ panel(start+35,start+39,27,67,'#b78250');
+ panel(start+5,start+69,45,49,'#b78250');
+ panel(start+5,start+69,27,67,night?'rgba(130,170,210,.13)':'rgba(155,215,230,.12)');
 }
-for(let z of [0,90]){
- for(let y of [162,568]){
-  if(y===162){windowPane('x',y,265,z);windowPane('x',y,575,z)}
-  else{windowPane('x',y,250,z);windowPane('x',y,610,z)}
+function openWall(axis,fixed,thickness,lo,hi,z,windows,door=false){
+ const holes=windows.map(u=>[u+5,u+69,27,67]);
+ if(door)holes.push([440,520,0,65]);
+ const us=[...new Set([lo,hi,...holes.flatMap(h=>h.slice(0,2))])].sort((a,b)=>a-b);
+ const hs=[...new Set([0,90,...holes.flatMap(h=>h.slice(2))])].sort((a,b)=>a-b);
+ for(let i=1;i<us.length;i++)for(let j=1;j<hs.length;j++){
+  const u=(us[i-1]+us[i])/2,h=(hs[j-1]+hs[j])/2;
+  if(holes.some(v=>u>v[0]&&u<v[1]&&h>v[2]&&h<v[3]))continue;
+  if(axis==='x')box(us[i-1],fixed,z+hs[j-1],us[i],fixed+thickness,z+hs[j],wood);
+  else box(fixed,us[i-1],z+hs[j-1],fixed+thickness,us[i],z+hs[j],wood);
  }
- for(let x of [203,737]){windowPane('y',x,290,z);windowPane('y',x,435,z)}
- for(let y of [149,571]){
-  if(y===149){windowPane('x',y,265,z);windowPane('x',y,575,z)}
-  else{windowPane('x',y,250,z);windowPane('x',y,610,z)}
+ for(const u of windows){
+  windowPane(axis,fixed-.2,u,z);
+  windowPane(axis,fixed+thickness+.2,u,z);
  }
- for(let x of [189,751]){windowPane('y',x,290,z);windowPane('y',x,435,z)}
 }
+if(Math.hypot(p.x-470,p.y-360)<1400){
 box(190,150,-5,750,570,0,wood);
 for(let z of [0,90]){
-box(190,150,z,750,161,z+90,wood);box(190,160,z,202,570,z+90,wood);box(738,160,z,750,570,z+90,wood);
-box(202,558,z,440,570,z+90,wood);box(520,558,z,738,570,z+90,wood);box(440,558,z+65,520,570,z+90,wood);
-
-for(let y=165;y<558;y+=24)face([[203,y,z+.2],[737,y,z+.2],[737,y+1,z+.2],[203,y+1,z+.2]],'#714b33');
-}
-box(202,162,85,738,195,90,wood);box(202,195,85,580,335,90,wood);box(700,195,85,738,335,90,wood);box(202,335,85,738,558,90,wood);box(440,558,90,520,570,180,wood);box(245,207,0,360,269,35,wood);box(589,205,0,689,327,8,wood);
+ openWall('x',150,11,190,750,z,[265,575]);
+ openWall('x',558,12,202,738,z,[250,610],true);
+ openWall('y',190,12,160,570,z,[290,435]);
+ openWall('y',738,12,160,570,z,[290,435]);
+}box(202,162,85,738,195,90,wood);box(202,195,85,580,335,90,wood);box(700,195,85,738,335,90,wood);box(202,335,85,738,558,90,wood);box(440,558,90,520,570,180,wood);box(245,207,0,360,269,35,wood);box(589,205,0,689,327,8,wood);
 for(let i=0;i<10;i++){let y=321-i*14;box(590,y,0,690,y+14,(i+1)*9,wood)}
 box(245,397,90,340,450,105,['#77785c','#64644b','#b0aa83']);box(248,400,105,337,447,111,['#b1aa83','#a39a74','#d6cfaa']);box(250,401,111,276,444,117,['#d6cfaa','#bcb592','#e4dfc4']);
 
@@ -203,12 +209,14 @@ if(typeof doorSwing!=='undefined'){
  face([point(64,v,29),point(75,v,29),point(75,v,36),point(64,v,36)],'#e0ba68')}
 }
 
+}
 if(typeof trail!=='undefined'){for(let j=1;j<trail.length;j++){let a=trail[j-1],b=trail[j],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy),nx=-dy/d*20,ny=dx/d*20;for(let u=0;u<d;u+=40){let v=Math.min(d,u+40),x=a[0]+dx*u/d,y=a[1]+dy*u/d,X=a[0]+dx*v/d,Y=a[1]+dy*v/d;if(Math.hypot(x-p.x,y-p.y)>1100)continue;face([[x+nx,y+ny,.5],[X+nx,Y+ny,.5],[X-nx,Y-ny,.5],[x-nx,y-ny,.5]],'#a58b5e')}}}
 
+if(Math.hypot(p.x-470,p.y-360)<1400){
 face([[190,150,180],[750,150,180],[470,350,240]],'#66442f');
 face([[750,150,180],[750,570,180],[470,350,240]],'#825639');
 face([[750,570,180],[190,570,180],[470,350,240]],'#775037');
-face([[190,570,180],[190,150,180],[470,350,240]],'#593d2e');
+face([[190,570,180],[190,150,180],[470,350,240]],'#593d2e');} 
 function sprite(x,y,height,fn){let v=cam([x,y,0]);if(v[2]<12||v[2]>1150)return;let [sx,sy]=proj(v),scale=focal/v[2];if(sx<-height*scale||sx>1000+height*scale)return;list.push({z:v[2],draw(){fn(sx,sy,scale)}})}
 function ellipse(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,7);g.fill()}
 for(let tree of trees){
