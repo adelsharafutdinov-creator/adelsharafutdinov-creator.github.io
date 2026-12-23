@@ -117,7 +117,7 @@ function drawFeed(){if(el('monitor').hidden)return;if(window.computerMap){mapDra
 function computer(){if(!nearHouse()||upstairs)return say('Компьютер стоит на столе на первом этаже.');el('monitor').hidden=false;drawFeed()}
 function cook(){if(!nearHouse()&&chapter!==2)return say('Готовить можно дома или в деревне.');if(s.meat<1)return say('Найди ящики с мясом в лесу.');s.meat--;s.food++;say('Ты приготовил порцию мяса. Угощение добавлено в запас.')}
 el('computer').onclick=computer;el('cook').onclick=cook;el('mc').onclick=()=>el('monitor').hidden=true;document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{cam=+b.dataset.cam;drawFeed()});setInterval(()=>drawFeed(),100);
-reset();requestAnimationFrame(safeFrame);
+reset();addEventListener('DOMContentLoaded',()=>requestAnimationFrame(safeFrame),{once:true});
 
 </script><script>
 const stair={left:590,right:690,top:195,bottom:335};
@@ -2245,7 +2245,7 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 <script>
 window.RayanRoomConfig={host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"};
 let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
-let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0;
+let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0,roomMessageRef=1;
 document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="12" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
 el('roomInput').inputMode='numeric';el('roomInput').maxLength=8;
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
@@ -2316,7 +2316,7 @@ function roomRandom(){
 }
 function roomSend(payload){
  if(roomSocket?.readyState!==WebSocket.OPEN||!roomReady)return;
- roomSocket.send(JSON.stringify({topic:'realtime:forest-room-'+roomCode,event:'broadcast',payload:{type:'broadcast',event:'game',payload}}));
+ roomSocket.send(JSON.stringify({topic:'realtime:forest-room-'+roomCode,event:'broadcast',payload:{type:'broadcast',event:'game',payload},ref:String(++roomMessageRef),join_ref:'1'}));
 }
 function roomPosition(){return {id:roomId,x:p.x,y:p.y,z:p.z||0,heading:angle}}
 function homeForPlayer(a){
@@ -2368,7 +2368,7 @@ function connectRoom(code,role){
   const ws=new WebSocket(url);roomSocket=ws;
   const topic='realtime:forest-room-'+code;
   const timeout=setTimeout(()=>{if(!roomReady){ws.close();reject(Error('timeout'))}},12000);
-  ws.onopen=()=>ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{self:false,ack:false},presence:{key:''}}},ref:'1'}));
+  ws.onopen=()=>ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{self:false,ack:true},presence:{key:''}}},ref:'1',join_ref:'1'}));
   ws.onmessage=e=>{
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(m.event==='phx_reply'&&m.ref==='1'){
