@@ -920,23 +920,42 @@ paintInventory=function(){
  let preview=document.createElement('div');invBody.append(preview);
  function showRecipe(r){
   preview.innerHTML='';
-  let title=document.createElement('p');title.textContent='Образец · '+r.name;preview.append(title);
-  let grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+size+',54px);gap:5px';preview.append(grid);
-  let cells=Array(size*size).fill('');
-  if(size===2&&r.shape==='square')cells=['planks','planks','planks','planks'];
-  else if(size===2&&r.id==='sticks')cells=['planks','','planks',''];
-  else if(size===2){for(let i=0;i<4;i++)cells[i]=r.cells[Math.floor(i/2)*3+i%2]||'';}
-  else cells=r.cells.concat(Array(9-r.cells.length).fill(''));
-  for(let k of cells){let cell=document.createElement('span');cell.style.cssText='height:50px;background:#415843;display:grid;place-items:center;border:1px solid #748765;font-size:23px';cell.textContent=iconsProgress[k]||'';grid.append(cell)}
-  let needs={};for(let k of r.cells)if(k)needs[k]=(needs[k]||0)+1;
-  let desc=document.createElement('p');desc.textContent=Object.entries(needs).map(([k,n])=>labelsProgress[k]+' × '+n).join(' + ');preview.append(desc);
+  const title=document.createElement('p');title.textContent='Крафт · '+r.name;preview.append(title);
+  let target=Array(size*size).fill('');
+  if(personal&&r.shape==='square')target=['planks','planks','planks','planks'];
+  else if(personal&&r.id==='sticks')target=['planks','','planks',''];
+  else if(personal){for(let i=0;i<4;i++)target[i]=r.cells[Math.floor(i/2)*3+i%2]||''}
+  else target=r.cells.concat(Array(9-r.cells.length).fill(''));
+  let placed=target.slice(),selected=target.find(Boolean)||'';
+  const need={};for(const k of target)if(k)need[k]=(need[k]||0)+1;
+  const stock=document.createElement('p');preview.append(stock);
+  const choices=document.createElement('div');preview.append(choices);
+  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+size+',54px);gap:5px;margin:10px 0';preview.append(grid);
+  const status=document.createElement('p');preview.append(status);
+  function paintGrid(){
+   stock.textContent=Object.entries(need).map(([k,n])=>labelsProgress[k]+' · есть '+stockProgress(k)+' / нужно '+n).join('   |   ');
+   choices.innerHTML='';grid.innerHTML='';
+   for(const k of Object.keys(need)){
+    button(choices,(iconsProgress[k]||'')+' '+labelsProgress[k]+(selected===k?' ✓':''),()=>{selected=k;paintGrid()});
+   }
+   placed.forEach((k,i)=>{
+    const cell=button(grid,iconsProgress[k]||'·',()=>{
+     placed[i]=placed[i]===selected?'':selected;paintGrid();
+    });
+    cell.style.cssText='height:50px;background:#415843;color:#fff0d0;border:1px solid #748765;font-size:23px';
+    cell.title=k?labelsProgress[k]:'Пустая клетка';
+   });
+  }
+  button(preview,'По образцу',()=>{placed=target.slice();paintGrid()});
+  button(preview,'Очистить',()=>{placed.fill('');paintGrid()});
   button(preview,'Скрафтить · '+r.out,()=>{
-   if(Object.entries(needs).some(([k,n])=>stockProgress(k)<n)){say('Не хватает материалов.');return}
-   for(let [k,n] of Object.entries(needs))changeProgress(k,-n);
+   if(!placed.every((k,i)=>k===target[i])){status.textContent='Расставь по образцу или нажми «По образцу».';return}
+   if(Object.entries(need).some(([k,n])=>stockProgress(k)<n)){status.textContent='Не хватает материалов. Проверь счётчики выше.';return}
+   for(const [k,n] of Object.entries(need))changeProgress(k,-n);
    changeProgress(r.id,r.out);say(r.name+' готово.');paintInventory();
   });
- }
- function showResults(){
+  paintGrid();
+ } function showResults(){
   results.innerHTML='';preview.innerHTML='';
   let list=recipesProgress.filter(r=>(!personal||r.personal)&&r.name.toLowerCase().includes(progressQuery.trim().toLowerCase()));
   for(let r of list)button(results,r.name,()=>showRecipe(r));
