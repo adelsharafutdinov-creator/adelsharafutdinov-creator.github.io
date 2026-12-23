@@ -1149,9 +1149,9 @@ drawVolume=function(face,a,type,heading){
 };
 </script>
 <script>
-let worldMapView=false;
+let worldMapView=true;
 const villagePoint={x:15200,y:11100};
-el('mapCard').querySelector('header').insertAdjacentHTML('beforeend','<button id="worldMapBtn">Весь лес</button>');
+el('mapCard').querySelector('header').insertAdjacentHTML('beforeend','<button id="worldMapBtn">Ближняя карта</button>');
 const drawLocalMap=mapDraw;
 mapDraw=function(){
  if(!worldMapView){drawLocalMap();return}
@@ -1164,7 +1164,7 @@ mapDraw=function(){
  mg.font='bold 14px system-ui';mg.textAlign='left';
  for(let v of stations){mg.fillStyle='#ffdc95';mg.beginPath();mg.arc(v.x*sx,v.y*sy,4,0,7);mg.fill()}
  mg.fillStyle='#58ed79';mg.beginPath();mg.arc(villagePoint.x*sx,villagePoint.y*sy,8,0,7);mg.fill();
- mg.fillText('Деревня',villagePoint.x*sx-75,villagePoint.y*sy-12);
+ 
  mg.fillStyle='#ff6969';for(let v of visitors)mg.fillRect(v.x*sx-3,v.y*sy-3,6,6);
  mg.fillStyle='#ffc383';for(let a of spiders){mg.beginPath();mg.arc(a.x*sx,a.y*sy,3,0,7);mg.fill()}
  mg.fillStyle='#80ffac';mg.beginPath();mg.arc(p.x*sx,p.y*sy,5,0,7);mg.fill();
@@ -1638,6 +1638,53 @@ window.updateVisitors=dt=>{
   }
   v.heading=Math.atan2(nearest.y-v.y,nearest.x-v.x);
  }
+};
+</script><script>
+let mapWaypoint=null;
+const mapBeforeWaypoints=mapDraw;
+mapDraw=function(){
+ mapBeforeWaypoints();
+ const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100;
+ if(worldMapView){
+  const x=villagePoint.x*sx,y=villagePoint.y*sy;
+  mg.fillStyle='#153a25';mg.beginPath();mg.roundRect(x-100,y-38,96,26,6);mg.fill();
+  mg.strokeStyle='#7dff9d';mg.lineWidth=2;mg.stroke();
+  mg.fillStyle='#a5ffb6';mg.font='bold 15px system-ui';mg.textAlign='center';mg.fillText('Деревня',x-52,y-20);
+  mg.strokeStyle='#b8ffbd';mg.lineWidth=3;mg.beginPath();mg.arc(x,y,12,0,Math.PI*2);mg.stroke();
+ }
+ if(mapWaypoint){
+  const x=mapWaypoint.x*sx,y=mapWaypoint.y*sy;
+  if(x>=0&&x<=720&&y>=0&&y<=440){
+   mg.strokeStyle='#ffe18a';mg.lineWidth=4;mg.beginPath();mg.arc(x,y,11,0,Math.PI*2);mg.stroke();
+   mg.fillStyle='#fff0a8';mg.font='bold 13px system-ui';mg.textAlign='center';mg.fillText('Метка',Math.max(28,Math.min(690,x)),Math.max(16,y-16));
+  }
+ }
+};
+function setMapWaypoint(x,y){
+ mapWaypoint={x:Math.max(0,Math.min(16000,x)),y:Math.max(0,Math.min(12000,y))};
+ routeOn=false;mapDraw();
+}
+mapCanvas.onclick=e=>{
+ const b=mapCanvas.getBoundingClientRect();
+ const x=(e.clientX-b.left)/b.width*(worldMapView?16000:3200);
+ const y=(e.clientY-b.top)/b.height*(worldMapView?12000:2100);
+ if(!worldMapView){
+  const i=stations.findIndex(v=>Math.hypot(x-v.x,y-v.y)<100);
+  if(i>=0){mapWaypoint=null;chooseStation(i);return}
+ }
+ setMapWaypoint(x,y);
+};
+const villageMapButton=document.createElement('button');villageMapButton.textContent='🟢 К деревне';
+villageMapButton.onclick=()=>{worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';setMapWaypoint(villagePoint.x,villagePoint.y)};
+el('mapCard').append(villageMapButton);
+el('clearRoute').addEventListener('click',()=>{mapWaypoint=null;mapDraw()});
+const contextBeforeWaypoint=window.drawContext;
+window.drawContext=()=>{
+ contextBeforeWaypoint();
+ if(!mapWaypoint)return;
+ const direction=Math.atan2(mapWaypoint.y-p.y,mapWaypoint.x-p.x)-angle;
+ g.save();g.translate(950,38);g.rotate(direction);g.fillStyle='#ffda8b';
+ g.beginPath();g.moveTo(15,0);g.lineTo(-8,-9);g.lineTo(-3,0);g.lineTo(-8,9);g.closePath();g.fill();g.restore();
 };
 </script></html>
 
