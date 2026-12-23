@@ -1375,6 +1375,74 @@ paintInventory=function(){
  };
  section.append(count,craft);invBody.prepend(section);
 };
+</script><script>
+function closeToDoor(){
+ if((p.z||0)>=15)return false;
+ return Math.hypot(p.x-480,p.y-564)<85||
+  (doorOpen&&segmentDistance(p.x,p.y,...doorSegment())<55);
+}
+function toggleNearbyDoor(){
+ if(!closeToDoor())return false;
+ doorOpen=!doorOpen;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true;
+}
+const actBeforeDoorPriority=act;
+act=function(){
+ if(s.hp>0&&toggleNearbyDoor())return;
+ return actBeforeDoorPriority();
+};
+function pointInsidePolygon(x,y,points){
+ let inside=false;
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const [a,b]=points[i],[c,d]=points[j];
+  if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+ }
+ return inside;
+}
+function doorScreenPolygon(){
+ const a=doorSwing*Math.PI/2,dx=Math.cos(a),dy=Math.sin(a);
+ const pts=[[440,564,0],[440+80*dx,564+80*dy,0],[440+80*dx,564+80*dy,65],[440,564,65]];
+ if(!window.firstPerson){
+  const ox=Math.max(0,Math.min(15000,p.x-500)),oy=Math.max(0,Math.min(11420,p.y-290));
+  const A=pts[0],B=pts[1];
+  const vx=B[0]-A[0],vy=B[1]-A[1],len=Math.hypot(vx,vy)||1,nx=-vy/len*12,ny=vx/len*12;
+  return [[A[0]-ox+nx,A[1]-oy+ny],[B[0]-ox+nx,B[1]-oy+ny],[B[0]-ox-nx,B[1]-oy-ny],[A[0]-ox-nx,A[1]-oy-ny]];
+ }
+ const cs=Math.cos(angle),sn=Math.sin(angle),eye=(p.z||0)+47+(typeof jumpHeight!=='undefined'?jumpHeight:0);
+ const v=pts.map(([x,y,z])=>[-(x-p.x)*sn+(y-p.y)*cs,z-eye,(x-p.x)*cs+(y-p.y)*sn]);
+ const clipped=[];
+ for(let i=0;i<v.length;i++){
+  const b=v[i],d=v[(i+1)%v.length],ib=b[2]>=8,id=d[2]>=8;
+  if(ib)clipped.push(b);
+  if(ib!==id){const k=(8-b[2])/(d[2]-b[2]);clipped.push(b.map((n,j)=>n+(d[j]-n)*k))}
+ }
+ return clipped.map(([x,y,z])=>[500+x*570/z,245-y*570/z]);
+}
+c.addEventListener('click',e=>{
+ if(e.button!==0||gamePaused||mineOpen||!invPanel.hidden||s.hp<=0||!closeToDoor())return;
+ const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*1000/r.width,y=(e.clientY-r.top)*580/r.height;
+ const polygon=doorScreenPolygon();
+ if(polygon.length>=3&&pointInsidePolygon(x,y,polygon)){
+  e.preventDefault();e.stopImmediatePropagation();toggleNearbyDoor();
+ }
+},true);
+</script><script>
+farm.cake=0;
+Object.assign(labelsProgress,{milk:'Молоко',eggs:'Яйцо',cane:'Тростник',cake:'Торт'});
+Object.assign(iconsProgress,{milk:'🥛',eggs:'🥚',cane:'🎋',cake:'🎂'});
+recipesProgress.push({id:'cake',name:'Торт',cells:['milk','milk','milk','cane','eggs','cane','','',''],out:1});
+const resetBeforeCake=reset;
+reset=function(){resetBeforeCake();farm.cake=0};
+const paintBeforeCake=paintInventory;
+paintInventory=function(){
+ paintBeforeCake();
+ if(invPage!=='bag')return;
+ const section=document.createElement('section');
+ section.style.cssText='padding:8px;margin:8px 0;background:#344a39;border-radius:10px';
+ const count=document.createElement('p');count.textContent='🎂 Торт · '+(farm.cake||0);section.append(count);
+ const eat=document.createElement('button');eat.textContent='Съесть торт';eat.disabled=!farm.cake;
+ eat.onclick=()=>{if(!farm.cake)return;farm.cake--;s.food+=3;say('Торт съеден. +3 еды.');paintInventory()};
+ section.append(eat);invBody.prepend(section);
+};
 </script></html>
 
 
