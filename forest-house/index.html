@@ -1404,7 +1404,8 @@ c.addEventListener('pointerup',e=>{
 },true);
 c.addEventListener('pointercancel',()=>{mineDrag=null},true);
 c.addEventListener('click',e=>{if(mineOpen){e.preventDefault();e.stopImmediatePropagation()}},true);
-</script>const actBeforeMine=act;
+</script><script>
+const actBeforeMine=act;
 act=function(){
  if(s.hp>0&&dugMines.some(m=>Math.hypot(m.x-p.x,m.y-p.y)<65)){enterCoalMine();return}
  actBeforeMine();
@@ -1785,7 +1786,6 @@ function updateAllies(dt){
   const n=Math.hypot(x,y)||1;moveAlly(localAlly,x/n*120*dt,y/n*120*dt);
  }
  allyTimer+=dt;
- if(allyTimer>.12){allyTimer=0;syncAllies()}
 }
 function allyFigures(){
  return [botAlly,localAlly,...remoteFigures].filter(Boolean);
@@ -2245,7 +2245,7 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 <script>
 window.RayanRoomConfig={host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"};
 let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
-let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true;
+let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0;
 document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="12" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
 el('roomInput').inputMode='numeric';el('roomInput').maxLength=8;
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
@@ -2299,6 +2299,7 @@ function setCompanions(bot,local){
  botEnabled=bot;localEnabled=local;botAlly=bot?makeAlly():null;localAlly=local?makeAlly():null;resetBotPlan();allyHeld.clear();
 }
 function closeRoom(){
+ clearInterval(roomJoinRetry);roomJoinRetry=0;
  const ws=roomSocket;roomSocket=null;
  clearInterval(roomHeartbeat);roomHeartbeat=0;
  if(ws)ws.close();
@@ -2340,7 +2341,7 @@ function placeAtSharedHome(host){
 function roomReceive(msg){
  if(!msg||msg.id===roomId)return;
  if(roomRole==='host'){
-  if(msg.type==='hello'){roomForceCuts=true;return}
+  if(msg.type==='hello'){roomForceCuts=true;syncAllies();return}
   if(msg.type==='position'&&typeof msg.id==='string'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
    roomPeers.set(msg.id,{seen:Date.now(),figure:{id:msg.id,x:Math.max(0,Math.min(16000,msg.x)),y:Math.max(0,Math.min(12000,msg.y)),z:Math.max(0,Math.min(180,msg.z||0)),heading:msg.heading||0}});
    if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
@@ -2350,7 +2351,7 @@ function roomReceive(msg){
   if(!host||!Number.isFinite(host.x)||!Number.isFinite(host.y))return;
   roomLastWorld=Date.now();
   if(!roomJoined){
-   roomJoined=true;placeAtSharedHome(host);
+   roomJoined=true;clearInterval(roomJoinRetry);roomJoinRetry=0;placeAtSharedHome(host);
    setCompanions(false,false);hideStartMenu();startStatus('');
   }
   remoteFigures=msg.players.filter(v=>v.id!==roomId&&Number.isFinite(v.x)&&Number.isFinite(v.y));
@@ -2402,22 +2403,27 @@ el('startJoin').onclick=async()=>{
  closeRoom();startStatus('Ищем комнату…');
  try{
   await connectRoom(code,'guest');remoteMode=true;roomLastWorld=Date.now();
+  const attempt=roomSocket,started=Date.now();
   roomSend({type:'hello',id:roomId});
-  setTimeout(()=>{if(roomRole==='guest'&&!roomJoined){closeRoom();startStatus('Комната не найдена. Проверь код и попроси организатора открыть игру.')}},10000);
+  roomJoinRetry=setInterval(()=>{
+   if(roomSocket!==attempt||roomJoined){clearInterval(roomJoinRetry);roomJoinRetry=0;return}
+   if(Date.now()-started>25000){closeRoom();startStatus('Комната не найдена. Проверь код и попроси организатора открыть игру.');return}
+   roomSend({type:'hello',id:roomId});
+  },1200);
   const check=setInterval(()=>{if(roomRole!=='guest'){clearInterval(check);return}if(roomJoined){showRoomBar();clearInterval(check)}},300);
  }catch{closeRoom();startStatus('Не удалось подключиться. Проверь интернет.')}
 };
 shareRoom.onclick=async()=>{try{await navigator.clipboard.writeText(roomLink());roomLabel.textContent='Ссылка скопирована · '+roomCode}catch{roomLabel.textContent='Код комнаты · '+roomCode}};
 syncAllies=function(){
  if(!roomReady||!roomSocket)return;
- roomTick++;if(roomTick%3!==0)return;
+ if(roomRole==='guest'&&!roomJoined)return;
  const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut)cuts.push(i);
  const stamp=cuts.join(',');
  if(roomRole==='guest'){
   const msg={type:'position',...roomPosition()};
   if(stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp}
   roomSend(msg);
-  if(roomJoined&&Date.now()-roomLastWorld>15000){closeRoom();showStartMenu();startStatus('Организатор отключился.')}
+  if(roomJoined&&Date.now()-roomLastWorld>45000){closeRoom();showStartMenu();startStatus('Организатор отключился.')}
   return;
  }
  if(roomRole!=='host')return;
@@ -2431,6 +2437,7 @@ syncAllies=function(){
  if(roomForceCuts||stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp;roomForceCuts=false}
  roomSend(msg);
 };
+setInterval(()=>syncAllies(),750);
 const incomingRoom=new URLSearchParams(location.search).get('room');
 if(incomingRoom){el('roomInput').value=incomingRoom.toUpperCase();startStatus('Нажми «Войти по коду».')}
 </script><script>
