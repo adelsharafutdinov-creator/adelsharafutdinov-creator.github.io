@@ -1866,10 +1866,11 @@ reset=function(){resetBeforeAllies();allyHeld.clear();if(botEnabled)botAlly=make
 </script><script>
 const villageHomes=[];
 for(const y of [10900,11400])for(const x of [14850,15200,15550]){
- villageHomes.push({x,y});
+ const home={x,y,open:false,doorWall:null};villageHomes.push(home);
  const X=x+180,Y=y+150;
  walls.push([x,y,X,y+10],[x,y+10,x+10,Y],[X-10,y+10,X,Y],
   [x+10,Y-10,x+62,Y],[x+118,Y-10,X-10,Y]);
+ home.doorWall=[x+62,Y-10,x+118,Y];walls.push(home.doorWall);
 }
 function inVillage(x,y){return x>14750&&x<15850&&y>10800&&y<11700}
 function drawVillage(face,box){
@@ -1883,6 +1884,13 @@ function drawVillage(face,box){
   box(x,y,0,X,y+10,90,plank);box(x,y+10,0,x+10,Y,90,plank);box(X-10,y+10,0,X,Y,90,plank);
   box(x+10,Y-10,0,x+62,Y,90,plank);box(x+118,Y-10,0,X-10,Y,90,plank);
   box(x+62,Y-10,68,x+118,Y,90,plank);
+   const home=villageHomes.find(h=>h.x===x&&h.y===y);
+  if(home.open){
+   box(x+62,Y-56,0,x+66,Y,68,['#8d5934','#70452b','#aa7549']);
+  }else{
+   box(x+62,Y-6,0,x+118,Y-2,68,['#8d5934','#70452b','#aa7549']);
+   face([[x+106,Y-1.8,29],[x+112,Y-1.8,29],[x+112,Y-1.8,35],[x+106,Y-1.8,35]],'#d8b15e');
+  }
   for(let n=0;n<6;n++)box(x-7+n*14,y-7+n*11,90+n*10,X+7-n*14,Y+7-n*11,100+n*10,['#784c31','#603c28','#93623d']);
   face([[x+25,Y+.2,30],[x+48,Y+.2,30],[x+48,Y+.2,59],[x+25,Y+.2,59]],'rgba(151,207,220,.5)');
   face([[x+132,Y+.2,30],[x+155,Y+.2,30],[x+155,Y+.2,59],[x+132,Y+.2,59]],'rgba(151,207,220,.5)');
@@ -2022,7 +2030,8 @@ function drawVillageTop(){
   rect(x,y,180,150,'#865b3a');rect(x+5,y+5,170,140,'#a57348');
   rect(x+19,y+23,44,52,'#b65549');rect(x+22,y+26,38,14,'#e1d7bc');
   rect(x+122,y+24,39,39,'#69472e');rect(x+126,y+28,31,31,'#af8050');
-  rect(x+62,y+140,56,10,'#b28a58');
+  const h=villageHomes.find(v=>v.x===x&&v.y===y);
+  if(h.open)rect(x+62,y+94,5,56,'#76482b');else rect(x+62,y+140,56,8,'#76482b');
  }
  for(let i=0;i<6;i++){
   const x=14920+i*135+Math.sin(t*.16+i*2)*28,y=11170+Math.cos(t*.19+i*1.7)*85;
@@ -2256,6 +2265,48 @@ syncAllies=function(){
 };
 const incomingRoom=new URLSearchParams(location.search).get('room');
 if(incomingRoom){el('roomInput').value=incomingRoom.toUpperCase();startStatus('Нажми «Войти по коду».')}
+</script><script>
+function nearbyVillageDoor(){
+ if((p.z||0)>15)return null;
+ return villageHomes.find(h=>Math.hypot(p.x-(h.x+90),p.y-(h.y+145))<65)||null;
+}
+function toggleVillageDoor(h){
+ if(!h)return;
+ if(h.open){
+  if(overlaps(p.x,p.y,11,h.doorWall)){say('Отойди от двери.');return}
+  if(!walls.includes(h.doorWall))walls.push(h.doorWall);
+ }else{
+  const i=walls.indexOf(h.doorWall);if(i>=0)walls.splice(i,1);
+ }
+ h.open=!h.open;say(h.open?'Дверь открыта.':'Дверь закрыта.');
+}
+const actBeforeVillageDoors=act;
+act=function(){
+ const h=nearbyVillageDoor();
+ if(h&&s.hp>0){toggleVillageDoor(h);return}
+ return actBeforeVillageDoors();
+};
+el('act').onclick=()=>act();
+const villageDoorButton=document.createElement('button');villageDoorButton.hidden=true;
+document.querySelector('.controls').prepend(villageDoorButton);
+villageDoorButton.onclick=()=>{if(!gamePaused&&!mineOpen&&invPanel.hidden)toggleVillageDoor(nearbyVillageDoor())};
+setInterval(()=>{
+ const h=nearbyVillageDoor();
+ villageDoorButton.hidden=!h||gamePaused||mineOpen||!invPanel.hidden||startMenuOpen;
+ if(h)villageDoorButton.textContent=h.open?'🚪 Закрыть дверь · E':'🚪 Открыть дверь · E';
+},150);
+const contextBeforeVillageDoors=window.drawContext;
+window.drawContext=()=>{
+ contextBeforeVillageDoors();
+ const h=nearbyVillageDoor();
+ if(h){g.fillStyle='#ffdf9f';g.font='600 17px system-ui';g.textAlign='center';g.fillText(h.open?'E · Закрыть дверь':'E · Открыть дверь',500,482)}
+};
+</script><script>
+const resetBeforeVillageDoors=reset;
+reset=function(){
+ resetBeforeVillageDoors();
+ for(const h of villageHomes){h.open=false;if(!walls.includes(h.doorWall))walls.push(h.doorWall)}
+};
 </script></html>
 
 
