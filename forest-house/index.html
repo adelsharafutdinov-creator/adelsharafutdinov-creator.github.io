@@ -360,7 +360,7 @@ window.drawContext=()=>{let m='';if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75)
 // A short click uses the nearby object. Dragging turns the view.
 let clickStart=null;
 c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')clickStart=[e.clientX,e.clientY]});
-c.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'||!clickStart)return;let d=Math.hypot(e.clientX-clickStart[0],e.clientY-clickStart[1]);clickStart=null;if(d<5&&(Math.hypot(p.x-480,p.y-564)<75||((p.z||0)>80&&Math.hypot(p.x-295,p.y-425)<75)||animals.some(a=>!a.tamed&&dist(a,p)<95)))act()});
+c.addEventListener('pointerup',()=>{clickStart=null});
 
 function petMove(a,X,Y){
  if(walls.some(b=>overlaps(X,Y,7,b))||segmentDistance(X,Y,...doorSegment())<8)return false;
@@ -1380,7 +1380,7 @@ paintInventory=function(){
 </script><script>
 function closeToDoor(){
  if((p.z||0)>=15)return false;
- return Math.hypot(p.x-480,p.y-564)<85||
+ return Math.hypot(p.x-480,p.y-564)<120||
   (doorOpen&&segmentDistance(p.x,p.y,...doorSegment())<55);
 }
 function toggleNearbyDoor(){
@@ -1491,6 +1491,15 @@ paintInventory=function(){
   b.onclick=placeTorch;invBody.prepend(b);
  }
 };
+</script><script>
+const doorControl=document.createElement('button');
+doorControl.type='button';doorControl.hidden=true;
+document.querySelector('.controls').prepend(doorControl);
+doorControl.onclick=()=>{if(!gamePaused&&!mineOpen&&invPanel.hidden&&s.hp>0)toggleNearbyDoor()};
+setInterval(()=>{
+ doorControl.hidden=gamePaused||mineOpen||!invPanel.hidden||!closeToDoor();
+ doorControl.textContent=doorOpen?'🚪 Закрыть дверь · E':'🚪 Открыть дверь · E';
+},100);
 </script></html>
 
 
