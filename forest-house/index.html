@@ -100,7 +100,7 @@ if(!window.updateVisitors&&night&&!nearHouse()){for(let a of shadows){let d=dist
 if(window.renderForest && window.firstPerson){window.renderForest()}else{let ox=Math.max(0,Math.min(15000,p.x-500)),oy=Math.max(0,Math.min(11420,p.y-290));
 rect(0,0,1000,580,'#3b5936');g.save();g.translate(-ox,-oy);
 for(let i=0;i<1000;i++){let x=rand(i+1200)*16000,y=rand(i+2400)*12000;if(x<ox-10||x>ox+1010||y<oy-10||y>oy+590)continue;rect(x,y,4,2,'#60784a');if(i%9===0)circle(x,y,3,'#d7b76c')}
-if(Math.hypot(p.x-15200,p.y-11100)<1800){rect(14800,10850,1100,1100,'#8a8052');for(let j=0;j<3;j++){rect(14850+j*300,11050,90,90,'#9b633e');g.fillStyle='#653e30';g.beginPath();g.moveTo(14800+j*110,11050);g.lineTo(14995+j*300,10900);g.lineTo(15150+j*300,11050);g.fill()}label('Деревня · Глава 2',15200,10880,22)}for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
+if(Math.hypot(p.x-15200,p.y-11100)<1800){rect(14800,10850,1100,1100,'#8a8052');for(let j=0;j<3;j++){rect(14850+j*300,11050,90,90,'#9b633e');g.fillStyle='#653e30';g.beginPath();g.moveTo(14800+j*110,11050);g.lineTo(14995+j*300,10900);g.lineTo(15150+j*300,11050);g.fill()}label('Деревня · Глава 2',15200,10880,22)}for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();for(const m of dugMines){circle(m.x,m.y,47,'#88775b');circle(m.x,m.y,34,'#242821')}for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
 for(let a of animals){if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
 if(t%180>60)for(let a of shadows)icon(a.type,a.x,a.y,32);
 circle(p.x,p.y+9,15,'#253c2b');circle(p.x,p.y-4,13,'#edc296');rect(p.x-10,p.y+4,20,16,'#e1a34e');circle(p.x,p.y-13,12,'#5b3b29');g.restore();
@@ -252,13 +252,12 @@ if(typeof dawnFlares!=='undefined')for(let v of dawnFlares){
 if(typeof visitors!=='undefined')for(let v of visitors)if(Math.hypot(v.x-p.x,v.y-p.y)<1050)drawVolume(face,v,'zombie',v.heading);
 for(let a of animals)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,a.type,a.heading);
 supplies.filter(a=>!a.taken).forEach(a=>sprite(a.x,a.y,30,(x,y,k)=>{g.font=(30*k)+'px system-ui';g.textAlign='center';g.fillText('📦',x,y)}));
-drawWorkshop(face);if(typeof spiders!=='undefined')for(let a of spiders)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,'spider',a.heading);if(Math.hypot(p.x-1250,p.y-790)<1100){
- const rock=['#777568','#57584f','#929080'];
- box(1160,735,0,1190,810,100,rock);box(1310,735,0,1340,810,100,rock);
- box(1190,735,75,1310,810,105,rock);
- face([[1190,737,0],[1310,737,0],[1310,737,75],[1190,737,75]],'#242821');
- box(1185,797,0,1200,812,78,wood);box(1300,797,0,1315,812,78,wood);
- box(1185,797,72,1315,812,84,wood);
+drawWorkshop(face);if(typeof spiders!=='undefined')for(let a of spiders)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,'spider',a.heading);for(const m of dugMines){
+ if(Math.hypot(m.x-p.x,m.y-p.y)>1100)continue;
+ const ring=(r,z)=>Array.from({length:20},(_,i)=>[m.x+Math.cos(i*Math.PI/10)*r,m.y+Math.sin(i*Math.PI/10)*r,z]);
+ const outer=ring(47,.8),inner=ring(34,1);
+ for(let i=0;i<20;i++){let j=(i+1)%20;face([outer[i],outer[j],inner[j],inner[i]],i%2?'#76684d':'#88775b')}
+ face(inner,'#242821');
 }list.sort((a,b)=>b.z-a.z);for(let a of list)a.draw();
 if(night){g.fillStyle='rgba(20,25,55,.15)';g.fillRect(0,0,1000,580)}
 // A small block-shaped avatar portrait without text.
@@ -1242,7 +1241,7 @@ setInterval(()=>{
 #coalMineGrid button:disabled{opacity:.45}
 </style>
 <script>
-let mineOpen=false;
+let mineOpen=false;let dugMines=[];
 let coalVeins=Array(9).fill(3);
 document.body.insertAdjacentHTML('beforeend',`<div id="coalMine" hidden role="dialog" aria-modal="true" aria-label="Угольная шахта"><section id="coalMineCard"><header><b>⛏️ Угольная шахта</b><button id="leaveCoalMine">Выйти · Esc</button></header><p id="coalMineCount"></p><div id="coalMineGrid"></div><p>Нажми на угольную жилу, чтобы добыть уголь.</p></section></div>`);
 function paintCoalMine(){
@@ -1263,19 +1262,39 @@ function leaveCoalMine(){mineOpen=false;keys={};el('coalMine').hidden=true;say('
 el('leaveCoalMine').onclick=leaveCoalMine;
 const actBeforeMine=act;
 act=function(){
- if(s.hp>0&&(p.z||0)<15&&Math.hypot(p.x-1250,p.y-810)<75){enterCoalMine();return}
+ if(s.hp>0&&dugMines.some(m=>Math.hypot(m.x-p.x,m.y-p.y)<65)){enterCoalMine();return}
  actBeforeMine();
 };
 el('act').onclick=()=>act();
 const contextBeforeMine=window.drawContext;
 window.drawContext=()=>{
  contextBeforeMine();
- if((p.z||0)<15&&Math.hypot(p.x-1250,p.y-810)<95){
-  g.fillStyle='#ffdf9f';g.font='600 17px system-ui';g.textAlign='center';g.fillText('E · Войти в угольную шахту',500,470);
+ if((p.z||0)<15&&dugMines.some(m=>Math.hypot(m.x-p.x,m.y-p.y)<95)){
+  g.fillStyle='#ffdf9f';g.font='600 17px system-ui';g.textAlign='center';g.fillText('E · Спуститься в шахту',500,470);
  }
 };
 const resetBeforeMine=reset;
-reset=function(){resetBeforeMine();coalVeins=Array(9).fill(3);if(mineOpen)leaveCoalMine()};
+reset=function(){resetBeforeMine();coalVeins=Array(9).fill(3);dugMines=[];if(mineOpen)leaveCoalMine()};
+</script><script>
+const digMineButton=document.createElement('button');
+digMineButton.type='button';digMineButton.textContent='⛏️ Выкопать вход · X';
+document.querySelector('.controls').prepend(digMineButton);
+function canDigMine(){
+ return !gamePaused&&!mineOpen&&invPanel.hidden&&s.hp>0&&inv.pick>0&&(p.z||0)<15&&
+  !(p.x>175&&p.x<765&&p.y>135&&p.y<585);
+}
+function digMineEntrance(){
+ if(!canDigMine()){say('Нужна кирка и место на улице.');return}
+ const x=p.x+Math.cos(angle)*45,y=p.y+Math.sin(angle)*45;
+ if(x<55||y<55||x>15945||y>11945||(x>145&&x<795&&y>105&&y<615)){say('Выбери место подальше от дома.');return}
+ if(dugMines.some(m=>Math.hypot(m.x-x,m.y-y)<100)){say('Здесь уже есть вход.');return}
+ dugMines.push({x,y});say('Вход выкопан. Подойди и нажми E.');
+}
+digMineButton.onclick=digMineEntrance;
+addEventListener('keydown',e=>{
+ if(e.code==='KeyX'&&!e.repeat&&!gamePaused&&!mineOpen&&invPanel.hidden){e.preventDefault();e.stopImmediatePropagation();digMineEntrance()}
+},true);
+setInterval(()=>{digMineButton.hidden=gamePaused||mineOpen||!invPanel.hidden||!inv.pick},150);
 </script></html>
 
 
