@@ -329,6 +329,7 @@ if(nightNow&&visitorTimer>8&&visitors.length<8){
  visitors.push({x:Math.max(20,Math.min(15980,x)),y:Math.max(20,Math.min(11980,y)),kind:Math.floor(Math.random()*3),knock:0,heading:a});
 }
 for(let v of visitors){
+ if(v.cameraVisit!==undefined)continue;
  const bot=botEnabled?botAlly:null;
  const chaseBot=bot&&bot.hp!==0&&Math.hypot(v.x-bot.x,v.y-bot.y)<Math.min(220,Math.hypot(v.x-p.x,v.y-p.y));
  const victim=chaseBot?bot:p;
@@ -1628,6 +1629,15 @@ drawFeed=function(){
   if(type==='tree'){
    q.fillStyle='#63452f';q.fillRect(x-4*k,y-34*k,8*k,34*k);
    for(let j=0;j<3;j++){const top=y-(100-j*18)*k,base=top+48*k,r=(20+j*7)*k;poly([[x,top],[x-r,base],[x+r,base]],['#355d3d','#426c42','#4f7849'][j])}
+  }else if(type==='zombie'&&Math.hypot(v.x-cx,v.y-cy)<95){
+   const distance=Math.hypot(v.x-cx,v.y-cy),size=Math.min(1,Math.max(0,(95-distance)/82));
+   const w=55+355*size,h=65+205*size,left=300-w/2,top=140-h/2;
+   q.fillStyle='#526c55';q.fillRect(left-12*size,top+9*size,w+24*size,h+18*size);
+   q.fillStyle='#91a889';q.fillRect(left,top,w,h);
+   q.fillStyle='#70896d';q.fillRect(left,top,w*.13,h);
+   q.fillStyle='#d9dfbd';q.fillRect(left+w*.15,top+h*.28,w*.29,h*.23);q.fillRect(left+w*.56,top+h*.28,w*.29,h*.23);
+   q.fillStyle='#344438';q.fillRect(left+w*.29,top+h*.33,w*.09,h*.15);q.fillRect(left+w*.62,top+h*.33,w*.09,h*.15);
+   q.fillRect(left+w*.34,top+h*.72,w*.32,h*.09);
   }else if(type==='zombie'){
    q.fillStyle='#40566e';q.fillRect(x-9*k,y-24*k,7*k,24*k);q.fillRect(x+2*k,y-24*k,7*k,24*k);
    q.fillStyle='#766184';q.fillRect(x-12*k,y-45*k,24*k,23*k);
@@ -1660,20 +1670,44 @@ el('feed').addEventListener('pointermove',e=>{
 for(const type of ['pointerup','pointercancel'])el('feed').addEventListener(type,()=>{cameraDrag=null});
 </script><script>
 const updateBeforeCameraGathering=window.updateVisitors;
+const cameraVisits=points.map(()=>({next:0,visitor:null,phase:'',until:0}));
+function cameraVisitDelay(){return 22+Math.random()*38}
+const resetBeforeCameraVisits=reset;
+reset=function(){
+ resetBeforeCameraVisits();
+ for(const visit of cameraVisits)Object.assign(visit,{next:0,visitor:null,phase:'',until:0});
+};
 window.updateVisitors=dt=>{
  updateBeforeCameraGathering(dt);
- for(let i=0;i<visitors.length;i++){
-  const v=visitors[i];if(v.skeleton)continue;
-  if(botEnabled&&botAlly&&Math.hypot(v.x-botAlly.x,v.y-botAlly.y)<Math.min(220,Math.hypot(v.x-p.x,v.y-p.y)))continue;
-  const nearest=points.map(([x,y])=>({x,y,d:Math.hypot(v.x-x,v.y-y)})).sort((a,b)=>a.d-b.d)[0];
-  if(nearest.d>300)continue;
-  const a=i*2.39996,r=12+(i%3)*9,tx=nearest.x+Math.cos(a)*r,ty=nearest.y+Math.sin(a)*r;
+ const night=t%180>60;
+ for(let i=0;i<cameraVisits.length;i++){
+  const visit=cameraVisits[i],[cx,cy]=points[i];
+  if(!night){visit.next=0;visit.visitor=null;continue}
+  if(!visit.next)visit.next=t+8+Math.random()*24;
+  if(visit.visitor&&!visitors.includes(visit.visitor)){visit.visitor=null;visit.next=t+cameraVisitDelay()}
+  if(!visit.visitor&&t>=visit.next&&visitors.length<12){
+   const direction=Math.random()*Math.PI*2,r=155+Math.random()*65;
+   const v={x:cx+Math.cos(direction)*r,y:cy+Math.sin(direction)*r,heading:direction+Math.PI,kind:Math.floor(Math.random()*3),skeleton:false,cameraVisit:i};
+   if(walls.some(b=>overlaps(v.x,v.y,10,b))){visit.next=t+5;continue}
+   visitors.push(v);visit.visitor=v;visit.phase='approach';visit.until=t+9;visit.direction=direction;
+  }
+  const v=visit.visitor;if(!v)continue;
+  const distance=Math.hypot(v.x-cx,v.y-cy);
+  if(visit.phase==='approach'&&(distance<10||t>=visit.until)){
+   visit.phase='look';visit.until=t+2+Math.random()*2.5;
+  }
+  if(visit.phase==='look'&&t>=visit.until)visit.phase='leave';
+  if(visit.phase==='leave'&&distance>205){
+   visitors=visitors.filter(a=>a!==v);visit.visitor=null;visit.next=t+cameraVisitDelay();continue;
+  }
+  const tx=visit.phase==='leave'?cx+Math.cos(visit.direction)*220:cx;
+  const ty=visit.phase==='leave'?cy+Math.sin(visit.direction)*220:cy;
   const dx=tx-v.x,dy=ty-v.y,d=Math.hypot(dx,dy);
-  if(d>2){
-   const step=Math.min(d,42*dt),X=v.x+dx/d*step,Y=v.y+dy/d*step;
+  if(visit.phase!=='look'&&d>1){
+   const step=Math.min(d,(visit.phase==='leave'?60:70)*dt),X=v.x+dx/d*step,Y=v.y+dy/d*step;
    if(!walls.some(b=>overlaps(X,Y,9,b))&&segmentDistance(X,Y,...doorSegment())>10){v.x=X;v.y=Y}
   }
-  v.heading=Math.atan2(nearest.y-v.y,nearest.x-v.x);
+  v.heading=Math.atan2(cy-v.y,cx-v.x);
  }
 };
 </script><script>
