@@ -1291,11 +1291,15 @@ function mineButton(text,fn){const b=document.createElement('button');b.textCont
 mineButton('⛏️ Копать · E',digMineWall);
 mineButton('↶',()=>{mineAngle-=Math.PI/2});
 mineButton('↷',()=>{mineAngle+=Math.PI/2});
+mineButton('↑',()=>handleMineKey('KeyW'));
+mineButton('←',()=>handleMineKey('KeyA'));
+mineButton('↓',()=>handleMineKey('KeyS'));
+mineButton('→',()=>handleMineKey('KeyD'));
 mineButton('Выйти · Esc',leaveCoalMine);
 function mineKey(x,y){return x+','+y}
-function coalAt(m,x,y){
+function resourceAt(m,x,y){
  const n=Math.sin(x*127.1+y*311.7+m.x*.03+m.y*.07)*43758.5453;
- return n-Math.floor(n)<.22;
+ const chance=n-Math.floor(n);return chance<.22?'coal':chance<.40?'ore':'stone';
 }
 function mineCell(m,x,y){return m.tiles[mineKey(x,y)]}
 function mineDirection(){
@@ -1313,11 +1317,12 @@ function digMineWall(){
  const m=activeMine,[dx,dy]=mineDirection(),x=m.cx+dx,y=m.cy+dy,key=mineKey(x,y);
  if(Math.abs(x)>32||Math.abs(y)>32){mineInfo.textContent='Дальше стена.';return}
  if(m.tiles[key]){mineInfo.textContent='Здесь уже тоннель.';return}
- const coal=coalAt(m,x,y);m.tiles[key]=coal?'coal':'floor';
- if(coal){inv.coal++;mineInfo.textContent='⬛ Найден уголь!'}
- else mineInfo.textContent='Стена выкопана.';
+ const resource=resourceAt(m,x,y);m.tiles[key]='floor';
+ if(resource==='coal'){inv.coal++;mineInfo.textContent='⬛ Найден уголь!'}
+ else if(resource==='ore'){inv.ore++;mineInfo.textContent='🟤 Найдена железная руда!'}
+ else{inv.stone++;mineInfo.textContent='🪨 Найден камень!'}
 }
-function updateMineInfo(){mineInfo.textContent='⛏️ Шахта · Уголь '+inv.coal+(activeMine&&activeMine.cx===0&&activeMine.cy===0?' · Здесь выход':'')}
+function updateMineInfo(){mineInfo.textContent='⛏️ Шахта · Уголь '+inv.coal+' · Руда '+inv.ore+(activeMine&&activeMine.cx===0&&activeMine.cy===0?' · Здесь выход':'')}
 function handleMineKey(code){
  if(code==='Escape'){leaveCoalMine();return}
  if(code==='KeyE'){digMineWall();return}
@@ -1369,6 +1374,16 @@ function renderMine(){
   g.fillStyle=color(83,73,56);
   for(let j=1;j<5;j++)g.fillRect(col,top+height*j/5,9,Math.max(1,height*.012));
   if(Math.floor(u*12)%4===0){g.fillStyle=color(101,86,64);g.fillRect(col,top,2,height)}
+  const resource=resourceAt(m,gx,gy);
+  if(resource!=='stone'){
+   const ux=Math.floor(u*12);
+   for(let j=0;j<7;j++){
+    const h=Math.abs(Math.sin(gx*53+gy*97+side*23+ux*17+j*31)*43758.5453)%1;
+    if(h<.43)continue;
+    g.fillStyle=resource==='coal'?color(42,43,41):color(192,139,92);
+    g.fillRect(col,top+height*(.10+j*.115),9,Math.max(2,height*.055));
+   }
+  }
  }
  if(m.cx===0&&m.cy===0){
   g.fillStyle='rgba(255,214,129,.8)';g.font='600 19px system-ui';g.textAlign='center';g.fillText('Вход в шахту · Esc',500,550);
