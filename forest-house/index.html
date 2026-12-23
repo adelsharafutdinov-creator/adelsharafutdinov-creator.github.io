@@ -84,14 +84,13 @@ function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
 function circle(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
 function label(str,x,y,size=16,col='#fff0c9'){g.font='600 '+size+'px system-ui';g.fillStyle=col;g.textAlign='center';g.fillText(str,x,y)}
 function icon(str,x,y,size=32){g.font=size+'px system-ui';g.textAlign='center';g.fillText(str,x,y)}
-function house(){if(upstairs){rect(190,150,560,420,'#473528');rect(205,165,530,390,'#a37149');for(let y=175;y<550;y+=22)rect(207,y,525,2,'#795238');rect(590,205,100,122,'#67432c');label('Лестница вниз',640,346);label('Второй этаж',460,210,24);rect(250,220,110,70,'#80613e');label('Запасы',305,255);return}rect(190,150,560,420,'#3b2c21');rect(202,164,536,392,'#98643d');
+function house(){if(upstairs){rect(190,150,560,420,'#473528');rect(205,165,530,390,'#a37149');for(let y=175;y<550;y+=22)rect(207,y,525,2,'#795238');rect(590,205,100,122,'#67432c');label('Лестница вниз',640,346);label('Второй этаж',460,210,24);rect(250,220,110,70,'#80613e');label('Запасы',305,255);for(const [x,col] of [[238,'#a7a885'],[378,'#82a8b0']]){rect(x,390,110,70,'#63513d');rect(x+7,397,95,52,col);rect(x+10,400,26,44,'#e4dfc4')}label('Кровати',365,480,14);return}rect(190,150,560,420,'#3b2c21');rect(202,164,536,392,'#98643d');
 for(let y=170;y<550;y+=22){rect(204,y,532,2,'#754a30');for(let x=210+(y%3)*36;x<735;x+=100)rect(x,y,2,20,'#805234')}
 rect(206,168,525,12,'#ba8552');rect(206,180,12,365,'#b37a48');rect(725,180,12,365,'#b37a48');rect(206,540,530,15,'#b37a48');
 if(s.repair<1){rect(190,238,23,55,'#30482e');rect(726,350,25,65,'#30482e')}
 rect(442,538,80,22,'#604027');rect(450,547,64,16,'#a8794e');label('Выход',482,590,17);
 rect(245,207,116,62,'#684329');rect(251,212,104,48,'#bb8d58');label('Стол',303,245,15);
 rect(589,205,100,122,'#67432c');for(let y=210;y<325;y+=15)rect(593,y,92,5,'#c89459');label('Лестница',640,344,15);
-rect(238,390,110,70,'#63513d');rect(245,397,95,52,'#a7a885');label('Кровать',293,480,14);
 label('Первый этаж',470,205,21);if(s.level)label('★ Улучшен · '+s.level,470,235,16);
 if(s.repair)label('Ремонт '+s.repair,470,510,15)}
 function tree(a){if(a.cut){circle(a.x,a.y,12,'#986b42');circle(a.x,a.y,7,'#c49b63');return}
@@ -205,6 +204,7 @@ for(let z of [0,90]){
 }box(202,162,85,738,195,90,wood);box(202,195,85,580,335,90,wood);box(700,195,85,738,335,90,wood);box(202,335,85,738,558,90,wood);box(440,558,90,520,570,180,wood);box(245,207,0,360,269,35,wood);box(589,205,0,689,327,8,wood);
 for(let i=0;i<10;i++){let y=321-i*14;box(590,y,0,690,y+14,(i+1)*9,wood)}
 box(245,397,90,340,450,105,['#77785c','#64644b','#b0aa83']);box(248,400,105,337,447,111,['#b1aa83','#a39a74','#d6cfaa']);box(250,401,111,276,444,117,['#d6cfaa','#bcb592','#e4dfc4']);
+box(385,397,90,480,450,105,['#77785c','#64644b','#b0aa83']);box(388,400,105,477,447,111,['#688f9a','#547986','#82a8b0']);box(390,401,111,416,444,117,['#d6cfaa','#bcb592','#e4dfc4']);
 
 if(typeof doorSwing!=='undefined'){
  let a=doorSwing*Math.PI/2,dx=Math.cos(a),dy=Math.sin(a),point=(u,v,z)=>[440+u*dx-v*dy,564+u*dy+v*dx,z];
@@ -302,9 +302,13 @@ const baseTryStep=tryStep;
 tryStep=function(x,y){let [a,b]=doorSegment();if((p.z||0)<65&&segmentDistance(x,y,a,b)<11)return false;return baseTryStep(x,y)};
 const oldReset=reset;
 reset=function(){doorOpen=false;doorSwing=0;mainDoorManualUntil=0;visitors=[];dawnFlares=[];wasNight=false;visitorTimer=0;routeOn=false;oldReset()};
+function nearbyHomeBed(){
+ if((p.z||0)<=80)return false;
+ return [[295,425],[435,425]].some(([x,y])=>Math.hypot(p.x-x,p.y-y)<65);
+}
 window.houseAction=()=>{
 if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75||doorOpen&&(p.z||0)<15&&Math.hypot(p.x-440,p.y-615)<45){doorOpen=!doorOpen;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true}
-if((p.z||0)>80&&Math.hypot(p.x-295,p.y-425)<75){t=(Math.floor(t/180)+1)*180; s.hp=100;visitors=[];visitorTimer=0;say('Доброе утро! Здоровье восстановлено.');return true}
+if(nearbyHomeBed()){t=(Math.floor(t/180)+1)*180; s.hp=100;visitors=[];visitorTimer=0;say('Доброе утро! Здоровье восстановлено.');return true}
 return false};
 
 window.updateVisitors=dt=>{
@@ -379,7 +383,7 @@ mapCanvas.onclick=e=>{let b=mapCanvas.getBoundingClientRect(),x=(e.clientX-b.lef
  let i=stations.findIndex(v=>Math.hypot(x-v.x,y-v.y)<140);if(i>=0)chooseStation(i)};
 addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyM')mapToggle();if(e.key==='Escape'&&!mapPanel.hidden)mapPanel.hidden=true});
 setInterval(()=>{if(!mapPanel.hidden)mapDraw()},500);
-window.drawContext=()=>{let m='';if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75)m=doorOpen?'E · Закрыть дверь':'E · Открыть дверь';else if((p.z||0)>80&&Math.hypot(p.x-295,p.y-425)<75)m='E · Спать';if(m){g.font='600 17px system-ui';let w=g.measureText(m).width+28;g.fillStyle='rgba(20,35,27,.85)';g.beginPath();g.roundRect(500-w/2,522,w,34,8);g.fill();g.fillStyle='#ffdf9f';g.textAlign='center';g.fillText(m,500,545)}};
+window.drawContext=()=>{let m='';if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75)m=doorOpen?'E · Закрыть дверь':'E · Открыть дверь';else if(nearbyHomeBed())m='E · Спать';if(m){g.font='600 17px system-ui';let w=g.measureText(m).width+28;g.fillStyle='rgba(20,35,27,.85)';g.beginPath();g.roundRect(500-w/2,522,w,34,8);g.fill();g.fillStyle='#ffdf9f';g.textAlign='center';g.fillText(m,500,545)}};
 
 
 // A short click uses the nearby object. Dragging turns the view.
