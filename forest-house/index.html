@@ -19,7 +19,7 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
- if(mineOpen){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'&&!e.repeat)leaveCoalMine();return}
+ if(mineOpen){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)handleMineKey(e.code);return}
 
  if(e.code==='KeyP'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleGamePause();return}
  if(gamePaused){
@@ -1253,33 +1253,75 @@ setInterval(()=>{
 },150);
 </script><style>
 #coalMine[hidden]{display:none}
-#coalMine{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#171b16e8;padding:12px}
-#coalMineCard{width:min(610px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(145deg,#55564a,#272c26);border:3px solid #838471;border-radius:16px;padding:18px;color:#f4e8cc}
-#coalMineGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
-#coalMineGrid button{min-height:75px;background:linear-gradient(145deg,#77786a,#41453b);border:2px solid #858675;color:#fff0d3}
-#coalMineGrid button:disabled{opacity:.45}
+#coalMine{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#171b16e8;padding:8px}
+#coalMineCard{width:min(590px,96vw);max-height:94vh;overflow:auto;background:linear-gradient(145deg,#55564a,#272c26);border:3px solid #838471;border-radius:16px;padding:12px;color:#f4e8cc}
+#coalMineGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;aspect-ratio:1;margin:10px auto;max-width:480px}
+#coalMineGrid button{min-width:0;min-height:0;padding:0;border-radius:3px;border:1px solid #756650;font-size:clamp(10px,3vw,24px)}
+#coalMineGrid .mine-soil{background:repeating-linear-gradient(145deg,#8b704e 0 5px,#725b40 6px 10px);color:#e2c99b}
+#coalMineGrid .mine-floor{background:#393b34;color:#ffe1a3}
+#coalMineGrid .mine-player{background:#596c49}
+#coalMineGrid .mine-dark{background:#252820;border-color:#30332a;opacity:1}
+#coalMineMoves{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 </style>
 <script>
-let mineOpen=false;let dugMines=[];
-let coalVeins=Array(9).fill(3);
-document.body.insertAdjacentHTML('beforeend',`<div id="coalMine" hidden role="dialog" aria-modal="true" aria-label="Угольная шахта"><section id="coalMineCard"><header><b>⛏️ Угольная шахта</b><button id="leaveCoalMine">Выйти · Esc</button></header><p id="coalMineCount"></p><div id="coalMineGrid"></div><p>Нажми на угольную жилу, чтобы добыть уголь.</p></section></div>`);
+let mineOpen=false;let dugMines=[];let activeMine=null;
+document.body.insertAdjacentHTML('beforeend',`<div id="coalMine" hidden role="dialog" aria-modal="true" aria-label="Угольная шахта"><section id="coalMineCard"><header><b>⛏️ Подземная шахта</b><button id="leaveCoalMine">Выйти · Esc</button></header><p id="coalMineCount"></p><div id="coalMineGrid"></div><div id="coalMineMoves"></div><p>Копай соседние клетки киркой. Уголь скрыт в земле. Нажми клетку рядом или используй WASD.</p><p id="mineMessage" role="status"></p></section></div>`);
+function mineKey(x,y){return x+','+y}
+function coalAt(m,x,y){
+ if(x===3&&y===0)return true;
+ const n=Math.sin(x*127.1+y*311.7+m.x*.03+m.y*.07)*43758.5453;
+ return n-Math.floor(n)<.22;
+}
+function mineCell(m,x,y){return m.tiles[mineKey(x,y)]}
+function moveInMine(dx,dy){
+ if(!mineOpen||!activeMine||Math.abs(dx)+Math.abs(dy)!==1)return;
+ const m=activeMine,x=m.cx+dx,y=m.cy+dy;
+ if(Math.abs(x)>32||Math.abs(y)>32){el('mineMessage').textContent='Здесь конец шахты.';return}
+ const key=mineKey(x,y);
+ if(!m.tiles[key]){
+  const coal=coalAt(m,x,y);
+  m.tiles[key]=coal?'coal':'floor';
+  if(coal){inv.coal++;el('mineMessage').textContent='Найден уголь! +1 в рюкзак.'}
+  else el('mineMessage').textContent='Земля выкопана.';
+ }else el('mineMessage').textContent='Ты прошёл по тоннелю.';
+ m.cx=x;m.cy=y;paintCoalMine();
+}
+function handleMineKey(code){
+ const moves={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+ if(code==='Escape'){leaveCoalMine();return}
+ if(moves[code])moveInMine(...moves[code]);
+}
 function paintCoalMine(){
- const grid=el('coalMineGrid');grid.innerHTML='';
+ if(!activeMine)return;
+ const m=activeMine,grid=el('coalMineGrid');grid.innerHTML='';
  el('coalMineCount').textContent='⬛ Уголь в рюкзаке · '+inv.coal;
- coalVeins.forEach((left,i)=>{
+ for(let y=m.cy-4;y<=m.cy+4;y++)for(let x=m.cx-4;x<=m.cx+4;x++){
   const b=document.createElement('button');b.type='button';
-  b.textContent=left?'⬛ Уголь · '+left:'🪨 Пусто';b.disabled=!left;
-  b.onclick=()=>{if(!coalVeins[i])return;coalVeins[i]--;inv.coal++;paintCoalMine()};
+  const dx=x-m.cx,dy=y-m.cy,adj=Math.abs(dx)+Math.abs(dy)===1,seen=!!mineCell(m,x,y);
+  const inside=Math.abs(x)<=32&&Math.abs(y)<=32;
+  b.className=dx===0&&dy===0?'mine-player':seen?'mine-floor':adj&&inside?'mine-soil':'mine-dark';
+  b.textContent=dx===0&&dy===0?'🙂':seen?(mineCell(m,x,y)==='coal'?'⬛':'·'):adj&&inside?'⛏':'';
+  b.disabled=!adj||!inside;
+  b.setAttribute('aria-label',adj?'Шаг или копать рядом':'Клетка шахты');
+  if(adj)b.onclick=()=>moveInMine(dx,dy);
   grid.append(b);
- });
+ }
 }
 function enterCoalMine(){
  if(!inv.pick){say('Для шахты нужна кирка.');return}
- mineOpen=true;keys={};el('coalMine').hidden=false;paintCoalMine();el('leaveCoalMine').focus();
+ activeMine=dugMines.reduce((best,m)=>!best||Math.hypot(m.x-p.x,m.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?m:best,null);
+ if(!activeMine)return;
+ activeMine.tiles??={[mineKey(0,0)]:'floor'};
+ activeMine.cx??=0;activeMine.cy??=0;
+ mineOpen=true;keys={};el('coalMine').hidden=false;
+ el('mineMessage').textContent='';paintCoalMine();el('leaveCoalMine').focus();
 }
-function leaveCoalMine(){mineOpen=false;keys={};el('coalMine').hidden=true;say('Ты вышел из шахты.')}
+function leaveCoalMine(){mineOpen=false;activeMine=null;keys={};el('coalMine').hidden=true;say('Ты вышел из шахты.')}
 el('leaveCoalMine').onclick=leaveCoalMine;
-const actBeforeMine=act;
+const mineMoves=el('coalMineMoves');
+for(const [label,dx,dy] of [['↑',0,-1],['←',-1,0],['↓',0,1],['→',1,0]]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>moveInMine(dx,dy);mineMoves.append(b);
+}const actBeforeMine=act;
 act=function(){
  if(s.hp>0&&dugMines.some(m=>Math.hypot(m.x-p.x,m.y-p.y)<65)){enterCoalMine();return}
  actBeforeMine();
@@ -1293,7 +1335,7 @@ window.drawContext=()=>{
  }
 };
 const resetBeforeMine=reset;
-reset=function(){resetBeforeMine();coalVeins=Array(9).fill(3);dugMines=[];if(mineOpen)leaveCoalMine()};
+reset=function(){resetBeforeMine();dugMines=[];if(mineOpen)leaveCoalMine()};
 </script><script>
 const digMineButton=document.createElement('button');
 digMineButton.type='button';digMineButton.textContent='⛏️ Выкопать вход · X';
