@@ -737,17 +737,22 @@ reset=function(){
  jumpHeight=0;jumpSpeed=0;
 };
 const beforeFarmAct=act;
+function milkCow(cow){
+ if(!farm.bucket){say('Нужно пустое ведро.');return}
+ const day=Math.floor(t/180);
+ if(cow.milkDay!==day){cow.milkDay=day;cow.milkCount=0}
+ if((cow.milkCount||0)>=3){say('Корова отдохнёт до завтра.');return}
+ cow.milkCount=(cow.milkCount||0)+1;
+ farm.milk++;
+ say('Молоко в рюкзаке: '+farm.milk+'/3. Ведро осталось у тебя.');
+}
 act=function(){
  if(s.hp<=0)return;
  let reed=canes.find(a=>!a.cut&&dist(a,p)<60);
  if(reed){reed.cut=true;farm.cane++;say('Тростник собран.');return}
  let cow=animals.find(a=>a.type==='🐄'&&a.tamed&&dist(a,p)<75);
  if(cow){
-  if(!farm.bucket)return say('Нужно пустое ведро.');
-  let day=Math.floor(t/180);
-  if(cow.milkDay!==day){cow.milkDay=day;cow.milkCount=0}
-  if((cow.milkCount||0)>=3)return say('Корова отдохнёт до завтра.');
-  cow.milkCount=(cow.milkCount||0)+1;farm.bucket--;farm.milk++;say('Ведро молока готово!');return;
+  milkCow(cow);return;
  }
  beforeFarmAct();
 };
@@ -914,7 +919,7 @@ function changeProgress(k,n){
  else if(k==='coal')inv.coal+=n;
  else if(k==='iron')inv.ingot+=n;
  else if(k==='pick')inv.pick+=n;
- else if(k==='milk'&&n<0){farm.milk+=n;farm.bucket-=n}
+ else if(k==='milk'&&n<0){farm.milk+=n}
  else if(k in crafted)crafted[k]+=n;
  else farm[k]+=n;
 }
@@ -2517,6 +2522,7 @@ c.addEventListener('click',e=>{
  const b=c.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width,y=(e.clientY-b.top)*580/b.height;
  const target=visibleHitTarget(x,y);if(!target)return;
  e.preventDefault();e.stopImmediatePropagation();
+ if(target.type==='animal'&&target.a.type==='🐄'&&target.a.tamed&&Math.hypot(target.a.x-p.x,target.a.y-p.y)<75){milkCow(target.a);return}
  if(target.type==='remote'){roomSend({type:'nudge',id:roomId,target:target.a.id,x:p.x,y:p.y});return}
  nudgeFigure(target.a);say('Персонаж отшатнулся.');
 },true);
