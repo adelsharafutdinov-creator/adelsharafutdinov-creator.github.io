@@ -1073,7 +1073,7 @@ reset=function(){resetBeforeReeds();for(let a of canes)a.cut=false};
 <script>
 let mobDrops=[],bones=0,rotten=0,eyes=0,webs=0;
 function damageMob(a,n){
- a.hp=(a.hp??3)-n;
+ a.hp=(a.hp??30)-n;
  if(a.hp>0){a.flashUntil=performance.now()+420;return false}
  if(visitors.includes(a)){
   if(a.skeleton)mobDrops.push({x:a.x,y:a.y,type:'bone',n:3});
@@ -1118,7 +1118,7 @@ if(inside&&outsideTarget){
    if(a.type==='🐕')a.energy--;
    if(a.type==='🐇')target.stunUntil=t+3;
    if(a.type==='🐔'){target.liftUntil=t+.7;target.stunUntil=t+1}
-   damageMob(target,1);
+   damageMob(target,5);
   }
  }
  for(let d of mobDrops.slice()){
@@ -2113,9 +2113,10 @@ function eatFood(){
 }
 eatButton.onclick=eatFood;
 addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&invPanel.hidden&&el('allyPanel').hidden){e.preventDefault();e.stopImmediatePropagation();eatFood()}},true);
-function takeSurvivalHit(source){
+function takeSurvivalHit(source,damage=10){
  if(s.hp<=0||t-lastSurvivalHit<1.2)return;
- lastSurvivalHit=t;s.hp=Math.max(0,s.hp-10);regenClock=0;
+ const points=Math.max(1,Math.min(30,Number.isFinite(damage)?damage:10));
+ lastSurvivalHit=t;s.hp=Math.max(0,s.hp-points);regenClock=0;
  playerFlashUntil=performance.now()+350;playerHitSerial++;
  if(source)pushPlayerAway(source,22);
 }
@@ -2548,7 +2549,7 @@ syncAllies=function(){
  const players=[roomPosition(),...others];
  if(botAlly)players.push({...botAlly,id:'bot-'+roomId});
  if(localAlly)players.push({...localAlly,id:'local-'+roomId});
- const packMob=v=>({mobId:v.mobId??=++roomMobSerial,x:v.x,y:v.y,heading:v.heading,kind:v.kind,skeleton:v.skeleton,hp:v.hp??3,hitSerial:v.hitSerial||0});
+ const packMob=v=>({mobId:v.mobId??=++roomMobSerial,x:v.x,y:v.y,heading:v.heading,kind:v.kind,skeleton:v.skeleton,hp:v.hp??30,hitSerial:v.hitSerial||0});
  const msg={type:'world',id:roomId,host:roomId,players,visitors:visitors.map(packMob),spiders:spiders.map(packMob)};
  if(roomForceCuts||stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp;roomForceCuts=false}
  roomSend(msg);
@@ -2682,25 +2683,27 @@ function nudgeFigure(a,source=p){
  a.nudgedUntil=t+.6;
  a.flashUntil=performance.now()+350;a.hitSerial=(a.hitSerial||0)+1;
 }
-function hitCharacter(a,type,source=p,quiet=false){
+function playerMobDamage(){return crafted.diamondSword?30:crafted.ironSword?20:crafted.stoneSword?15:crafted.woodSword?10:farm.sticks>0?5:1}
+function hitCharacter(a,type,source=p,quiet=false,damageOverride=null){
  if(!a)return;
  if(type==='mob'){
   if(remoteMode&&a.mobId!==undefined){
    a.flashUntil=performance.now()+350;
-   roomSend({type:'hitMob',id:roomId,target:a.mobId,x:source.x,y:source.y});return;
+   roomSend({type:'hitMob',id:roomId,target:a.mobId,x:source.x,y:source.y,damage:playerMobDamage()});return;
   }
-  const swordDamage=crafted.diamondSword?3:crafted.ironSword?3:crafted.stoneSword?2:crafted.woodSword?1:0;
-  if(damageMob(a,1+swordDamage)){if(!quiet)say('Моб побеждён.');return}
+  const damage=Number.isFinite(damageOverride)?Math.max(1,Math.min(30,damageOverride)):playerMobDamage();
+  if(damageMob(a,damage)){if(!quiet)say('Моб побеждён · урон '+damage);return}
   nudgeFigure(a,source);a.stunUntil=t+.6;
-  if(!quiet)say('Моб · ХП '+a.hp+'/3');
+  if(!quiet)say('Моб · ХП '+a.hp+'/30 · урон '+damage);
   return;
  }
  const max=type==='ally'?100:type==='resident'?30:20;
  if(a.hp===0)return;
- a.hp=Math.max(0,(a.hp??max)-10);
+ const damage=Number.isFinite(damageOverride)?Math.max(1,Math.min(30,damageOverride)):playerMobDamage();
+ a.hp=Math.max(0,(a.hp??max)-damage);
  if(a.hp===0)a.recoverAt=t+8;
  nudgeFigure(a,source);
- if(!quiet)say('ХП '+a.hp+'/'+max);
+ if(!quiet)say('Урон '+damage+' · ХП '+a.hp+'/'+max);
 }
 function receivedFigure(v,previous){
  const changed=previous&&v.hitSerial!==undefined&&v.hitSerial!==previous.hitSerial;
@@ -2756,21 +2759,21 @@ c.addEventListener('click',e=>{
   milkCow(target.a);return;
  }
  const now=performance.now();if(now-lastCharacterHit<250)return;lastCharacterHit=now;
- if(target.type==='remote'){roomSend({type:'nudge',id:roomId,target:target.a.id,x:p.x,y:p.y});return}
+ if(target.type==='remote'){roomSend({type:'nudge',id:roomId,target:target.a.id,x:p.x,y:p.y,damage:playerMobDamage()});return}
  hitCharacter(target.a,target.type);
 },true);
 const receiveBeforeNudges=roomReceive;
 roomReceive=function(msg){
  if(msg&&msg.type==='hitMob'&&roomRole==='host'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
   const mob=[...visitors,...spiders].find(v=>v.mobId===msg.target);
-  if(mob&&Math.hypot(mob.x-msg.x,mob.y-msg.y)<125)hitCharacter(mob,'mob',{x:msg.x,y:msg.y},true);
+  if(mob&&Math.hypot(mob.x-msg.x,mob.y-msg.y)<125)hitCharacter(mob,'mob',{x:msg.x,y:msg.y},true,msg.damage);
   return;
  }
  if(msg&&msg.type==='nudge'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
   const source={x:msg.x,y:msg.y};
-  if(msg.target===roomId&&Math.hypot(p.x-msg.x,p.y-msg.y)<120)takeSurvivalHit(source);
-  else if(msg.target==='bot-'+roomId&&botAlly&&Math.hypot(botAlly.x-msg.x,botAlly.y-msg.y)<120)hitCharacter(botAlly,'ally',source,true);
-  else if(msg.target==='local-'+roomId&&localAlly&&Math.hypot(localAlly.x-msg.x,localAlly.y-msg.y)<120)hitCharacter(localAlly,'ally',source,true);
+  if(msg.target===roomId&&Math.hypot(p.x-msg.x,p.y-msg.y)<120)takeSurvivalHit(source,msg.damage);
+  else if(msg.target==='bot-'+roomId&&botAlly&&Math.hypot(botAlly.x-msg.x,botAlly.y-msg.y)<120)hitCharacter(botAlly,'ally',source,true,msg.damage);
+  else if(msg.target==='local-'+roomId&&localAlly&&Math.hypot(localAlly.x-msg.x,localAlly.y-msg.y)<120)hitCharacter(localAlly,'ally',source,true,msg.damage);
   return;
  }
  receiveBeforeNudges(msg);
