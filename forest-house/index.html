@@ -9,13 +9,13 @@ body{background:#101d19}main{max-width:1450px;padding:10px}header{margin-bottom:
 @media(pointer:fine){main{max-width:1450px}#game{max-height:70vh;object-fit:contain}#stage{background:#18291e;border-radius:14px}}
 details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:max-content}
 </style><main><header><h1>🌲 Лесной дом</h1><span id="clock">День 1</span></header>
-<div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div>🩹 <span id="med">1</span></div><div>🪵 <span id="wood">0</span></div><div>🍎 <span id="food">3</span></div><div>🥩 <span id="meat">0</span></div><div>💎 <span id="gem">0</span></div><div id="pet">🐾 Нет спутника</div></div>
+<div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div>🩹 <span id="med">1</span></div><div>🪵 <span id="wood">0</span></div><div>🍎 <span id="food">3</span></div><div>🥩 <span id="meat">0</span></div><div>🪙 <span id="coins">0</span></div><div>💎 Шахта <span id="mineDiamonds">0</span></div><div id="pet">🐾 Нет спутника</div></div>
 <div id="stage"><canvas id="game" width="1000" height="580" tabindex="0"></canvas><div id="pauseScreen" hidden role="status">⏸ Игра на паузе<br><small>Нажми «Продолжить», чтобы вернуться.</small></div><div class="note" id="msg"></div></div>
 <div class="controls"><button id="pauseBtn" type="button" aria-pressed="false">⏸ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="reset">Новая игра</button></div>
 
 <details><summary>Управление</summary><p>W/S — вперёд и назад, A/D — в стороны. Поворачивай обзор мышью. Можно тянуть мышь по игре. E — действие, M — карта. У двери нажми E, наверху у кровати нажми E для сна.</p></details>
 <div class="pad"><button data-dir="up">W</button><button data-dir="left">A</button><button data-dir="down">S</button><button data-dir="right">D</button></div>
-<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 💎2</button> <button data-buy="food">Угощение 💎1</button> <button data-buy="upgrade">Улучшить дом 💎3</button> <button id="close">Закрыть</button></div></main>
+<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
@@ -50,7 +50,7 @@ const c=document.querySelector('canvas'),g=c.getContext('2d'),el=id=>document.ge
 let supplies=[];let upstairs=false,chapter=1,cam=0, p, s, keys={},last=0,t=0, trees=[],animals=[],shadows=[],pet=null,notice=0;
 let messageTimer;function say(m){el('msg').textContent=m;clearTimeout(messageTimer);messageTimer=setTimeout(()=>el('msg').textContent='',3500);notice=t}
 function rand(i){let x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
-function reset(){p={x:480,y:370,z:0};s={hp:100,med:1,wood:0,food:3,meat:0,gem:0,repair:0,level:0};t=0;pet=null;upstairs=false;chapter=1;trees=[];animals=[];shadows=[];keys={};el('market').hidden=true;
+function reset(){p={x:480,y:370,z:0};s={hp:100,med:1,wood:0,food:3,meat:0,coins:0,repair:0,level:0};t=0;pet=null;upstairs=false;chapter=1;trees=[];animals=[];shadows=[];keys={};el('market').hidden=true;
 const treePath=[[480,610],[690,650],[950,430],[1200,580],[1600,850],[1950,1060],[2350,1450]];
 for(let i=0;i<85;i++)for(let j=0;j<64;j++){
  let seed=i*173+j*7919,x=(i+.18+rand(seed+1)*.65)*190,y=(j+.18+rand(seed+2)*.65)*190;
@@ -68,13 +68,14 @@ for(let i=0;i<90;i++)shadows.push({x:900+rand(i+700)*15000,y:rand(i+900)*11900,t
 supplies=[{x:920,y:520,count:2},{x:1450,y:900,count:3},{x:2200,y:1300,count:2}];say('Ты на первом этаже. Иди к двери, затем исследуй лес. Найди зверя и угости его.');}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function nearHouse(){return p.x>130&&p.x<800&&p.y>90&&p.y<650}
-function act(){if(s.hp<=0)return;if(window.houseAction&&window.houseAction())return;if(dist(p,{x:303,y:235})<65)return computer();let a=animals.find(a=>!a.tamed&&dist(a,p)<95);if(a){if(s.food<1)return say('Нужно угощение.');s.food--;a.tamed=true;pet=a;s.gem+=2;el('pet').textContent=a.type+' Спутник';return say('Зверь подружился с тобой и подарил 2 алмаза! Он пойдёт рядом.')}
+function act(){if(s.hp<=0)return;if(window.houseAction&&window.houseAction())return;if(dist(p,{x:303,y:235})<65)return computer();let a=animals.find(a=>!a.tamed&&dist(a,p)<95);if(a){if(s.food<1)return say('Нужно угощение.');s.food--;a.tamed=true;pet=a;s.coins+=2;el('pet').textContent=a.type+' Спутник';return say('Зверь подружился с тобой и подарил 2 монеты! Он пойдёт рядом.')}
 let supply=supplies.find(a=>!a.taken&&dist(a,p)<75);if(supply){supply.taken=true;s.meat+=supply.count;return say('Найден запас мяса: '+supply.count)}let tr=trees.find(a=>!a.cut&&dist(a,p)<=60);if(tr){tr.cut=true;s.wood+=3;return say('Ты собрал 3 дерева.')}
 if(nearHouse())return say('Дом открыт. Для ремонта нажми R.');say('Подойди ближе к дереву или зверю.')}
 function heal(){if(s.med&&s.hp>0&&s.hp<100){s.med--;s.hp=Math.min(100,s.hp+50);say('Аптечка восстановила силы.')}else say('Аптечка нужна при потере здоровья.')}
 function repair(){if(!nearHouse())return say('Вернись к дому для ремонта.');if(s.wood<3)return say('Для ремонта нужно 3 дерева.');s.wood-=3;s.repair++;say('Стена отремонтирована! Ремонт: '+s.repair)}
 function shop(){if(!nearHouse())return say('Магазин находится у дома.');el('market').hidden=false}
-document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let k=b.dataset.buy,cost={med:2,food:1,upgrade:3}[k];if(s.gem<cost)return say('Не хватает алмазов.');s.gem-=cost;if(k==='upgrade')s.level++;else s[k]++;say('Покупка готова.')});
+document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let k=b.dataset.buy,cost={med:2,food:1,upgrade:3}[k];if(s.coins<cost)return say('Не хватает монет.');s.coins-=cost;if(k==='upgrade')s.level++;else s[k]++;say('Покупка готова.')});
+el('exchangeDiamond').onclick=()=>{if(!inv.diamond)return say('Нужен алмаз из шахты.');inv.diamond--;s.coins+=5;say('Шахтный алмаз обменян на 5 монет.');paintInventory()};
 el('close').onclick=()=>el('market').hidden=true;el('act').onclick=act;el('heal').onclick=heal;el('build').onclick=repair;el('shop').onclick=shop;el('reset').onclick=()=>{if(confirm('Начать заново?'))reset()};
 const dirs={w:'up',s:'down',a:'left',d:'right'};
 addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;k=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyH:'h',KeyR:'r',KeyB:'b',KeyC:'c',KeyF:'f'})[e.code]||k;if(dirs[k]){keys[dirs[k]]=true;e.preventDefault()}if(e.repeat)return;if(k==='e')act();if(k==='h')heal();if(k==='r')repair();if(k==='b')shop();if(k==='c')computer();if(k==='f')cook()});
@@ -97,7 +98,7 @@ function tree(a){if(a.cut){circle(a.x,a.y,12,'#986b42');circle(a.x,a.y,7,'#c49b6
 circle(a.x+9,a.y+15,37,'#263d2b');rect(a.x-6,a.y-4,12,27,'#714b30');circle(a.x,a.y-15,37,'#345e3b');circle(a.x-12,a.y-23,26,'#47784a');circle(a.x+13,a.y-30,20,'#588452')}
 function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;t+=dt;updateSurvival(dt);if(window.turnView)window.turnView(((keys.turnRight?1:0)-(keys.turnLeft?1:0))*dt*2);
 if(s.hp>0){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0),n=Math.hypot(dx,dy)||1;if(window.firstPerson){let a=window.walkAngle||0;let forward=-dy,side=dx;dx=Math.cos(a)*forward-Math.sin(a)*side;dy=Math.sin(a)*forward+Math.cos(a)*side}movePlayer(dx/n*170*dt,dy/n*170*dt);
-if(!upstairs&&p.x>14920&&p.y>10850&&chapter===1){chapter=2;s.gem+=3;say('Глава 2. Ты вышел к деревне! Здесь можно отдохнуть.')}if(window.updatePets)window.updatePets(dt);if(window.updateWildlife)window.updateWildlife(dt);
+if(!upstairs&&p.x>14920&&p.y>10850&&chapter===1){chapter=2;s.coins+=3;say('Глава 2. Ты вышел к деревне и получил 3 монеты!')}if(window.updatePets)window.updatePets(dt);if(window.updateWildlife)window.updateWildlife(dt);
 updateAllies(dt);updateVillageResidents(dt);if(window.updateVisitors)window.updateVisitors(dt);let night=t%180>60;
 if(!window.updateVisitors&&night&&!nearHouse()){for(let a of shadows){let d=dist(a,p);if(d<260&&d>1){let speed=pet?25:44;a.x+=(p.x-a.x)/d*speed*dt;a.y+=(p.y-a.y)/d*speed*dt;if(d<32){takeSurvivalHit(a)}}}}
 }
@@ -110,7 +111,7 @@ if(t%180>60)for(let a of shadows)icon(a.type,a.x,a.y,32);
 circle(p.x,p.y+9,15,'#253c2b');circle(p.x,p.y-4,13,'#edc296');rect(p.x-10,p.y+4,20,16,'#e1a34e');circle(p.x,p.y-13,12,'#5b3b29');g.restore();
 if(t%180>60){rect(0,0,1000,580,'rgba(24,30,69,.31)')}
 }if(window.drawContext)window.drawContext();if(!window.firstPerson&&window.drawHomeMap)window.drawHomeMap();if(s.hp<=0){rect(0,0,1000,580,'rgba(20,25,20,.75)');label('Ты устал. Начни новую игру.',500,290,30)}
-el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k of ['med','wood','food','gem','meat'])el(k).textContent=s[k];el('clock').textContent='Глава '+chapter+' · '+(t%180>60?'🌙 Ночь':'☀️ День')+' · '+(Math.floor(t/180)+1);requestAnimationFrame(safeFrame)}
+el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k of ['med','wood','food','meat'])el(k).textContent=s[k];el('coins').textContent=s.coins;el('mineDiamonds').textContent=inv.diamond;el('clock').textContent='Глава '+chapter+' · '+(t%180>60?'🌙 Ночь':'☀️ День')+' · '+(Math.floor(t/180)+1);requestAnimationFrame(safeFrame)}
 
 const points=[[950,430],[1600,850],[2350,1450]];
 function drawFeed(){if(el('monitor').hidden)return;if(window.computerMap){mapDraw();let screen=el('feed').getContext('2d');screen.clearRect(0,0,600,280);screen.drawImage(mapCanvas,0,0,600,280);return;}let q=el('feed').getContext('2d'),[x,y]=points[cam];q.fillStyle='#39563b';q.fillRect(0,0,600,280);for(let a of trees){let X=a.x-x+300,Y=a.y-y+140;if(X<0||X>600||Y<0||Y>280||a.cut)continue;q.fillStyle='#64452d';q.fillRect(X-4,Y,8,18);q.fillStyle='#527b4a';q.beginPath();q.arc(X,Y-8,20,0,7);q.fill()}for(let a of [...animals,p]){let X=a.x-x+300,Y=a.y-y+140;q.font='26px system-ui';q.fillText(a.type||'●',X,Y)}q.fillStyle='#fff0c9';q.font='15px system-ui';q.fillText('● Камера '+(cam+1),12,22)}
@@ -527,14 +528,14 @@ window.updateWildlife=dt=>{
 <script>
 document.querySelector('.controls').insertAdjacentHTML('afterbegin','<button id="invOpen">🎒 Инвентарь · I</button>');
 document.body.insertAdjacentHTML('beforeend',`<div id="inventoryPanel" hidden><section id="inventoryCard"><header><b id="invTitle">Инвентарь</b><button id="invClose">Закрыть · I</button></header><div id="inventoryGrid"></div><div id="inventoryBody"></div></section></div>`);
-let inv={stone:0,ore:0,coal:0,ingot:0,pick:0};
+let inv={stone:0,ore:0,coal:0,ingot:0,diamond:0,pick:0};
 let resources=[
  {x:825,y:635,type:'stone',left:8},{x:1090,y:500,type:'ore',left:6},
  {x:1250,y:690,type:'coal',left:8},{x:1540,y:930,type:'ore',left:8},
  {x:1870,y:1140,type:'stone',left:10},{x:2260,y:1510,type:'coal',left:10}
 ];
 const resetInventoryBase=reset;
-reset=function(){resetInventoryBase();inv={stone:0,ore:0,coal:0,ingot:0,pick:0};resources.forEach(r=>r.left=8)};
+reset=function(){resetInventoryBase();inv={stone:0,ore:0,coal:0,ingot:0,diamond:0,pick:0};resources.forEach(r=>r.left=8)};
 const invPanel=document.getElementById('inventoryPanel'),invGrid=document.getElementById('inventoryGrid'),invBody=document.getElementById('inventoryBody');
 let invPage='bag';
 function openInventory(page='bag'){invPage=page;invPanel.hidden=false;keys={};paintInventory()}
@@ -542,7 +543,7 @@ function closeInventory(){invPanel.hidden=true;keys={}}
 function paintInventory(){
  document.getElementById('invTitle').textContent=({bag:'Инвентарь',pets:'Рюкзак спутников',bench:'Верстак',furnace:'Печка'})[invPage];
  invGrid.innerHTML='';invBody.innerHTML='';
- const slots=[['🎒','Спутники','pets'],['🪵','Дерево '+s.wood],['🪨','Камень '+inv.stone],['⛏️','Кирка '+inv.pick],['🟤','Руда '+inv.ore],['⬛','Уголь '+inv.coal],['🔩','Слитки '+inv.ingot],['🍎','Еда '+s.food],['🩹','Аптечки '+s.med],['💎','Алмазы '+s.gem]];
+ const slots=[['🎒','Спутники','pets'],['🪵','Дерево '+s.wood],['🪨','Камень '+inv.stone],['⛏️','Кирка '+inv.pick],['🟤','Руда '+inv.ore],['⬛','Уголь '+inv.coal],['🔩','Слитки '+inv.ingot],['🍎','Еда '+s.food],['🩹','Аптечки '+s.med],['🪙','Монеты '+s.coins],['💎','Шахтные алмазы '+inv.diamond]];
  for(let [icon,name,page] of slots){let b=document.createElement('button');b.innerHTML='<span>'+icon+'</span>'+name;if(page)b.onclick=()=>openInventory(page);else b.disabled=true;invGrid.append(b)}
  function button(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;invBody.append(b)}
  if(invPage==='bag'){button('Верстак',()=>openInventory('bench'));button('Печка',()=>openInventory('furnace'))}
@@ -913,14 +914,14 @@ const recipesProgress=[
  {id:'ironblock',name:'Железный блок',cells:Array(9).fill('iron'),out:1},
  {id:'pick',name:'Кирка',cells:['planks','planks','planks','','sticks','','','sticks',''],out:1}
 ];
-const labelsProgress={wood:'Дерево',planks:'Доски',sticks:'Палки',stone:'Камень',coal:'Уголь',iron:'Слиток',diamond:'Алмаз',bench:'Верстак',furnace:'Печка',coalblock:'Угольный блок',ironblock:'Железный блок',pick:'Кирка'};
+const labelsProgress={wood:'Дерево',planks:'Доски',sticks:'Палки',stone:'Камень',coal:'Уголь',iron:'Слиток',diamond:'Шахтный алмаз',bench:'Верстак',furnace:'Печка',coalblock:'Угольный блок',ironblock:'Железный блок',pick:'Кирка'};
 const iconsProgress={wood:'🪵',planks:'🟫',sticks:'│',stone:'🪨',coal:'⬛',iron:'🔩',bench:'🟫',furnace:'▣',coalblock:'■',pick:'⛏️'};
 function stockProgress(k){
  if(k==='wood')return s.wood;
  if(k==='stone')return inv.stone;
  if(k==='coal')return inv.coal;
  if(k==='iron')return inv.ingot;
- if(k==='diamond')return s.gem;
+ if(k==='diamond')return inv.diamond;
  if(k==='pick')return inv.pick;
  if(k in crafted)return crafted[k];
  return farm[k]||0;
@@ -930,7 +931,7 @@ function changeProgress(k,n){
  else if(k==='stone')inv.stone+=n;
  else if(k==='coal')inv.coal+=n;
  else if(k==='iron')inv.ingot+=n;
- else if(k==='diamond')s.gem+=n;
+ else if(k==='diamond')inv.diamond+=n;
  else if(k==='pick')inv.pick+=n;
  else if(k==='milk'&&n<0){farm.milk+=n}
  else if(k in crafted)crafted[k]+=n;
@@ -1326,7 +1327,7 @@ mineButton('→',()=>handleMineKey('KeyD'));
 mineButton('⬇ Копать вниз · C',()=>digMineVertical(-1));
 mineButton('⬆ Копать вверх · V',()=>digMineVertical(1));
 const mineBlockSelect=document.createElement('select');mineBlockSelect.setAttribute('aria-label','Какой блок поставить');mineBlockSelect.style.cssText='padding:7px;border-radius:8px;font:inherit';
-for(const [v,label] of [['stone','Камень'],['coal','Уголь'],['ore','Железная руда'],['diamond','Алмаз'],['stoneblock','Каменный блок'],['coalblock','Угольный блок'],['ironblock','Железный блок']]){const o=document.createElement('option');o.value=v;o.textContent=label;mineBlockSelect.append(o)}
+for(const [v,label] of [['stone','Камень'],['coal','Уголь'],['ore','Железная руда'],['stoneblock','Каменный блок'],['coalblock','Угольный блок'],['ironblock','Железный блок']]){const o=document.createElement('option');o.value=v;o.textContent=label;mineBlockSelect.append(o)}
 mineToolbar.append(mineBlockSelect);
 mineButton('🧱 Поставить · B',placeMineBlock);
 mineButton('Выйти · Esc',leaveCoalMine);
@@ -1354,17 +1355,17 @@ function digMineWall(){
  const resource=m.tiles[key]?.startsWith('wall:')?m.tiles[key].slice(5):resourceAt(m,x,y,z);m.tiles[key]='floor';
  if(resource==='coal'){inv.coal++;mineInfo.textContent='⬛ Найден уголь!'}
  else if(resource==='ore'){inv.ore++;mineInfo.textContent='🟤 Найдена железная руда!'}
- else if(resource==='diamond'){s.gem++;mineInfo.textContent='💎 Найден алмаз!'}
+ else if(resource==='diamond'){inv.diamond++;mineInfo.textContent='💎 Найден алмаз в шахте!'}
  else if(resource.endsWith('block')){crafted[resource]=(crafted[resource]||0)+1;mineInfo.textContent='🧱 Блок вернулся в рюкзак!'}
  else{inv.stone++;mineInfo.textContent='🪨 Найден камень!'}
 }
-function updateMineInfo(){const depth=activeMine?.cz||0;mineInfo.textContent='⛏️ Шахта · Уголь '+inv.coal+' · Руда '+inv.ore+' · Алмазы '+s.gem+' · Глубина '+Math.max(0,-depth)+(activeMine&&activeMine.cx===0&&activeMine.cy===0&&depth===0?' · Здесь выход':'')}
+function updateMineInfo(){const depth=activeMine?.cz||0;mineInfo.textContent='⛏️ Шахта · Уголь '+inv.coal+' · Руда '+inv.ore+' · Шахтные алмазы '+inv.diamond+' · Глубина '+Math.max(0,-depth)+(activeMine&&activeMine.cx===0&&activeMine.cy===0&&depth===0?' · Здесь выход':'')}
 function digMineVertical(direction){
  if(!mineOpen||!activeMine)return;
  const m=activeMine,from=m.cz||0,to=from+direction,key=mineKey(m.cx,m.cy,to);
  if(to< -12||to>4){mineInfo.textContent='Дальше копать пока нельзя.';return}
  if(m.tiles[key]&&m.tiles[key]!=='floor'){mineInfo.textContent='Проход закрывает блок. Выкопай его или поставь другой.';return}
- if(!m.tiles[key]){const resource=resourceAt(m,m.cx,m.cy,to);if(resource==='coal')inv.coal++;else if(resource==='ore')inv.ore++;else if(resource==='diamond')s.gem++;else inv.stone++;m.tiles[key]='floor'}
+ if(!m.tiles[key]){const resource=resourceAt(m,m.cx,m.cy,to);if(resource==='coal')inv.coal++;else if(resource==='ore')inv.ore++;else if(resource==='diamond')inv.diamond++;else inv.stone++;m.tiles[key]='floor'}
  m.cz=to;updateMineInfo();
 }
 function placeMineBlock(){
@@ -1374,8 +1375,8 @@ function placeMineBlock(){
  if(m.tiles[key]!=='floor'){mineInfo.textContent='Перед тобой нет выкопанной клетки для блока.';return}
  const type=mineBlockSelect.value;
  if(type in crafted){if(!crafted[type]){mineInfo.textContent='Сначала скрафти '+labelsProgress[type]+'.';return}}
- else if(type==='stone'&&!inv.stone||type==='coal'&&!inv.coal||type==='ore'&&!inv.ore||type==='diamond'&&!s.gem){mineInfo.textContent='Такого блока нет в рюкзаке.';return}
- if(type in crafted)crafted[type]--;else if(type==='stone')inv.stone--;else if(type==='coal')inv.coal--;else if(type==='ore')inv.ore--;else s.gem--;
+ else if(type==='stone'&&!inv.stone||type==='coal'&&!inv.coal||type==='ore'&&!inv.ore ){mineInfo.textContent='Такого блока нет в рюкзаке.';return}
+ if(type in crafted)crafted[type]--;else if(type==='stone')inv.stone--;else if(type==='coal')inv.coal--;else if(type==='ore')inv.ore--;
  m.tiles[key]='wall:'+type;updateMineInfo();mineInfo.textContent='Поставлен блок: '+(labelsProgress[type]||'Алмаз');
 }
 function handleMineKey(code){
