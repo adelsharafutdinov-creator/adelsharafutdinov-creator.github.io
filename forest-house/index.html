@@ -320,32 +320,48 @@ doorSwing+=Math.max(-dt*3,Math.min(dt*3,(doorOpen?1:0)-doorSwing));
 visitorTimer+=dt;
 if(nightNow&&visitorTimer>8&&visitors.length<8){
  visitorTimer=0;
- let atHome=p.x>150&&p.x<790&&p.y>110&&p.y<620;
- let a=window.walkAngle||0,x=atHome?480:p.x+Math.cos(a)*210,y=atHome?730:p.y+Math.sin(a)*210;
- if(botEnabled&&botAlly&&botAlly.hp!==0&&Math.hypot(botAlly.x-p.x,botAlly.y-p.y)>350){
-  const bx=botAlly.x+Math.cos(a)*180,by=botAlly.y+Math.sin(a)*180;
-  if(!walls.some(b=>overlaps(bx,by,12,b))&&!villageHomes.some(h=>bx>h.x-15&&bx<h.x+195&&by>h.y-15&&by<h.y+165)){x=bx;y=by}
- }
- visitors.push({x:Math.max(20,Math.min(15980,x)),y:Math.max(20,Math.min(11980,y)),kind:Math.floor(Math.random()*3),knock:0,heading:a});
+ const a=Math.random()*Math.PI*2,range=(p.x>150&&p.x<790&&p.y>110&&p.y<620?650:900)+Math.random()*1800;
+ const x=Math.max(50,Math.min(15950,p.x+Math.cos(a)*range)),y=Math.max(50,Math.min(11950,p.y+Math.sin(a)*range));
+ visitors.push({x,y,kind:Math.floor(Math.random()*3),knock:0,heading:a,roamX:undefined,roamY:undefined});
 }
 for(let v of visitors){
  if(v.cameraVisit!==undefined)continue;
  const bot=botEnabled?botAlly:null;
- const chaseBot=bot&&bot.hp!==0&&Math.hypot(v.x-bot.x,v.y-bot.y)<Math.min(220,Math.hypot(v.x-p.x,v.y-p.y));
+ const playerDistance=Math.hypot(v.x-p.x,v.y-p.y);
+ const botDistance=bot?Math.hypot(v.x-bot.x,v.y-bot.y):Infinity;
+ const chaseBot=!!(bot&&bot.hp!==0&&botDistance<220&&botDistance<playerDistance);
  const victim=chaseBot?bot:p;
- let inside=victim.x>202&&victim.x<738&&victim.y>162&&victim.y<558;
- let vin=v.x>202&&v.x<738&&v.y>162&&v.y<558;
- let target=victim;
- if(inside&&!vin){
-  if(v.y<550){target={x:v.x<470?140:800,y:610};if(v.x<165||v.x>775)target={x:v.x,y:610}}
-  else if(Math.abs(v.x-480)>28)target={x:480,y:605};
-  else if(!doorOpen){target={x:480,y:590};}
-  else target={x:480,y:530};
- }else if(!inside&&vin){target={x:480,y:doorOpen?605:530};}
+ const chasing=chaseBot||playerDistance<700;
+ let target;
+ if(chasing){
+  let inside=victim.x>202&&victim.x<738&&victim.y>162&&victim.y<558;
+  let vin=v.x>202&&v.x<738&&v.y>162&&v.y<558;
+  target=victim;
+  if(inside&&!vin){
+   if(v.y<550){target={x:v.x<470?140:800,y:610};if(v.x<165||v.x>775)target={x:v.x,y:610}}
+   else if(Math.abs(v.x-480)>28)target={x:480,y:605};
+   else if(!doorOpen)target={x:480,y:590};
+   else target={x:480,y:530};
+  }else if(!inside&&vin){target={x:480,y:doorOpen?605:530};}
+ }else{
+  if(v.roamX===undefined||Math.hypot(v.roamX-v.x,v.roamY-v.y)<55||(v.roamUntil||0)<t){
+   for(let tries=0;tries<8;tries++){
+    const a=Math.random()*Math.PI*2,r=450+Math.random()*1500;
+    const x=Math.max(40,Math.min(15960,v.x+Math.cos(a)*r)),y=Math.max(40,Math.min(11960,v.y+Math.sin(a)*r));
+    if(x>176&&x<764&&y>136&&y<584)continue;
+    if(walls.some(b=>overlaps(x,y,12,b)))continue;
+    v.roamX=x;v.roamY=y;v.roamUntil=t+8+Math.random()*10;break;
+   }
+   if(v.roamX===undefined){v.roamX=v.x+Math.cos(v.heading||0)*300;v.roamY=v.y+Math.sin(v.heading||0)*300;v.roamUntil=t+4}
+  }
+  target={x:v.roamX,y:v.roamY};
+ }
  let dx=target.x-v.x,dy=target.y-v.y,d=Math.hypot(dx,dy);
  if(d>3){v.heading=Math.atan2(dy,dx);let step=Math.min(d,(pet?20:30)*dt),X=v.x+dx/d*step,Y=v.y+dy/d*step;
- if(!walls.some(b=>overlaps(X,Y,9,b))&&segmentDistance(X,Y,...doorSegment())>10){v.x=X;v.y=Y}}
- if((victim.z||0)<20&&Math.hypot(v.x-victim.x,v.y-victim.y)<28){
+  if(!walls.some(b=>overlaps(X,Y,9,b))&&segmentDistance(X,Y,...doorSegment())>10){v.x=X;v.y=Y}
+  else if(!chasing){v.roamX=undefined;v.roamY=undefined}
+ }
+ if(chasing&&(victim.z||0)<20&&Math.hypot(v.x-victim.x,v.y-victim.y)<28){
   if(chaseBot){
    if(t>=(bot.nextMobHit||0)){
     bot.nextMobHit=t+1.5;bot.hp=Math.max(0,(bot.hp??100)-10);
