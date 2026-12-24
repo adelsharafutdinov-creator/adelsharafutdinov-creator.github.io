@@ -543,7 +543,7 @@ function closeInventory(){invPanel.hidden=true;keys={}}
 function paintInventory(){
  document.getElementById('invTitle').textContent=({bag:'Инвентарь',pets:'Рюкзак спутников',bench:'Верстак',furnace:'Печка'})[invPage];
  invGrid.innerHTML='';invBody.innerHTML='';
- const slots=[['🎒','Спутники','pets'],['🪵','Дерево '+s.wood],['🪨','Камень '+inv.stone],['⛏️','Кирка '+inv.pick],['🟤','Руда '+inv.ore],['⬛','Уголь '+inv.coal],['🔩','Слитки '+inv.ingot],['🍎','Еда '+s.food],['🩹','Аптечки '+s.med],['🪙','Монеты '+s.coins],['💎','Шахтные алмазы '+inv.diamond]];
+ const slots=[['🎒','Спутники','pets'],['🪵','Дерево '+s.wood],['🪨','Камень '+inv.stone],['⛏️','Деревянная кирка '+inv.pick],['🟤','Руда '+inv.ore],['⬛','Уголь '+inv.coal],['🔩','Слитки '+inv.ingot],['🍎','Еда '+s.food],['🩹','Аптечки '+s.med],['🪙','Монеты '+s.coins],['💎','Шахтные алмазы '+inv.diamond]];
  for(let [icon,name,page] of slots){let b=document.createElement('button');b.innerHTML='<span>'+icon+'</span>'+name;if(page)b.onclick=()=>openInventory(page);else b.disabled=true;invGrid.append(b)}
  function button(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;invBody.append(b)}
  if(invPage==='bag'){button('Верстак',()=>openInventory('bench'));button('Печка',()=>openInventory('furnace'))}
@@ -553,7 +553,7 @@ function paintInventory(){
   friends.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a.type+' Спутник '+(i+1)+(a.resting?' · отдыхает':' · рядом');b.onclick=()=>{a.resting=!a.resting;paintInventory()};invBody.append(b)});
  }
  if(invPage==='bench'){
-  button('Кирка · 3 дерева + 2 камня',()=>{if(s.wood>=3&&inv.stone>=2){s.wood-=3;inv.stone-=2;inv.pick++;paintInventory()}else say('Нужно 3 дерева и 2 камня.')});
+  button('Деревянная кирка · 3 дерева + 2 камня',()=>{if(s.wood>=3&&inv.stone>=2){s.wood-=3;inv.stone-=2;inv.pick++;paintInventory()}else say('Нужно 3 дерева и 2 камня.')});
  }
  if(invPage==='furnace'){
   button('Переплавить руду · 1 руда + 1 уголь',()=>{if(inv.ore&&inv.coal){inv.ore--;inv.coal--;inv.ingot++;paintInventory()}else say('Нужны руда и уголь.')});
@@ -601,7 +601,7 @@ function drawWorkshop(face){
  }
 }
 c.addEventListener('click',e=>{
- if(e.button===0&&invPanel.hidden&&inv.pick&&resources.some(r=>r.left>0&&dist(r,p)<95))act();
+ if(e.button===0&&invPanel.hidden&&hasMinePick()&&resources.some(r=>r.left>0&&dist(r,p)<95))act();
 });
 const originalVolume=drawVolume;
 drawVolume=function(face,a,type,heading){
@@ -829,7 +829,7 @@ paintInventory=function(){
  });
  btn(invBody,'Очистить сетку',()=>{craftCells.fill('');paintInventory()});
  btn(invBody,'Назад',()=>openInventory('bag'));
- let hint=document.createElement('p');hint.textContent='Ведро: три слитка буквой V. Палки: две доски друг над другом. Кирка: три доски сверху и две палки по центру ниже.';invBody.append(hint);
+ let hint=document.createElement('p');hint.textContent='Ведро: три слитка буквой V. Палки: две доски друг над другом. Деревянная кирка: три доски сверху и две палки по центру ниже.';invBody.append(hint);
 };
 </script>
 <style>
@@ -841,7 +841,7 @@ paintInventory=function(){
 <script>
 const recipeBook=[
  {name:'Палки',pattern:['','planks','','','planks','','','','']},
- {name:'Кирка',pattern:['planks','planks','planks','','sticks','','','sticks','']},
+ {name:'Деревянная кирка',pattern:['planks','planks','planks','','sticks','','','sticks','']},
  {name:'Ведро',pattern:['iron','','iron','','iron','','','','']},
  {name:'Доски',pattern:['','','','','wood','','','',''] }
 ];
@@ -912,9 +912,9 @@ const recipesProgress=[
  {id:'furnace',name:'Печка',cells:['stone','stone','stone','stone','','stone','stone','stone','stone'],out:1},
  {id:'coalblock',name:'Угольный блок',cells:Array(9).fill('coal'),out:1},
  {id:'ironblock',name:'Железный блок',cells:Array(9).fill('iron'),out:1},
- {id:'pick',name:'Кирка',cells:['planks','planks','planks','','sticks','','','sticks',''],out:1}
+ {id:'pick',name:'Деревянная кирка',cells:['planks','planks','planks','','sticks','','','sticks',''],out:1}
 ];
-const labelsProgress={wood:'Дерево',planks:'Доски',sticks:'Палки',stone:'Камень',coal:'Уголь',iron:'Слиток',diamond:'Шахтный алмаз',bench:'Верстак',furnace:'Печка',coalblock:'Угольный блок',ironblock:'Железный блок',pick:'Кирка'};
+const labelsProgress={wood:'Дерево',planks:'Доски',sticks:'Палки',stone:'Камень',coal:'Уголь',iron:'Слиток',diamond:'Шахтный алмаз',bench:'Верстак',furnace:'Печка',coalblock:'Угольный блок',ironblock:'Железный блок',pick:'Деревянная кирка'};
 const iconsProgress={wood:'🪵',planks:'🟫',sticks:'│',stone:'🪨',coal:'⬛',iron:'🔩',bench:'🟫',furnace:'▣',coalblock:'■',pick:'⛏️'};
 function stockProgress(k){
  if(k==='wood')return s.wood;
@@ -1010,9 +1010,9 @@ paintInventory=function(){
 }
 </script>
 <script>
-Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0,ironblock:0,woodSword:0,stoneSword:0,ironSword:0,diamondSword:0});
-Object.assign(labelsProgress,{torch:'Факел',chest:'Сундук',ladder:'Лестница',stoneblock:'Каменный блок',ironblock:'Железный блок',woodSword:'Деревянный меч',stoneSword:'Каменный меч',ironSword:'Железный меч',diamondSword:'Алмазный меч'});
-Object.assign(iconsProgress,{torch:'🔥',chest:'📦',ladder:'🪜',stoneblock:'🪨',ironblock:'⬜',woodSword:'🗡️',stoneSword:'🗡️',ironSword:'⚔️',diamondSword:'💎'});
+Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0,ironblock:0,woodSword:0,stoneSword:0,ironSword:0,diamondSword:0,stonePick:0,ironPick:0,diamondPick:0});
+Object.assign(labelsProgress,{torch:'Факел',chest:'Сундук',ladder:'Лестница',stoneblock:'Каменный блок',ironblock:'Железный блок',woodSword:'Деревянный меч',stoneSword:'Каменный меч',ironSword:'Железный меч',diamondSword:'Алмазный меч',stonePick:'Каменная кирка',ironPick:'Железная кирка',diamondPick:'Алмазная кирка'});
+Object.assign(iconsProgress,{torch:'🔥',chest:'📦',ladder:'🪜',stoneblock:'🪨',ironblock:'⬜',woodSword:'🗡️',stoneSword:'🗡️',ironSword:'⚔️',diamondSword:'💎',stonePick:'⛏️',ironPick:'⛏️',diamondPick:'💎'});
 recipesProgress.push(
  {id:'torch',name:'Факел',cells:['coal','','','sticks','','','','',''],out:4,personal:true},
  {id:'chest',name:'Сундук',cells:['planks','planks','planks','planks','','planks','planks','planks','planks'],out:1},
@@ -1021,10 +1021,13 @@ recipesProgress.push(
  {id:'woodSword',name:'Деревянный меч',cells:['planks','','','planks','','','sticks','',''],out:1},
  {id:'stoneSword',name:'Каменный меч',cells:['stone','','','stone','','','sticks','',''],out:1},
  {id:'ironSword',name:'Железный меч',cells:['iron','','','iron','','','sticks','',''],out:1},
- {id:'diamondSword',name:'Алмазный меч',cells:['diamond','','','diamond','','','sticks','',''],out:1}
+ {id:'diamondSword',name:'Алмазный меч',cells:['diamond','','','diamond','','','sticks','',''],out:1},
+ {id:'stonePick',name:'Каменная кирка',cells:['stone','stone','stone','','sticks','','','sticks',''],out:1},
+ {id:'ironPick',name:'Железная кирка',cells:['iron','iron','iron','','sticks','','','sticks',''],out:1},
+ {id:'diamondPick',name:'Алмазная кирка',cells:['diamond','diamond','diamond','','sticks','','','sticks',''],out:1}
 );
 const resetBeforeExtraRecipes=reset;
-reset=function(){resetBeforeExtraRecipes();Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0,ironblock:0,woodSword:0,stoneSword:0,ironSword:0,diamondSword:0})};
+reset=function(){resetBeforeExtraRecipes();Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0,ironblock:0,woodSword:0,stoneSword:0,ironSword:0,diamondSword:0,stonePick:0,ironPick:0,diamondPick:0})};
 </script>
 <script>
 const contextBeforeTrees=window.drawContext;
@@ -1314,7 +1317,9 @@ setInterval(()=>{
 <script>
 let mineOpen=false;let dugMines=[];let activeMine=null,mineAngle=0,mineZoom=1;
 const mineToolbar=document.createElement('div');mineToolbar.id='mineToolbar';mineToolbar.hidden=true;
-el('stage').append(mineToolbar);
+const mineToggleButton=document.createElement('button');mineToggleButton.id='mineToggleButton';mineToggleButton.type='button';mineToggleButton.textContent='⚒ Управление';mineToggleButton.hidden=true;mineToggleButton.style.cssText='position:absolute;top:8px;right:8px;z-index:6;padding:7px 10px';
+el('stage').append(mineToolbar,mineToggleButton);
+mineToggleButton.onclick=()=>{mineToolbar.hidden=!mineToolbar.hidden;mineToggleButton.textContent=mineToolbar.hidden?'⚒ Управление':'Свернуть меню'};
 const mineInfo=document.createElement('span');mineToolbar.append(mineInfo);
 function mineButton(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;mineToolbar.append(b)}
 mineButton('⛏️ Копать · E',digMineWall);
@@ -1330,11 +1335,13 @@ const mineBlockSelect=document.createElement('select');mineBlockSelect.setAttrib
 for(const [v,label] of [['stone','Камень'],['coal','Уголь'],['ore','Железная руда'],['stoneblock','Каменный блок'],['coalblock','Угольный блок'],['ironblock','Железный блок']]){const o=document.createElement('option');o.value=v;o.textContent=label;mineBlockSelect.append(o)}
 mineToolbar.append(mineBlockSelect);
 mineButton('🧱 Поставить · B',placeMineBlock);
+mineButton('Свернуть меню',()=>{mineToolbar.hidden=true;mineToggleButton.textContent='⚒ Управление'});
 mineButton('Выйти · Esc',leaveCoalMine);
+function hasMinePick(){return !!(inv.pick||crafted.stonePick||crafted.ironPick||crafted.diamondPick)}
 function mineKey(x,y,z=0){return x+','+y+','+z}
 function resourceAt(m,x,y,z=0){
  const n=Math.sin(x*127.1+y*311.7+z*7919+m.x*.03+m.y*.07)*43758.5453;
- const chance=n-Math.floor(n);if(z<=-2&&chance<.045)return 'diamond';return chance<.22?'coal':chance<.40?'ore':'stone';
+ const chance=n-Math.floor(n);if(z<=-6&&z>=-8&&x>=2&&x<=4&&Math.abs(y)<=1)return 'diamond';if(z<=-6&&chance<.018)return 'diamond';return chance<.22?'coal':chance<.40?'ore':'stone';
 }
 function mineCell(m,x,y,z=0){return m.tiles[mineKey(x,y,z)]}
 function mineDirection(){
@@ -1394,16 +1401,16 @@ function handleMineKey(code){
  if(code==='KeyD')moveMine(-dy,dx);
 }
 function enterCoalMine(){
- if(!inv.pick){say('Для шахты нужна кирка.');return}
+ if(!hasMinePick()){say('Скрафти кирку, чтобы войти в шахту.');return}
  activeMine=dugMines.reduce((best,m)=>!best||Math.hypot(m.x-p.x,m.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?m:best,null);
  if(!activeMine)return;
  activeMine.tiles??={[mineKey(0,0,0)]:'floor'};
  activeMine.cx=0;activeMine.cy=0;activeMine.cz=0;mineAngle=0;mineZoom=1;mineOpen=true;keys={};
- mineToolbar.hidden=false;updateMineInfo();
+ mineToolbar.hidden=true;mineToggleButton.hidden=false;mineToggleButton.textContent='⚒ Управление';updateMineInfo();
 }
 function leaveCoalMine(){
  if(activeMine&&(activeMine.cx!==0||activeMine.cy!==0||(activeMine.cz||0)!==0)){mineInfo.textContent='Вернись к входу и на поверхность, чтобы выйти.';return}
- mineOpen=false;activeMine=null;keys={};mineToolbar.hidden=true;say('Ты вышел из шахты.');
+ mineOpen=false;activeMine=null;keys={};mineToolbar.hidden=true;mineToggleButton.hidden=true;say('Ты вышел из шахты.');
 }
 function renderMine(){
  if(!activeMine)return;
@@ -1478,13 +1485,13 @@ window.drawContext=()=>{
  }
 };
 const resetBeforeMine=reset;
-reset=function(){resetBeforeMine();dugMines=[];mineOpen=false;activeMine=null;mineToolbar.hidden=true};
+reset=function(){resetBeforeMine();dugMines=[];mineOpen=false;activeMine=null;mineToolbar.hidden=true;mineToggleButton.hidden=true};
 </script><script>
 const digMineButton=document.createElement('button');
 digMineButton.type='button';digMineButton.textContent='⛏️ Выкопать вход · X';
 document.querySelector('.controls').prepend(digMineButton);
 function canDigMine(){
- return !gamePaused&&!mineOpen&&invPanel.hidden&&s.hp>0&&inv.pick>0&&(p.z||0)<15&&
+ return !gamePaused&&!mineOpen&&invPanel.hidden&&s.hp>0&&hasMinePick()&&(p.z||0)<15&&
   !(p.x>175&&p.x<765&&p.y>135&&p.y<585);
 }
 function digMineEntrance(){
@@ -1498,7 +1505,7 @@ digMineButton.onclick=digMineEntrance;
 addEventListener('keydown',e=>{
  if(e.code==='KeyX'&&!e.repeat&&!gamePaused&&!mineOpen&&invPanel.hidden){e.preventDefault();e.stopImmediatePropagation();digMineEntrance()}
 },true);
-setInterval(()=>{digMineButton.hidden=gamePaused||mineOpen||!invPanel.hidden||!inv.pick},150);
+setInterval(()=>{digMineButton.hidden=gamePaused||mineOpen||!invPanel.hidden||!hasMinePick()},150);
 </script><script>
 const paintBeforeDirectSticks=paintInventory;
 paintInventory=function(){
