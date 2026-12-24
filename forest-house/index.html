@@ -877,14 +877,14 @@ drawWorkshop=function(face){
  }
  for(let a of stationsPlaced){
   if(Math.hypot(a.x-p.x,a.y-p.y)>1000)continue;
-  cube(a.x-23,a.y-23,a.z,a.x+23,a.y+23,a.z+42,a.type==='bench'?'#966b3c':'#777e78');
-  cube(a.x-24,a.y-24,a.z+42,a.x+24,a.y+24,a.z+46,a.type==='bench'?'#d4a669':'#969b8d');
+  cube(a.x-23,a.y-23,a.z,a.x+23,a.y+23,a.z+42,a.type==='bench'?'#966b3c':a.type==='chest'?'#81502e':'#777e78');
+  cube(a.x-24,a.y-24,a.z+42,a.x+24,a.y+24,a.z+46,a.type==='bench'?'#d4a669':a.type==='chest'?'#b98048':'#969b8d');
  }
 };
 const actBeforeProgress=act;
 act=function(){
  let station=stationsPlaced.find(a=>dist(a,p)<65&&Math.abs(a.z-(p.z||0))<15);
- if(station)return openInventory(station.type==='bench'?'bench':'furnace');
+ if(station){if(station.type==='bench')return openInventory('bench');if(station.type==='furnace')return openInventory('furnace');return openInventory('bag')}
  actBeforeProgress();
 };
 let progressQuery='',progressSelected='wood';
@@ -894,15 +894,17 @@ const recipesProgress=[
  {id:'sticks',name:'Палки',cells:['planks','','','planks'],out:4,personal:true},
  {id:'furnace',name:'Печка',cells:['stone','stone','stone','stone','','stone','stone','stone','stone'],out:1},
  {id:'coalblock',name:'Угольный блок',cells:Array(9).fill('coal'),out:1},
+ {id:'ironblock',name:'Железный блок',cells:Array(9).fill('iron'),out:1},
  {id:'pick',name:'Кирка',cells:['planks','planks','planks','','sticks','','','sticks',''],out:1}
 ];
-const labelsProgress={wood:'Дерево',planks:'Доски',sticks:'Палки',stone:'Камень',coal:'Уголь',iron:'Слиток',bench:'Верстак',furnace:'Печка',coalblock:'Угольный блок',pick:'Кирка'};
+const labelsProgress={wood:'Дерево',planks:'Доски',sticks:'Палки',stone:'Камень',coal:'Уголь',iron:'Слиток',diamond:'Алмаз',bench:'Верстак',furnace:'Печка',coalblock:'Угольный блок',ironblock:'Железный блок',pick:'Кирка'};
 const iconsProgress={wood:'🪵',planks:'🟫',sticks:'│',stone:'🪨',coal:'⬛',iron:'🔩',bench:'🟫',furnace:'▣',coalblock:'■',pick:'⛏️'};
 function stockProgress(k){
  if(k==='wood')return s.wood;
  if(k==='stone')return inv.stone;
  if(k==='coal')return inv.coal;
  if(k==='iron')return inv.ingot;
+ if(k==='diamond')return s.gem;
  if(k==='pick')return inv.pick;
  if(k in crafted)return crafted[k];
  return farm[k]||0;
@@ -912,6 +914,7 @@ function changeProgress(k,n){
  else if(k==='stone')inv.stone+=n;
  else if(k==='coal')inv.coal+=n;
  else if(k==='iron')inv.ingot+=n;
+ else if(k==='diamond')s.gem+=n;
  else if(k==='pick')inv.pick+=n;
  else if(k==='milk'&&n<0){farm.milk+=n}
  else if(k in crafted)crafted[k]+=n;
@@ -926,7 +929,7 @@ paintInventory=function(){
    let b=document.createElement('button');b.textContent='Личный крафт';b.onclick=()=>openInventory('personal');invBody.append(b);
    for(let k of Object.keys(crafted))if(crafted[k]){
     let btn=document.createElement('button');btn.textContent=iconsProgress[k]+' '+labelsProgress[k]+' · '+crafted[k];invBody.append(btn);
-    if(k==='bench'||k==='furnace')btn.onclick=()=>{
+    if(k==='bench'||k==='furnace'||k==='chest')btn.onclick=()=>{
      crafted[k]--;stationsPlaced.push({x:p.x+40*Math.cos(angle),y:p.y+40*Math.sin(angle),z:p.z||0,type:k});
      closeInventory();say(labelsProgress[k]+' установлен.');
     };
@@ -990,17 +993,21 @@ paintInventory=function(){
 }
 </script>
 <script>
-Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0});
-Object.assign(labelsProgress,{torch:'Факел',chest:'Сундук',ladder:'Лестница',stoneblock:'Каменный блок'});
-Object.assign(iconsProgress,{torch:'🔥',chest:'📦',ladder:'🪜',stoneblock:'🪨'});
+Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0,ironblock:0,woodSword:0,stoneSword:0,ironSword:0,diamondSword:0});
+Object.assign(labelsProgress,{torch:'Факел',chest:'Сундук',ladder:'Лестница',stoneblock:'Каменный блок',ironblock:'Железный блок',woodSword:'Деревянный меч',stoneSword:'Каменный меч',ironSword:'Железный меч',diamondSword:'Алмазный меч'});
+Object.assign(iconsProgress,{torch:'🔥',chest:'📦',ladder:'🪜',stoneblock:'🪨',ironblock:'⬜',woodSword:'🗡️',stoneSword:'🗡️',ironSword:'⚔️',diamondSword:'💎'});
 recipesProgress.push(
  {id:'torch',name:'Факел',cells:['coal','','','sticks','','','','',''],out:4,personal:true},
  {id:'chest',name:'Сундук',cells:['planks','planks','planks','planks','','planks','planks','planks','planks'],out:1},
  {id:'ladder',name:'Лестница',cells:['sticks','','sticks','sticks','sticks','sticks','sticks','','sticks'],out:3},
- {id:'stoneblock',name:'Каменный блок',cells:['stone','stone','','stone','stone','','','',''],out:1,personal:true}
+ {id:'stoneblock',name:'Каменный блок',cells:['stone','stone','','stone','stone','','','',''],out:1,personal:true},
+ {id:'woodSword',name:'Деревянный меч',cells:['planks','','','planks','','','sticks','',''],out:1},
+ {id:'stoneSword',name:'Каменный меч',cells:['stone','','','stone','','','sticks','',''],out:1},
+ {id:'ironSword',name:'Железный меч',cells:['iron','','','iron','','','sticks','',''],out:1},
+ {id:'diamondSword',name:'Алмазный меч',cells:['diamond','','','diamond','','','sticks','',''],out:1}
 );
 const resetBeforeExtraRecipes=reset;
-reset=function(){resetBeforeExtraRecipes();Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0})};
+reset=function(){resetBeforeExtraRecipes();Object.assign(crafted,{torch:0,chest:0,ladder:0,stoneblock:0,ironblock:0,woodSword:0,stoneSword:0,ironSword:0,diamondSword:0})};
 </script>
 <script>
 const contextBeforeTrees=window.drawContext;
@@ -1253,29 +1260,34 @@ paintInventory=function(){
 </script><script>
 const pickupBenchButton=document.createElement('button');
 pickupBenchButton.type='button';
-pickupBenchButton.textContent='Забрать верстак · G';
+pickupBenchButton.textContent='Убрать предмет · G';
 pickupBenchButton.hidden=true;
 document.querySelector('.controls').prepend(pickupBenchButton);
-function nearbyBenchIndex(){
- return stationsPlaced.findIndex(a=>a.type==='bench'&&dist(a,p)<65&&Math.abs(a.z-(p.z||0))<15);
+function nearbyPlaceable(){
+ let best=null;
+ for(let i=0;i<stationsPlaced.length;i++){const a=stationsPlaced[i],d=dist(a,p);if(d<65&&Math.abs(a.z-(p.z||0))<15&&(!best||d<best.distance))best={kind:'station',index:i,type:a.type,distance:d}}
+ for(let i=0;i<placedTorches.length;i++){const a=placedTorches[i],d=dist(a,p);if(d<65&&Math.abs(a.z-(p.z||0))<15&&(!best||d<best.distance))best={kind:'torch',index:i,type:'torch',distance:d}}
+ return best;
 }
+function nearbyBenchIndex(){const target=nearbyPlaceable();return target&&target.kind==='station'&&target.type==='bench'?target.index:-1}
 function pickUpBench(){
  if(gamePaused||!invPanel.hidden||s.hp<=0)return;
- const i=nearbyBenchIndex();
- if(i<0){say('Подойди к верстаку.');return}
- stationsPlaced.splice(i,1);
- crafted.bench++;
+ const target=nearbyPlaceable();
+ if(!target){say('Подойди к предмету, который хочешь убрать.');return}
+ if(target.kind==='station')stationsPlaced.splice(target.index,1);else placedTorches.splice(target.index,1);
+ crafted[target.type]=(crafted[target.type]||0)+1;
  pickupBenchButton.hidden=true;
- say('Верстак в рюкзаке.');
+ say(labelsProgress[target.type]+' отправлен в рюкзак.');
 }
 pickupBenchButton.onclick=pickUpBench;
 addEventListener('keydown',e=>{
- if(e.code==='KeyG'&&!e.repeat&&!gamePaused&&invPanel.hidden&&nearbyBenchIndex()>=0){
+ if(e.code==='KeyG'&&!e.repeat&&!gamePaused&&invPanel.hidden&&nearbyPlaceable()){
   e.preventDefault();e.stopImmediatePropagation();pickUpBench();
  }
 },true);
 setInterval(()=>{
- pickupBenchButton.hidden=gamePaused||!invPanel.hidden||nearbyBenchIndex()<0;
+ const target=nearbyPlaceable();pickupBenchButton.hidden=gamePaused||mineOpen||!invPanel.hidden||!target;
+ if(target)pickupBenchButton.textContent='Убрать '+labelsProgress[target.type]+' · G';
 },150);
 </script><style>
 #mineToolbar[hidden]{display:none}
@@ -1295,13 +1307,19 @@ mineButton('↑',()=>handleMineKey('KeyW'));
 mineButton('←',()=>handleMineKey('KeyA'));
 mineButton('↓',()=>handleMineKey('KeyS'));
 mineButton('→',()=>handleMineKey('KeyD'));
+mineButton('⬇ Копать вниз · C',()=>digMineVertical(-1));
+mineButton('⬆ Копать вверх · V',()=>digMineVertical(1));
+const mineBlockSelect=document.createElement('select');mineBlockSelect.setAttribute('aria-label','Какой блок поставить');mineBlockSelect.style.cssText='padding:7px;border-radius:8px;font:inherit';
+for(const [v,label] of [['stone','Камень'],['coal','Уголь'],['ore','Железная руда'],['diamond','Алмаз'],['stoneblock','Каменный блок'],['coalblock','Угольный блок'],['ironblock','Железный блок']]){const o=document.createElement('option');o.value=v;o.textContent=label;mineBlockSelect.append(o)}
+mineToolbar.append(mineBlockSelect);
+mineButton('🧱 Поставить · B',placeMineBlock);
 mineButton('Выйти · Esc',leaveCoalMine);
-function mineKey(x,y){return x+','+y}
-function resourceAt(m,x,y){
- const n=Math.sin(x*127.1+y*311.7+m.x*.03+m.y*.07)*43758.5453;
- const chance=n-Math.floor(n);return chance<.22?'coal':chance<.40?'ore':'stone';
+function mineKey(x,y,z=0){return x+','+y+','+z}
+function resourceAt(m,x,y,z=0){
+ const n=Math.sin(x*127.1+y*311.7+z*7919+m.x*.03+m.y*.07)*43758.5453;
+ const chance=n-Math.floor(n);if(z<=-2&&chance<.045)return 'diamond';return chance<.22?'coal':chance<.40?'ore':'stone';
 }
-function mineCell(m,x,y){return m.tiles[mineKey(x,y)]}
+function mineCell(m,x,y,z=0){return m.tiles[mineKey(x,y,z)]}
 function mineDirection(){
  const i=((Math.round(mineAngle/(Math.PI/2))%4)+4)%4;
  return [[1,0],[0,1],[-1,0],[0,-1]][i];
@@ -1309,23 +1327,47 @@ function mineDirection(){
 function moveMine(dx,dy){
  if(!mineOpen||!activeMine)return;
  const m=activeMine,x=m.cx+dx,y=m.cy+dy;
- if(!mineCell(m,x,y)){mineInfo.textContent='Стена. Нажми E, чтобы копать.';return}
+ if(!mineCell(m,x,y,m.cz||0)){mineInfo.textContent='Стена. Нажми E, чтобы копать.';return}
  m.cx=x;m.cy=y;updateMineInfo();
 }
 function digMineWall(){
  if(!mineOpen||!activeMine)return;
- const m=activeMine,[dx,dy]=mineDirection(),x=m.cx+dx,y=m.cy+dy,key=mineKey(x,y);
+ const m=activeMine,[dx,dy]=mineDirection(),x=m.cx+dx,y=m.cy+dy,z=m.cz||0,key=mineKey(x,y,z);
  if(Math.abs(x)>32||Math.abs(y)>32){mineInfo.textContent='Дальше стена.';return}
- if(m.tiles[key]){mineInfo.textContent='Здесь уже тоннель.';return}
- const resource=resourceAt(m,x,y);m.tiles[key]='floor';
+ if(m.tiles[key]==='floor'){mineInfo.textContent='Здесь уже тоннель.';return}
+ const resource=m.tiles[key]?.startsWith('wall:')?m.tiles[key].slice(5):resourceAt(m,x,y,z);m.tiles[key]='floor';
  if(resource==='coal'){inv.coal++;mineInfo.textContent='⬛ Найден уголь!'}
  else if(resource==='ore'){inv.ore++;mineInfo.textContent='🟤 Найдена железная руда!'}
+ else if(resource==='diamond'){s.gem++;mineInfo.textContent='💎 Найден алмаз!'}
+ else if(resource.endsWith('block')){crafted[resource]=(crafted[resource]||0)+1;mineInfo.textContent='🧱 Блок вернулся в рюкзак!'}
  else{inv.stone++;mineInfo.textContent='🪨 Найден камень!'}
 }
-function updateMineInfo(){mineInfo.textContent='⛏️ Шахта · Уголь '+inv.coal+' · Руда '+inv.ore+(activeMine&&activeMine.cx===0&&activeMine.cy===0?' · Здесь выход':'')}
+function updateMineInfo(){const depth=activeMine?.cz||0;mineInfo.textContent='⛏️ Шахта · Уголь '+inv.coal+' · Руда '+inv.ore+' · Алмазы '+s.gem+' · Глубина '+Math.max(0,-depth)+(activeMine&&activeMine.cx===0&&activeMine.cy===0&&depth===0?' · Здесь выход':'')}
+function digMineVertical(direction){
+ if(!mineOpen||!activeMine)return;
+ const m=activeMine,from=m.cz||0,to=from+direction,key=mineKey(m.cx,m.cy,to);
+ if(to< -12||to>4){mineInfo.textContent='Дальше копать пока нельзя.';return}
+ if(m.tiles[key]&&m.tiles[key]!=='floor'){mineInfo.textContent='Проход закрывает блок. Выкопай его или поставь другой.';return}
+ if(!m.tiles[key]){const resource=resourceAt(m,m.cx,m.cy,to);if(resource==='coal')inv.coal++;else if(resource==='ore')inv.ore++;else if(resource==='diamond')s.gem++;else inv.stone++;m.tiles[key]='floor'}
+ m.cz=to;updateMineInfo();
+}
+function placeMineBlock(){
+ if(!mineOpen||!activeMine)return;
+ const m=activeMine,[dx,dy]=mineDirection(),z=m.cz||0;let key=mineKey(m.cx+dx,m.cy+dy,z);
+ if(m.tiles[key]!=='floor'){const below=mineKey(m.cx,m.cy,z-1),above=mineKey(m.cx,m.cy,z+1);key=m.tiles[below]==='floor'?below:m.tiles[above]==='floor'?above:key}
+ if(m.tiles[key]!=='floor'){mineInfo.textContent='Перед тобой нет выкопанной клетки для блока.';return}
+ const type=mineBlockSelect.value;
+ if(type in crafted){if(!crafted[type]){mineInfo.textContent='Сначала скрафти '+labelsProgress[type]+'.';return}}
+ else if(type==='stone'&&!inv.stone||type==='coal'&&!inv.coal||type==='ore'&&!inv.ore||type==='diamond'&&!s.gem){mineInfo.textContent='Такого блока нет в рюкзаке.';return}
+ if(type in crafted)crafted[type]--;else if(type==='stone')inv.stone--;else if(type==='coal')inv.coal--;else if(type==='ore')inv.ore--;else s.gem--;
+ m.tiles[key]='wall:'+type;updateMineInfo();mineInfo.textContent='Поставлен блок: '+(labelsProgress[type]||'Алмаз');
+}
 function handleMineKey(code){
  if(code==='Escape'){leaveCoalMine();return}
  if(code==='KeyE'){digMineWall();return}
+ if(code==='KeyC'||code==='PageDown'){digMineVertical(-1);return}
+ if(code==='KeyV'||code==='PageUp'){digMineVertical(1);return}
+ if(code==='KeyB'){placeMineBlock();return}
  if(code==='KeyQ'||code==='ArrowLeft'){mineAngle-=Math.PI/2;return}
  if(code==='KeyZ'||code==='ArrowRight'){mineAngle+=Math.PI/2;return}
  const [dx,dy]=mineDirection();
@@ -1338,12 +1380,12 @@ function enterCoalMine(){
  if(!inv.pick){say('Для шахты нужна кирка.');return}
  activeMine=dugMines.reduce((best,m)=>!best||Math.hypot(m.x-p.x,m.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?m:best,null);
  if(!activeMine)return;
- activeMine.tiles??={[mineKey(0,0)]:'floor'};
- activeMine.cx=0;activeMine.cy=0;mineAngle=0;mineZoom=1;mineOpen=true;keys={};
+ activeMine.tiles??={[mineKey(0,0,0)]:'floor'};
+ activeMine.cx=0;activeMine.cy=0;activeMine.cz=0;mineAngle=0;mineZoom=1;mineOpen=true;keys={};
  mineToolbar.hidden=false;updateMineInfo();
 }
 function leaveCoalMine(){
- if(activeMine&&(activeMine.cx!==0||activeMine.cy!==0)){mineInfo.textContent='Вернись к входу, чтобы выйти.';return}
+ if(activeMine&&(activeMine.cx!==0||activeMine.cy!==0||(activeMine.cz||0)!==0)){mineInfo.textContent='Вернись к входу и на поверхность, чтобы выйти.';return}
  mineOpen=false;activeMine=null;keys={};mineToolbar.hidden=true;say('Ты вышел из шахты.');
 }
 function renderMine(){
@@ -1362,7 +1404,7 @@ function renderMine(){
   for(let n=0;n<40;n++){
    if(tx<ty){distWall=tx;tx+=ddx;gx+=sx;side=0}
    else{distWall=ty;ty+=ddy;gy+=sy;side=1}
-   if(!mineCell(m,gx,gy))break;
+   const cell=mineCell(m,gx,gy,m.cz||0);if(!cell||cell.startsWith('wall:'))break;
   }
   distWall=Math.max(.12,distWall);
   const height=Math.min(2400,500/distWall),top=hor-height/2;
@@ -1374,18 +1416,18 @@ function renderMine(){
   g.fillStyle=color(83,73,56);
   for(let j=1;j<5;j++)g.fillRect(col,top+height*j/5,9,Math.max(1,height*.012));
   if(Math.floor(u*12)%4===0){g.fillStyle=color(101,86,64);g.fillRect(col,top,2,height)}
-  const resource=resourceAt(m,gx,gy);
+  const tile=mineCell(m,gx,gy,m.cz||0);const resource=tile?.startsWith('wall:')?tile.slice(5):resourceAt(m,gx,gy,m.cz||0);
   if(resource!=='stone'){
    const ux=Math.floor(u*12);
    for(let j=0;j<7;j++){
     const h=Math.abs(Math.sin(gx*53+gy*97+side*23+ux*17+j*31)*43758.5453)%1;
     if(h<.43)continue;
-    g.fillStyle=resource==='coal'?color(42,43,41):color(192,139,92);
+    g.fillStyle=resource==='coal'||resource==='coalblock'?color(42,43,41):resource==='diamond'?color(55,205,190):resource==='stoneblock'?color(145,151,143):resource==='ironblock'?color(177,185,188):color(192,139,92);
     g.fillRect(col,top+height*(.10+j*.115),9,Math.max(2,height*.055));
    }
   }
  }
- if(m.cx===0&&m.cy===0){
+ if(m.cx===0&&m.cy===0&&(m.cz||0)===0){
   g.fillStyle='rgba(255,214,129,.8)';g.font='600 19px system-ui';g.textAlign='center';g.fillText('Вход в шахту · Esc',500,550);
  }
  const shade=g.createRadialGradient(500,270,120,500,270,600);shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,'rgba(0,0,0,.4)');g.fillStyle=shade;g.fillRect(0,0,W,H);
@@ -1568,9 +1610,9 @@ function placeTorch(){
 const paintBeforeLights=paintInventory;
 paintInventory=function(){
  paintBeforeLights();
- if(invPage==='bag'&&crafted.torch){
-  const b=document.createElement('button');b.textContent='🔥 Поставить факел · '+crafted.torch;
-  b.onclick=placeTorch;invBody.prepend(b);
+ if(invPage==='bag'){
+  if(crafted.torch){const b=document.createElement('button');b.textContent='🔥 Поставить факел · '+crafted.torch;b.onclick=placeTorch;invBody.prepend(b)}
+  if(crafted.chest){const b=document.createElement('button');b.textContent='📦 Поставить сундук · '+crafted.chest;b.onclick=()=>{crafted.chest--;stationsPlaced.push({x:p.x+40*Math.cos(angle),y:p.y+40*Math.sin(angle),z:p.z||0,type:'chest'});closeInventory();say('Сундук установлен.')};invBody.prepend(b)}
  }
 };
 </script><script>
@@ -1792,7 +1834,7 @@ addEventListener('keydown',e=>{
  }
 },true);
 let botEnabled=false,localEnabled=false,botAlly=null,localAlly=null,allyTimer=0,botWork=0;
-function makeAlly(){return {x:p.x+24,y:p.y+24,z:0,heading:angle}}
+function makeAlly(){return {x:p.x+24,y:p.y+24,z:0,heading:angle,hp:100}}
 function allyFree(x,y){
  return x>12&&y>12&&x<15988&&y<11988&&!walls.some(b=>overlaps(x,y,8,b))&&segmentDistance(x,y,...doorSegment())>9;
 }
@@ -2231,7 +2273,7 @@ function segmentHitsHome(x,y,X,Y,h){
 function updateAutonomousBot(dt){
  const a=botAlly;botSearch-=dt;
  if(a.hp===0){
-  if(t>=(a.recoverAt||0)){a.hp=50;delete a.recoverAt}
+  if(t>=(a.recoverAt||0)){a.hp=100;delete a.recoverAt}
   else{botStatusHud.hidden=false;botStatusHud.textContent='🤖 Отдыхает';return}
  }
  if(a.fleeUntil>t){
@@ -2623,7 +2665,8 @@ function hitCharacter(a,type,source=p,quiet=false){
    a.flashUntil=performance.now()+350;
    roomSend({type:'hitMob',id:roomId,target:a.mobId,x:source.x,y:source.y});return;
   }
-  if(damageMob(a,1)){if(!quiet)say('Моб побеждён.');return}
+  const swordDamage=crafted.diamondSword?3:crafted.ironSword?3:crafted.stoneSword?2:crafted.woodSword?1:0;
+  if(damageMob(a,1+swordDamage)){if(!quiet)say('Моб побеждён.');return}
   nudgeFigure(a,source);a.stunUntil=t+.6;
   if(!quiet)say('Моб · ХП '+a.hp+'/3');
   return;
