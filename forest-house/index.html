@@ -9,16 +9,17 @@ body{background:#101d19}main{max-width:1450px;padding:10px}header{margin-bottom:
 @media(pointer:fine){main{max-width:1450px}#game{max-height:70vh;object-fit:contain}#stage{background:#18291e;border-radius:14px}}
 details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:max-content}
 </style><main><header><h1>🌲 Лесной дом</h1><span id="clock">День 1</span></header>
-<div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div>🩹 <span id="med">1</span></div><div>🪵 <span id="wood">0</span></div><div>🍎 <span id="food">3</span></div><div>🥩 <span id="meat">0</span></div><div>🪙 <span id="coins">0</span></div><div>💎 Шахта <span id="mineDiamonds">0</span></div><div id="pet">🐾 Нет спутника</div></div>
+<div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div>🩹 <span id="med">1</span></div><div>🪵 <span id="wood">0</span></div><div>🍲 <span id="food">3</span></div><div title="Плоды">🍎 <span id="fruit">0</span></div><div title="Семена">🌱 <span id="seeds">3</span></div><div>🥩 <span id="meat">0</span></div><div>🪙 <span id="coins">0</span></div><div>💎 Шахта <span id="mineDiamonds">0</span></div><div id="pet">🐾 Нет спутника</div></div>
 <div id="stage"><canvas id="game" width="1000" height="580" tabindex="0"></canvas><div id="pauseScreen" hidden role="status">⏸ Игра на паузе<br><small>Нажми «Продолжить», чтобы вернуться.</small></div><div class="note" id="msg"></div></div>
 <div class="controls"><button id="pauseBtn" type="button" aria-pressed="false">⏸ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="reset">Новая игра</button></div>
 
-<details><summary>Управление</summary><p>W/S — вперёд и назад, A/D — в стороны. Поворачивай обзор мышью. Можно тянуть мышь по игре. E — действие, M — карта. У двери нажми E, наверху у кровати нажми E для сна. Нажми N для строительства. Собери дерево, сделай доски и верстак в личном крафте. Песок лежит за входной дверью на юге. E рядом с мебелью — использовать, G — забрать.</p></details>
+<details><summary>Управление</summary><p>W/S — вперёд и назад, A/D — в стороны. Поворачивай обзор мышью. Можно тянуть мышь по игре. E — действие, M — карта. У двери нажми E, наверху у кровати нажми E для сна. Нажми N для строительства. Собери дерево, сделай доски и верстак в личном крафте. Песок лежит за входной дверью на юге. E рядом с мебелью — использовать, G — забрать.</p><p><b>Сад.</b> В меню «Построить» выбери ёлку или грядку. Каждая посадка стоит одно семя. Подойди к созревшей грядке и нажми E для сбора. Нажми E ещё раз для посева. J — съесть плод. Менять профессию можно кнопкой рядом со стройкой.</p><p><b>Ночная защита.</b> Окружи пол стенами, закрой дверь и накрой каждую внутреннюю клетку крышей. Пауки могут залезть через недостроенные места. Лук и стрелы создаются на верстаке. Повернись к монстру и нажми Y или «Стрелять». Выстрел наводится на видимую цель.</p></details>
 <div class="pad"><button data-dir="up">W</button><button data-dir="left">A</button><button data-dir="down">S</button><button data-dir="right">D</button></div>
 <div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
+ if(document.getElementById('trades')?.open){e.stopImmediatePropagation();return}
  if(document.getElementById('worksite')?.open){
   e.stopImmediatePropagation();
   if(e.code==='KeyN'||e.code==='Escape'){e.preventDefault();if(!e.repeat)siteDialog.close()}
@@ -40,7 +41,7 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(gamePaused||startMenuOpen||siteDialog.open){last=now;requestAnimationFrame(safeFrame);return}
+ if(gamePaused||startMenuOpen||siteDialog.open||trades.open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{frame(now)}
  catch(error){
@@ -77,7 +78,7 @@ supplies=[{x:920,y:520,count:2},{x:1450,y:900,count:3},{x:2200,y:1300,count:2}];
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function nearHouse(){return p.x>130&&p.x<800&&p.y>90&&p.y<650}
 function act(){if(s.hp<=0)return;if(window.houseAction&&window.houseAction())return;if(dist(p,{x:303,y:235})<65)return computer();let a=animals.find(a=>!a.tamed&&dist(a,p)<95);if(a){if(s.food<1)return say('Нужно угощение.');s.food--;a.tamed=true;pet=a;s.coins+=2;el('pet').textContent=a.type+' Спутник';return say('Зверь подружился с тобой и подарил 2 монеты! Он пойдёт рядом.')}
-let supply=supplies.find(a=>!a.taken&&dist(a,p)<75);if(supply){supply.taken=true;s.meat+=supply.count;return say('Найден запас мяса: '+supply.count)}let tr=trees.find(a=>!a.cut&&dist(a,p)<=60);if(tr){tr.cut=true;s.wood+=3;return say('Ты собрал 3 дерева.')}
+let supply=supplies.find(a=>!a.taken&&dist(a,p)<75);if(supply){supply.taken=true;s.meat+=supply.count;return say('Найден запас мяса: '+supply.count)}let tr=trees.find(a=>!a.cut&&dist(a,p)<=60);if(tr){return chopTree(tr)}
 if(nearHouse())return say('Дом открыт. Для ремонта нажми R.');say('Подойди ближе к дереву или зверю.')}
 function heal(){if(s.med&&s.hp>0&&s.hp<100){s.med--;s.hp=Math.min(100,s.hp+50);say('Аптечка восстановила силы.')}else say('Аптечка нужна при потере здоровья.')}
 function repair(){if(!nearHouse())return say('Вернись к дому для ремонта.');if(s.wood<3)return say('Для ремонта нужно 3 дерева.');s.wood-=3;s.repair++;say('Стена отремонтирована! Ремонт: '+s.repair)}
@@ -103,22 +104,30 @@ rect(589,205,100,122,'#67432c');for(let y=210;y<325;y+=15)rect(593,y,92,5,'#c894
 label('Первый этаж',470,205,21);if(s.level)label('★ Улучшен · '+s.level,470,235,16);
 if(s.repair)label('Ремонт '+s.repair,470,510,15)}
 function tree(a){if(a.cut){circle(a.x,a.y,12,'#986b42');circle(a.x,a.y,7,'#c49b63');return}
+if(a.garden){const h=Math.min(1,a.height/110);g.save();g.translate(a.x,a.y);g.scale(h,h);rect(-5,-8,10,21,'#94532f');
+ for(let n=0;n<3;n++){g.fillStyle=['#123c31','#247451','#83bb5d'][n];g.beginPath();g.moveTo(0,-31-n*13);g.lineTo(-26+n*5,4-n*12);g.lineTo(26-n*5,4-n*12);g.fill()}g.restore();return}
 circle(a.x+9,a.y+15,37,'#263d2b');rect(a.x-6,a.y-4,12,27,'#714b30');circle(a.x,a.y-15,37,'#345e3b');circle(a.x-12,a.y-23,26,'#47784a');circle(a.x+13,a.y-30,20,'#588452')}
 function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;t+=dt;updateSurvival(dt);if(window.turnView)window.turnView(((keys.turnRight?1:0)-(keys.turnLeft?1:0))*dt*2);
 if(s.hp>0){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0),n=Math.hypot(dx,dy)||1;if(window.firstPerson){let a=window.walkAngle||0;let forward=-dy,side=dx;dx=Math.cos(a)*forward-Math.sin(a)*side;dy=Math.sin(a)*forward+Math.cos(a)*side}movePlayer(dx/n*170*dt,dy/n*170*dt);
 if(!upstairs&&p.x>14920&&p.y>10850&&chapter===1){chapter=2;s.coins+=3;say('Глава 2. Ты вышел к деревне и получил 3 монеты!')}if(window.updatePets)window.updatePets(dt);if(window.updateWildlife)window.updateWildlife(dt);
 updateAllies(dt);updateVillageResidents(dt);if(window.updateVisitors)window.updateVisitors(dt);let night=t%180>60;
+updateArrows(dt);
 if(!window.updateVisitors&&night&&!nearHouse()){for(let a of shadows){let d=dist(a,p);if(d<260&&d>1){let speed=pet?25:44;a.x+=(p.x-a.x)/d*speed*dt;a.y+=(p.y-a.y)/d*speed*dt;if(d<32){takeSurvivalHit(a)}}}}
 }
 if(window.renderForest && window.firstPerson){window.renderForest()}else{let ox=Math.max(0,Math.min(15000,p.x-500)),oy=Math.max(0,Math.min(11420,p.y-290));
 rect(0,0,1000,580,'#3b5936');g.save();g.translate(-ox,-oy);
 for(let i=0;i<1000;i++){let x=rand(i+1200)*16000,y=rand(i+2400)*12000;if(x<ox-10||x>ox+1010||y<oy-10||y>oy+590)continue;rect(x,y,4,2,'#60784a');if(i%9===0)circle(x,y,3,'#d7b76c')}
 if(Math.hypot(p.x-15200,p.y-11100)<1800){rect(14800,10850,1100,1100,'#8a8052');for(let j=0;j<3;j++){rect(14850+j*300,11050,90,90,'#9b633e');g.fillStyle='#653e30';g.beginPath();g.moveTo(14800+j*110,11050);g.lineTo(14995+j*300,10900);g.lineTo(15150+j*300,11050);g.fill()}label('Деревня · Глава 2',15200,10880,22)}for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();drawVillageTop();drawFieldsTop();drawTileMap();for(const m of dugMines){circle(m.x,m.y,47,'#88775b');circle(m.x,m.y,34,'#242821')}for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
- for(let a of animals){if(a.flashUntil>performance.now())circle(a.x,a.y,22,'#f05248');if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
-if(t%180>60)for(let a of shadows)icon(a.type,a.x,a.y,32);
+ for(let a of animals){if(a.flashUntil>performance.now())circle(a.x,a.y,22,'#f05248');if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,a.youngUntil>t?22:32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
+if(t%180>60){
+ for(const v of visitors)icon(v.skeleton?'💀':'🧟',v.x,v.y,32);
+ for(const a of spiders)if((a.z||0)>=0)icon('🕷️',a.x,a.y,32);
+ drawShots();
+}
 circle(p.x,p.y+9,15,'#253c2b');circle(p.x,p.y-4,13,'#edc296');rect(p.x-10,p.y+4,20,16,'#e1a34e');circle(p.x,p.y-13,12,'#5b3b29');g.restore();
 if(t%180>60){rect(0,0,1000,580,'rgba(24,30,69,.31)')}
 }if(window.drawContext)window.drawContext();if(!window.firstPerson&&window.drawHomeMap)window.drawHomeMap();if(s.hp<=0){rect(0,0,1000,580,'rgba(20,25,20,.75)');label('Ты устал. Начни новую игру.',500,290,30)}
+el('fruit').textContent=s.fruit||0;el('seeds').textContent=seedCount;
 el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k of ['med','wood','food','meat'])el(k).textContent=s[k];el('coins').textContent=s.coins;el('mineDiamonds').textContent=inv.diamond;el('clock').textContent='Глава '+chapter+' · '+(t%180>60?'🌙 Ночь':'☀️ День')+' · '+(Math.floor(t/180)+1);requestAnimationFrame(safeFrame)}
 
 const points=[[950,430],[1600,850],[2350,1450]];
@@ -248,7 +257,7 @@ for(let tree of trees){
   ellipse(sx+10*k,sy,35*k,8*k,'#354b31');
   g.fillStyle='#64452d';g.fillRect(sx-6*k,sy-ht*.55*k,12*k,ht*.55*k);
   for(let n=0;n<3;n++){
-   let top=sy-(ht-n*ht*.2)*k,base=top+ht*.55*k,rad=(26+n*8)*k;
+   let top=sy-(ht-n*ht*.2)*k,base=top+ht*.55*k,rad=(26+n*8)*k*Math.min(1,ht/110);
    g.fillStyle=night?['#263d35','#2d4939','#34533d'][n]:shade((Math.abs(seed)+n)%4);
    g.beginPath();g.moveTo(sx,top);g.lineTo(sx-rad,base);g.lineTo(sx+rad,base);g.closePath();g.fill();
   }
@@ -267,7 +276,8 @@ if(typeof dawnFlares!=='undefined')for(let v of dawnFlares){
  }
 }
 if(typeof visitors!=='undefined')for(let v of visitors)if(Math.hypot(v.x-p.x,v.y-p.y)<1050)drawVolume(face,v,'zombie',v.heading);
-for(let a of animals)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,a.type,a.heading);
+drawShots(face);
+for(let a of animals)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(a.youngUntil>t?(pts,color)=>face(pts.map(([x,y,z])=>[a.x+(x-a.x)*.65,a.y+(y-a.y)*.65,z*.65]),color):face,a,a.type,a.heading);
 supplies.filter(a=>!a.taken).forEach(a=>sprite(a.x,a.y,30,(x,y,k)=>{g.font=(30*k)+'px system-ui';g.textAlign='center';g.fillText('📦',x,y)}));
 if(Math.hypot(p.x-15200,p.y-11100)<11000){
  const x=15200,y=11100;
@@ -275,7 +285,7 @@ if(Math.hypot(p.x-15200,p.y-11100)<11000){
  const tip=510;
  face([[x-36,y,430],[x+36,y,430],[x,y,tip]],'#a6e9a1');
  face([[x,y-36,430],[x,y+36,430],[x,y,tip]],'#70c47b');
-}drawWorkshop(face);if(typeof spiders!=='undefined')for(let a of spiders)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,'spider',a.heading);for(const m of dugMines){
+}drawWorkshop(face);if(typeof spiders!=='undefined')for(let a of spiders)if((a.z||0)>=0&&Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(face,a,'spider',a.heading);for(const m of dugMines){
  if(Math.hypot(m.x-p.x,m.y-p.y)>1100)continue;
  const ring=(r,z)=>Array.from({length:20},(_,i)=>[m.x+Math.cos(i*Math.PI/10)*r,m.y+Math.sin(i*Math.PI/10)*r,z]);
  const outer=ring(47,.8),inner=ring(34,1);
@@ -283,6 +293,7 @@ if(Math.hypot(p.x-15200,p.y-11100)<11000){
  face(inner,'#242821');
 }drawAllAllies(face);list.sort((a,b)=>b.z-a.z);for(let a of list)a.draw();
 if(night){g.fillStyle='rgba(20,25,55,.15)';g.fillRect(0,0,1000,580)}
+drawHeldBow();
 // A small block-shaped avatar portrait without text.
 g.fillStyle='rgba(20,32,29,.68)';g.beginPath();g.roundRect(15,480,83,83,12);g.fill();
 g.fillStyle='#dca36e';g.fillRect(31,498,49,46);g.fillStyle='#f0bd83';g.fillRect(35,496,45,43);
@@ -369,11 +380,11 @@ for(let v of visitors){
   target={x:v.roamX,y:v.roamY};
  }
  let dx=target.x-v.x,dy=target.y-v.y,d=Math.hypot(dx,dy);
- if(d>3){v.heading=Math.atan2(dy,dx);let step=Math.min(d,(pet?20:30)*dt),X=v.x+dx/d*step,Y=v.y+dy/d*step;
+ if(d>3&&!(v.skeleton&&chasing&&d>45&&d<360&&clearPath(v,victim,2))){v.heading=Math.atan2(dy,dx);let step=Math.min(d,(pet?20:30)*dt),X=v.x+dx/d*step,Y=v.y+dy/d*step;
   if(!walls.some(b=>overlaps(X,Y,9,b))&&segmentDistance(X,Y,...doorSegment())>10){v.x=X;v.y=Y}
   else if(!chasing){v.roamX=undefined;v.roamY=undefined}
  }
- if(chasing&&(victim.z||0)<20&&Math.hypot(v.x-victim.x,v.y-victim.y)<28){
+ if(chasing&&!(v.stunUntil>t)&&(victim.z||0)<20&&Math.hypot(v.x-victim.x,v.y-victim.y)<28&&clearPath(v,victim)){
   if(chaseBot){
    if(t>=(bot.nextMobHit||0)){
     bot.nextMobHit=t+1.5;bot.hp=Math.max(0,(bot.hp??100)-10);
@@ -554,7 +565,7 @@ function closeInventory(){invPanel.hidden=true;keys={}}
 function paintInventory(){
  document.getElementById('invTitle').textContent=({bag:'Инвентарь',pets:'Рюкзак спутников',bench:'Верстак',furnace:'Печка'})[invPage];
  invGrid.innerHTML='';invBody.innerHTML='';
- const slots=[['⏳','Песок '+(farm.sand||0)],['🪟','Стекло '+(farm.glass||0)],['🧶','Шерсть '+(farm.wool||0)],['🎒','Спутники','pets'],['🪵','Дерево '+s.wood],['🪨','Камень '+inv.stone],['⛏️','Деревянная кирка '+inv.pick],['🟤','Руда '+inv.ore],['⬛','Уголь '+inv.coal],['🔩','Слитки '+inv.ingot],['🍎','Еда '+s.food],['🩹','Аптечки '+s.med],['🪙','Монеты '+s.coins],['💎','Шахтные алмазы '+inv.diamond]];
+ const slots=[['🌱','Семена '+seedCount],['🍎','Плоды '+(s.fruit||0)],['🏹','Стрелы '+(crafted.arrows||0)],['🪶','Перья '+(s.feather||0)],['🪨','Кремень '+(s.flint||0)],['⏳','Песок '+(farm.sand||0)],['🪟','Стекло '+(farm.glass||0)],['🧶','Шерсть '+(farm.wool||0)],['🎒','Спутники','pets'],['🪵','Дерево '+s.wood],['🪨','Камень '+inv.stone],['⛏️','Деревянная кирка '+inv.pick],['🟤','Руда '+inv.ore],['⬛','Уголь '+inv.coal],['🔩','Слитки '+inv.ingot],['🍲','Еда '+s.food],['🩹','Аптечки '+s.med],['🪙','Монеты '+s.coins],['💎','Шахтные алмазы '+inv.diamond]];
  for(let [icon,name,page] of slots){let b=document.createElement('button');b.innerHTML='<span>'+icon+'</span>'+name;if(page)b.onclick=()=>openInventory(page);else b.disabled=true;invGrid.append(b)}
  function button(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;invBody.append(b)}
  if(invPage==='bag'&&stationsPlaced.some(a=>a.type==='furnace'&&dist(p,a)<65))button('Открыть печку',()=>openInventory('furnace'));
@@ -587,7 +598,7 @@ const previousAct=act;
 act=function(){
  if(s.hp<=0)return;
  let node=resources.find(r=>r.type!=='sand'&&r.left>0&&dist(r,p)<95);
- if(node){node.left--;inv[node.type]++;return say('Запас добыт!')}
+ if(node){node.left--;return mineYield(node.type,say)}
  
  
  return previousAct();
@@ -677,22 +688,18 @@ function keepSpiderOutside(a){
 const updateBeforeSpiders=window.updateVisitors;
 window.updateVisitors=dt=>{
  updateBeforeSpiders(dt);
- if(t%180<=60){spiders=[];return}
- if(!spiders.length){
+ if(t%180<=60){spiders=[];nextWeb=0;return}
+ if(!spiders.length&&t>=nextBrood){
+  nextBrood=t+12;
   for(let i=0;i<5;i++){
-   let a=i*1.256+0.4;
-   spiders.push({x:p.x+Math.cos(a)*280,y:p.y+Math.sin(a)*280,heading:a});
+   const heading=i*1.256+.4;
+   for(let r=280;r<=700;r+=56){
+    const x=p.x+Math.cos(heading)*r,y=p.y+Math.sin(heading)*r;
+    if(spiderSpawn(x,y)){spiders.push({x,y,heading});break}
+   }
   }
  }
- for(let a of spiders){
-  keepSpiderOutside(a);
-  let dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy)||1;
-  a.heading=Math.atan2(dy,dx);
-  if(d>35){
-   let X=a.x+dx/d*24*dt,Y=a.y+dy/d*24*dt;
-   if(!(X>176&&X<764&&Y>136&&Y<584)&&!walls.some(b=>overlaps(X,Y,7,b))&&segmentDistance(X,Y,...doorSegment())>8){a.x=X;a.y=Y}
-  }
- }
+ for(const a of spiders)moveSpider(a,dt);
 };
 const mapBeforeSpiders=mapDraw;
 mapDraw=function(){
@@ -706,7 +713,7 @@ const volumeBeforeSpiders=drawVolume;
 drawVolume=function(face,a,type,heading){
  if(type!=='spider')return volumeBeforeSpiders(face,a,type,heading);
  let h=heading||0,cs=Math.cos(h),sn=Math.sin(h);
- function P(u,v,z){return [a.x+u*cs-v*sn,a.y+u*sn+v*cs,z]}
+ function P(u,v,z){return [a.x+u*cs-v*sn,a.y+u*sn+v*cs,z+(a.z||0)]}
  function part(u,v,z,U,V,Z,col){
   face([P(u,v,z),P(U,v,z),P(U,v,Z),P(u,v,Z)],col);
   face([P(U,V,z),P(u,V,z),P(u,V,Z),P(U,V,Z)],col);
@@ -791,7 +798,7 @@ window.updateWildlife=dt=>{
  let day=Math.floor(t/180);
  for(let a of animals){
   if(a.type==='🐄'&&a.tamed&&!a.bucketGiven){a.bucketGiven=true;farm.bucket++;say('Ведро появилось в рюкзаке.')}
-  if(a.type==='🐔'&&dist(a,p)<60&&a.eggDay!==day){a.eggDay=day;farm.eggs++;say('Курица дала яйцо!')}
+  if(a.type==='🐔'&&!(a.youngUntil>t)&&dist(a,p)<60&&a.eggDay!==day){a.eggDay=day;farm.eggs++;s.feather=(s.feather||0)+1;say('Курица дала яйцо и перо!')}
  }
 };
 const previousDrawWorkshop=drawWorkshop;
@@ -921,7 +928,10 @@ const labelsProgress={wood:'Дерево',planks:'Доски',sticks:'Палки
 const iconsProgress={wood:'🪵',planks:'🟫',sticks:'│',stone:'🪨',coal:'⬛',iron:'🔩',bench:'🟫',furnace:'▣',coalblock:'■',pick:'⛏️'};
 function stockProgress(k){
  if(k==='wood')return s.wood;
+ if(k==='seed')return seedCount;
+ if(k==='thread')return webs;
  if(k==='stone')return inv.stone;
+ if(k==='flint'||k==='feather')return s[k]||0;
  if(k==='coal')return inv.coal;
  if(k==='iron')return inv.ingot;
  if(k==='diamond')return inv.diamond;
@@ -931,7 +941,10 @@ function stockProgress(k){
 }
 function changeProgress(k,n){
  if(k==='wood')s.wood+=n;
+ else if(k==='seed')seedCount+=n;
+ else if(k==='thread')webs+=n;
  else if(k==='stone')inv.stone+=n;
+ else if(k==='flint'||k==='feather')s[k]=(s[k]||0)+n;
  else if(k==='coal')inv.coal+=n;
  else if(k==='iron')inv.ingot+=n;
  else if(k==='diamond')inv.diamond+=n;
@@ -948,7 +961,7 @@ paintInventory=function(){
   if(invPage==='bag'){
    for(let b of [...invBody.querySelectorAll('button')])if(b.textContent==='Верстак')b.remove();
    let b=document.createElement('button');b.textContent='Личный крафт';b.onclick=()=>openInventory('personal');invBody.append(b);
-   for(let k of Object.keys(crafted))if(crafted[k]){
+   for(let k of Object.keys(crafted))if(crafted[k]&&k!=='arrows'){
     let btn=document.createElement('button');btn.textContent=iconsProgress[k]+' '+labelsProgress[k]+' · '+crafted[k];invBody.append(btn);
     if(['bench','furnace','chest','bed','door'].includes(k)){
      btn.textContent='Поставить · '+btn.textContent;btn.onclick=()=>openLot(k);
@@ -963,12 +976,17 @@ paintInventory=function(){
  let personal=invPage==='personal',size=personal?2:3;
  function button(parent,text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;parent.append(b);return b}
  button(invBody,'Назад',()=>openInventory('bag'));
+ if(personal){
+  const home=button(invBody,'Дом',()=>openLot('wall','intro'));home.id='craftHouse';
+  const hint=document.createElement('small');hint.textContent='Сначала чертёж, потом стройка';invBody.append(hint);
+ }
  let input=document.createElement('input');input.placeholder='Найти любой рецепт';input.value=progressQuery;input.style.cssText='display:block;width:100%;padding:10px;margin:10px 0';invBody.append(input);
  let results=document.createElement('div');invBody.append(results);
  let preview=document.createElement('div');invBody.append(preview);
  function showRecipe(r){
   preview.innerHTML='';
   const title=document.createElement('p');title.textContent='Крафт · '+r.name;preview.append(title);
+  if(r.hint){const hint=document.createElement('small');hint.textContent=r.hint;preview.append(hint)}
   let target=Array(size*size).fill('');
   if(personal&&r.shape==='square')target=['planks','planks','planks','planks'];
   else if(personal&&r.id==='sticks')target=['planks','','planks',''];
@@ -1048,7 +1066,7 @@ act=function(){
  if(s.hp<=0)return;
  let tree=trees.filter(a=>!a.cut).reduce((best,a)=>!best||dist(a,p)<dist(best,p)?a:best,null);
  if(tree&&dist(tree,p)<=60&&(p.z||0)<15){
-  tree.cut=true;s.wood+=3;say('🪵 Дерево срублено. В рюкзаке +3 дерева.');return;
+  return chopTree(tree);
  }
  actionBeforeWoodFix();
 };
@@ -1102,7 +1120,7 @@ window.updateVisitors=dt=>{
   if(!a.tamed||a.resting||!['🐕','🐇','🐔'].includes(a.type))continue;
   if(a.type==='🐕'&&!(a.energy>0))continue;
   if(a.nudgedUntil>t||a.hp===0)continue;
-  let target=[...visitors,...spiders].filter(v=>Math.hypot(v.x-a.x,v.y-a.y)<150)
+  let target=[...visitors,...spiders].filter(v=>!v.climb&&Math.hypot(v.x-a.x,v.y-a.y)<150)
    .sort((u,v)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(v.x-a.x,v.y-a.y))[0];
   if(!target)continue;
   let dx=target.x-a.x,dy=target.y-a.y,d=Math.hypot(dx,dy)||1;
@@ -1117,7 +1135,7 @@ if(inside&&outsideTarget){
  let ux=waypoint.x-a.x,uy=waypoint.y-a.y,ud=Math.hypot(ux,uy)||1;
  petMove(a,a.x+ux/ud*step,a.y+uy/ud*step);
  }else petMove(a,a.x+dx/d*step,a.y+dy/d*step);
-  if(d<30&&t>=(a.nextBite||0)){
+  if(d<30&&clearPath(a,target)&&t>=(a.nextBite||0)){
    a.nextBite=t+1.5;
    if(a.type==='🐕')a.energy--;
    if(a.type==='🐇')target.stunUntil=t+3;
@@ -1154,7 +1172,28 @@ drawVolume=function(face,a,type,heading){
  cube(-3,-8,0,3,-4,24);cube(-3,4,0,3,8,24);
  cube(-4,-3,23,4,3,44);
  for(let z=28;z<44;z+=6)cube(-4,-10,z,4,10,z+2);
- cube(-8,-9,45,9,9,63);cube(-3,-15,23,3,-11,44);cube(-3,11,23,3,15,44);
+ cube(-8,-9,45,9,9,63);cube(1,-7,44,8,7,46);
+ cube(-3,-15,29,4,-11,44);cube(-3,11,29,4,15,44);
+ cube(3,-15,29,17,-11,34);cube(3,11,29,18,15,34);
+ const bone=col;
+ col='#302e35';cube(9,-7,52,10,-2,57);cube(9,2,52,10,7,57);
+ cube(9,-1,50,10,1,52);cube(9,-5,47,10,5,48);
+ col='#f9a058';cube(10,-5,53,10.4,-3,55);cube(10,3,53,10.4,5,55);
+ // A canted bow keeps its limbs and string visible even when aiming at the player.
+ const limb=(u,v,z,U,V,Z,w,color)=>{
+  face([pt(u,v-w,z),pt(u,v+w,z),pt(U,V+w,Z),pt(U,V-w,Z)],color);
+  face([pt(u-w,v,z),pt(u+w,v,z),pt(U+w,V,Z),pt(U-w,V,Z)],color);
+ };
+ limb(18,12,32,18,24,32,1.8,bone);
+ for(let sign of [-1,1]){
+  const tip=32+sign*21;
+  limb(19,24,32,15,22,32+sign*12,2,'#b96a33');
+  limb(15,22,32+sign*12,8,14,tip,1.7,'#db9553');
+  limb(8,14,tip,6,11,32,.5,'#fff0c7');
+ }
+ col='#734122';cube(17,22,28,21,26,36);
+ col='#ffdf93';cube(6,13,32,32,14,33);
+ col='#f7f5e5';cube(30,12,31,34,15,34);
 };
 const drawWorkshopBeforeDrops=drawWorkshop;
 drawWorkshop=function(face){
@@ -1170,7 +1209,7 @@ const paintBeforeDrops=paintInventory;
 paintInventory=function(){
  paintBeforeDrops();
  if(invPage!=='bag')return;
- for(let [icon,name,n] of [['🦴','Кости',bones],['🟤','Гнилая плоть',rotten],['👁️','Паучий глаз',eyes],['🕸️','Паутина',webs]]){
+ for(let [icon,name,n] of [['🦴','Кости',bones],['🟤','Гнилая плоть',rotten],['👁️','Паучий глаз',eyes],['🕸️','Нити',webs]]){
   let b=document.createElement('button');b.textContent=icon+' '+name+' '+n;invGrid.append(b);
  }
  let feed=document.createElement('button');feed.textContent='Покормить собаку 🦴';
@@ -1291,7 +1330,7 @@ pickupBenchButton.hidden=true;
 document.querySelector('.controls').prepend(pickupBenchButton);
 function nearbyPlaceable(){
  let best=null;
- for(let i=0;i<stationsPlaced.length;i++){const a=stationsPlaced[i],d=dist(a,p);if(d<65&&Math.abs(a.z-(p.z||0))<15&&(!best||d<best.distance))best={kind:'station',index:i,type:a.type,distance:d}}
+ for(let i=0;i<stationsPlaced.length;i++){const a=stationsPlaced[i],d=stationDistance(a);if(d<65&&Math.abs(a.z-(p.z||0))<15&&(!best||d<best.distance))best={kind:'station',index:i,type:a.type,distance:d}}
  for(let i=0;i<placedTorches.length;i++){const a=placedTorches[i],d=dist(a,p);if(d<65&&Math.abs(a.z-(p.z||0))<15&&(!best||d<best.distance))best={kind:'torch',index:i,type:'torch',distance:d}}
  return best;
 }
@@ -1366,7 +1405,8 @@ function digMineWall(){
  const m=activeMine,[dx,dy]=mineDirection(),x=m.cx+dx,y=m.cy+dy,z=m.cz||0,key=mineKey(x,y,z);
  if(Math.abs(x)>32||Math.abs(y)>32){mineInfo.textContent='Дальше стена.';return}
  if(m.tiles[key]==='floor'){mineInfo.textContent='Здесь уже тоннель.';return}
- const resource=m.tiles[key]?.startsWith('wall:')?m.tiles[key].slice(5):resourceAt(m,x,y,z);m.tiles[key]='floor';
+ const placed=!!m.tiles[key];const resource=m.tiles[key]?.startsWith('wall:')?m.tiles[key].slice(5):resourceAt(m,x,y,z);m.tiles[key]='floor';
+ if(!placed)return mineYield(resource,msg=>mineInfo.textContent=msg);
  if(resource==='coal'){inv.coal++;mineInfo.textContent='⬛ Найден уголь!'}
  else if(resource==='ore'){inv.ore++;mineInfo.textContent='🟤 Найдена железная руда!'}
  else if(resource==='diamond'){inv.diamond++;mineInfo.textContent='💎 Найден алмаз в шахте!'}
@@ -1379,7 +1419,7 @@ function digMineVertical(direction){
  const m=activeMine,from=m.cz||0,to=from+direction,key=mineKey(m.cx,m.cy,to);
  if(to< -12||to>4){mineInfo.textContent='Дальше копать пока нельзя.';return}
  if(m.tiles[key]&&m.tiles[key]!=='floor'){mineInfo.textContent='Проход закрывает блок. Выкопай его или поставь другой.';return}
- if(!m.tiles[key]){const resource=resourceAt(m,m.cx,m.cy,to);if(resource==='coal')inv.coal++;else if(resource==='ore')inv.ore++;else if(resource==='diamond')inv.diamond++;else inv.stone++;m.tiles[key]='floor'}
+ if(!m.tiles[key]){const resource=resourceAt(m,m.cx,m.cy,to);mineYield(resource,()=>{});m.tiles[key]='floor'}
  m.cz=to;updateMineInfo();
 }
 function placeMineBlock(){
@@ -1956,7 +1996,7 @@ function bindChannel(ch,id,isHost){
   }
  };
 }
-function applyTreeCuts(indices){if(!Array.isArray(indices))return;for(const i of indices)if(Number.isInteger(i)&&trees[i])trees[i].cut=true}
+function applyTreeCuts(indices){if(!Array.isArray(indices))return;for(const i of indices)if(Number.isInteger(i)&&trees[i]&&!trees[i].garden)trees[i].cut=true}
 async function gatherDescription(pc){
  if(pc.iceGatheringState==='complete')return;
  await new Promise(resolve=>{
@@ -1996,7 +2036,7 @@ let lastCutsSent='';
 function syncAllies(){
  if(!peerLinks.size&&!clientLink)return;
  const pos={id:myPeerId,x:p.x,y:p.y,z:p.z||0,heading:angle};
- const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut)cuts.push(i);
+ const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut&&!trees[i].garden)cuts.push(i);
  if(remoteMode&&clientLink){sendPeer(clientLink.ch,{type:'position',...pos});sendPeer(clientLink.ch,{type:'cuts',indices:cuts});return}
  const players=[pos,...[...peerLinks.values()].map(l=>l.figure).filter(Boolean)];
  const mobs=visitors.map(v=>({x:v.x,y:v.y,heading:v.heading,kind:v.kind,skeleton:v.skeleton}));
@@ -2112,23 +2152,25 @@ function paintHunger(){
 function eatFood(){
  if(gamePaused||mineOpen||s.hp<=0)return;
  if(hunger>=10){say('Ты уже сыт.');return}
- if(s.food>0)s.food--;
+ if(s.fruit>0)s.fruit--;
+ else if(s.food>0)s.food--;
  else if(farm.eggs>0)farm.eggs--;
  else if(farm.cake>0)farm.cake--;
- else{say('Нет еды. Собери урожай на грядке.');return}
+ else{say('Нет еды. Собери плоды. Семена нужны для посадки.');return}
  hunger=Math.min(10,hunger+3);hungerClock=0;paintHunger();say('Ты поел.');
 }
 eatButton.onclick=eatFood;
 addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&invPanel.hidden&&el('allyPanel').hidden){e.preventDefault();e.stopImmediatePropagation();eatFood()}},true);
 function takeSurvivalHit(source,damage=10){
  if(s.hp<=0||t-lastSurvivalHit<1.2)return;
- const points=Math.max(1,Math.min(30,Number.isFinite(damage)?damage:10));
+ const points=Math.max(1,Math.ceil(Math.min(30,Number.isFinite(damage)?damage:10)*(s.trade==='guard' ? .7 : 1)));
  lastSurvivalHit=t;s.hp=Math.max(0,s.hp-points);regenClock=0;
  playerFlashUntil=performance.now()+350;playerHitSerial++;
  if(source)pushPlayerAway(source,22);
 }
 function updateSurvival(dt){
  if(s.hp<=0){paintHunger();return}
+ for(const a of trees)if(a.grownAt&&!a.cut){a.height=26+104*Math.min(1,1-(a.grownAt-t)/35);if(t>=a.grownAt)delete a.grownAt}
  hungerClock+=dt;
  if(hungerClock>=35){hungerClock-=35;hunger=Math.max(0,hunger-1)}
  if(hunger===10&&s.hp<100){
@@ -2142,9 +2184,12 @@ const actBeforeFields=act;
 act=function(){
  const f=nearbyField();
  if(f&&s.hp>0){
-  if(f.planted&&t>=f.readyAt){f.planted=false;s.food+=2;seedCount++;say('Урожай собран. +2 еды и семена.');return}
+  if(f.planted&&t>=f.readyAt){
+   f.planted=false;const n=s.trade==='farmer'?3:2;
+   s.fruit=(s.fruit||0)+n;seedCount+=2;say('Собрано плодов: '+n+' · семян: 2. Поесть — J.');return;
+  }
   if(f.planted){say('Урожай ещё растёт.');return}
-  if(seedCount>0){seedCount--;f.planted=true;f.readyAt=t+45;say('Грядка посажена.');return}
+  if(seedCount>0){seedCount--;sowField(f);say('Грядка посажена.');return}
   say('Нет семян.');return;
  }
  return actBeforeFields();
@@ -2158,8 +2203,9 @@ function drawFields(face,box){
   for(let i=-1;i<=1;i++){
    face([[f.x+i*10-2,f.y-17,2.2],[f.x+i*10+2,f.y-17,2.2],[f.x+i*10+2,f.y+17,2.2],[f.x+i*10-2,f.y+17,2.2]],'#543a29');
    if(f.planted){
-    const h=t>=f.readyAt?19:Math.max(3,19*(1-(f.readyAt-t)/45));
+    const h=t>=f.readyAt?19:Math.max(3,19*(1-(f.readyAt-t)/(f.duration||45)));
     for(let j of [-9,9])box(f.x+i*10-2,f.y+j-2,2,f.x+i*10+2,f.y+j+2,2+h,['#71984b','#54763a','#a4bc65']);
+    if(t>=f.readyAt)for(let j of [-9,9])box(f.x+i*10-4,f.y+j-4,16,f.x+i*10+4,f.y+j+4,23,['#b64024','#dd5932','#ffae47']);
    }
   }
  }
@@ -2173,6 +2219,7 @@ window.drawContext=()=>{
 const resetBeforeSurvival=reset;
 reset=function(){
  resetBeforeSurvival();hunger=10;hungerClock=0;regenClock=0;lastSurvivalHit=-100;seedCount=3;playerFlashUntil=0;
+  for(let i=fields.length-1;i>=0;i--)if(fields[i].garden)fields.splice(i,1);
  fields.forEach(f=>{f.planted=true;f.readyAt=0});paintHunger();
 };
 paintHunger();
@@ -2197,7 +2244,7 @@ function drawFieldsTop(){
   rect(f.x-19,f.y-19,38,38,'#805b3b');
   for(let i=-1;i<=1;i++){
    rect(f.x+i*10-2,f.y-17,4,34,'#543a29');
-   if(f.planted)for(const j of [-9,9])circle(f.x+i*10,f.y+j,t>=f.readyAt?5:3,'#88aa50');
+   if(f.planted)for(const j of [-9,9])circle(f.x+i*10,f.y+j,t>=f.readyAt?5:3,t>=f.readyAt?'#ff8646':'#88aa50');
   }
  }
 }
@@ -2320,7 +2367,7 @@ function updateAutonomousBot(dt){
    if(botTrees>=3){botPlan={type:'village'};botGoal='Бежит в деревню'}
    else{
     let best=null,near=1800;
-    for(const tr of trees){if(tr.cut)continue;const d=Math.hypot(tr.x-a.x,tr.y-a.y);if(d<near){near=d;best=tr}}
+    for(const tr of trees){if(tr.cut||tr.garden)continue;const d=Math.hypot(tr.x-a.x,tr.y-a.y);if(d<near){near=d;best=tr}}
     if(best){botPlan={type:'tree',tree:best};botGoal='Идёт к дереву'}
     else{botPlan={type:'village'};botGoal='Бежит в деревню'}
    }
@@ -2540,7 +2587,7 @@ shareRoom.onclick=async()=>{try{await navigator.clipboard.writeText(roomLink());
 syncAllies=function(){
  if(!roomReady||!roomSocket)return;
  if(roomRole==='guest'&&!roomJoined)return;
- const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut)cuts.push(i);
+ const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut&&!trees[i].garden)cuts.push(i);
  const stamp=cuts.join(',');
  if(roomRole==='guest'){
   const msg={type:'position',...roomPosition()};
@@ -2690,13 +2737,13 @@ function nudgeFigure(a,source=p){
  a.nudgedUntil=t+.6;
  a.flashUntil=performance.now()+350;a.hitSerial=(a.hitSerial||0)+1;
 }
-function playerMobDamage(){return crafted.diamondSword?30:crafted.ironSword?20:crafted.stoneSword?15:crafted.woodSword?10:farm.sticks>0?5:1}
+function playerMobDamage(){return Math.min(30,(s.trade==='guard'?5:0)+(crafted.diamondSword?30:crafted.spear?25:crafted.ironSword?20:crafted.stoneSword?15:crafted.woodSword?10:farm.sticks>0?5:1))}
 function hitCharacter(a,type,source=p,quiet=false,damageOverride=null){
  if(!a)return;
  if(type==='mob'){
   if(remoteMode&&a.mobId!==undefined){
    a.flashUntil=performance.now()+350;
-   roomSend({type:'hitMob',id:roomId,target:a.mobId,x:source.x,y:source.y,damage:playerMobDamage()});return;
+   roomSend({type:'hitMob',id:roomId,target:a.mobId,x:p.x,y:p.y,damage:damageOverride??playerMobDamage(),ranged:!!damageOverride});return;
   }
   const damage=Number.isFinite(damageOverride)?Math.max(1,Math.min(30,damageOverride)):playerMobDamage();
   if(damageMob(a,damage)){if(!quiet)say('Моб побеждён · урон '+damage);return}
@@ -2727,8 +2774,8 @@ function visibleHitTarget(screenX,screenY){
  let best=null,depth=Infinity;
  for(const target of targets){
   const a=target.a,dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);
-  const range=target.type==='mob'?125:target.type==='animal'&&a.type==='🐄'?120:90;
-  if(d>range||Math.abs((a.z||0)-(p.z||0))>20)continue;
+  const range=target.type==='mob'?(crafted.spear?165:125):target.type==='animal'&&a.type==='🐄'?120:90;
+  if(a.climb||!clearPath(p,a)||d>range||Math.abs((a.z||0)-(p.z||0))>20)continue;
   let hit=false;
   if(window.firstPerson){
    const cs=Math.cos(angle),sn=Math.sin(angle),z=dx*cs+dy*sn;
@@ -2773,7 +2820,7 @@ const receiveBeforeNudges=roomReceive;
 roomReceive=function(msg){
  if(msg&&msg.type==='hitMob'&&roomRole==='host'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
   const mob=[...visitors,...spiders].find(v=>v.mobId===msg.target);
-  if(mob&&Math.hypot(mob.x-msg.x,mob.y-msg.y)<125)hitCharacter(mob,'mob',{x:msg.x,y:msg.y},true,msg.damage);
+  if(mob&&Math.hypot(mob.x-msg.x,mob.y-msg.y)<(msg.ranged?625:165)&&clearPath(msg,mob))hitCharacter(mob,'mob',{x:msg.x,y:msg.y},true,msg.damage);
   return;
  }
  if(msg&&msg.type==='nudge'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
@@ -2867,7 +2914,8 @@ toggleVillageDoor=function(h){
 const actBeforePlayerHouse=act;
 act=function(){
  if(s.hp<=0)return;
- const use=nearbyHouseUse();if(use)return useHouseThing(use);
+ const use=nearbyHouseUse();if(nearbyField()&&(!use||dist(p,nearbyField())<use.d))return actBeforePlayerHouse();
+ if(use)return useHouseThing(use);
  if(togglePlayerHouseDoor())return;
 
  return actBeforePlayerHouse();
@@ -2971,7 +3019,7 @@ frame=function(now){
   if(houseContains(p.x,p.y,8)){
    rect(x+10,y+10,200,160,'#a77b51');rect(x+15,y+15,190,150,'#b48255');
    rect(x+10,y+10,200,8,'#875a38');rect(x+10,y+10,8,160,'#875a38');rect(x+202,y+10,8,160,'#875a38');rect(x+10,y+162,70,8,'#875a38');rect(x+140,y+162,70,8,'#875a38');
-   for(const a of stationsPlaced)if(a.type==='bed'&&houseContains(a.x,a.y,0)){rect(a.x-28,a.y-20,56,40,'#704931');rect(a.x-25,a.y-17,50,34,'#d9d0ba');rect(a.x-25,a.y-17,18,34,'#b84d49')}
+   for(const a of stationsPlaced)if(a.type==='bed'&&houseContains(a.x,a.y,0))drawBedTop(a);
    circle(p.x,p.y,11,'#edc296');rect(p.x-9,p.y+5,18,14,'#e1a34e');
   }else{
    rect(x+8,y+8,204,166,'#835438');rect(x+26,y+25,168,122,'#a57348');rect(x+80,y+170,60,10,playerHouse.open?'#543723':'#75472b');
@@ -3173,6 +3221,20 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
 <style>
 #planOpen{background:#ffcf80;color:#2b3122;font-weight:800}
 #worksite{padding:0;color:#f8f1dd;background:#172e28;border:1px solid #66816b;border-radius:20px;width:min(930px,97vw);max-height:96dvh;overflow:auto;box-shadow:0 20px 90px #0008}
+#trades{background:#132e28;color:#f9ebce;border:1px solid #59876c;border-radius:20px;width:min(445px,92vw);box-sizing:border-box;padding:18px;max-height:88dvh}
+#trades::backdrop{background:#061915cc}
+#trades header{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;padding:0}
+#trades h2{font-size:21px;margin:0}
+#trades button{background:#305345;color:#ffe6b4;border:1px solid #567862;border-radius:12px;padding:10px}
+#trades .trade{display:grid;width:100%;grid-template-columns:44px 1fr;text-align:left;margin:7px 0;align-items:center;font-size:16px}
+#trades .trade span{font-size:28px;grid-row:span 2}
+#trades small{color:#d5ead8;font-weight:400;line-height:1.35;font-size:13px}
+#trades .trade[aria-pressed=true]{background:#ffda94;color:#263e2d}
+#trades .trade[aria-pressed=true] small{color:#37482b}
+#trades #breed{width:100%;margin-top:5px}
+#trades #tradeHint{font-size:14px;line-height:1.4;margin:12px 0 0}
+#worksite button[data-part=pine],#worksite button[data-part=crop]{border-color:#8cba71}
+#inventoryGrid button{overflow-wrap:anywhere;min-width:0}
 #worksite::backdrop{background:#081914dc}
 #worksite header{padding:14px 18px;margin:0;border-bottom:1px solid #466053;flex-wrap:nowrap;position:sticky;top:0;background:#172e28;z-index:1}
 #worksite h2{font-size:21px;margin:0}
@@ -3208,19 +3270,80 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
  #materialRack button{font-size:12px;min-height:33px;padding:4px}
  #worksite header{padding:6px 12px}
 }
+#worksite [hidden],#fieldTools[hidden]{display:none!important}
+#worksite header{gap:8px;padding:10px 15px}
+#worksite #lotLabel{display:none}
+#worksite .planNav{display:flex;padding:4px;gap:3px;border-radius:13px;background:#0e211e}
+#worksite .planNav button{border:none;background:transparent;padding:9px 11px;color:#cfe4cd}
+#worksite .planNav button[aria-pressed=true]{background:#f6ce87;color:#1f3024}
+#worksite #sketchTab[aria-pressed=true]{background:#9ee5ef;color:#113845}
+#worksite #guideTab[aria-pressed=true]{background:#a2e7c6}
+#worksite #planDone{background:#34594a;color:#fff0d6}
+#modelBar{display:flex;gap:5px;margin-bottom:8px}
+#worksite #modelBar button{font-size:14px;padding:9px 7px;flex:1;background:#24596a;border-color:#4e91a2;color:#ebffff}
+#worksite #modelBar #modelToggle{background:#a5e8f2;color:#163439;font-weight:700}
+#worksite[data-model=yes] #lot{cursor:grab;touch-action:none}
+#worksite[data-model=yes] #lot:active{cursor:grabbing}
+#worksite[data-model=yes] #materialRack,#worksite[data-model=yes] #lotBar{display:none}
+#stage.fieldActive #msg{top:6px;bottom:auto;font-size:13px;max-width:85%;text-align:center;line-height:1.25}
+#stage.fieldActive #fieldTools{z-index:12}
+#worksite #buildNow,#worksite #playBuild{background:#ffc878;color:#2c2d1d;font-weight:750;width:100%;margin-top:9px}
+#worksite[data-mode=draft]{background:#132f38;border-color:#538692}
+#worksite[data-mode=draft] header{background:#112c35}
+#worksite[data-mode=draft] #materialRack button[aria-pressed=true]{background:#a5e8f2;color:#183639}
+#worksite[data-mode=draft] #materialRack button:not([aria-pressed=true]){background:#214551;border-color:#497080;color:#d9f6f7}
+#worksite #lotHelp{margin:8px 0;min-height:2.6em}
+#worksite #lotBar{gap:4px}
+#worksite #lotBar button{padding:9px 7px;flex:auto}
+#worksite .planStock{font-size:13px;line-height:1.5;background:#0a201f88;border-radius:12px;padding:10px;margin-top:8px}
+#planCount{display:block;color:#fcdb9c;font-size:15px;margin-bottom:4px}
+#planInfo{display:flex;gap:5px;flex-wrap:wrap}
+#planInfo span{background:#30554e;color:#e3f5e7;padding:3px 6px;border-radius:6px}
+#planInfo span.short{background:#603f32;color:#ffdab4}
+#inventoryBody #craftHouse{background:#ffcd7b;color:#243827;border:1px solid #f5b85d;font-weight:800;min-width:96px}
+#fieldTools{position:absolute;right:10px;bottom:12px;display:flex;gap:5px;align-items:center;z-index:9}
+#fieldTools button{padding:11px 14px;background:#ffd189;color:#243326;border-radius:13px;font-weight:bold}
+#fieldTools #fieldStop{background:#1e4035;color:#fff1ca}
+@media(max-width:730px){
+ #worksite header{flex-wrap:wrap;gap:6px;padding:7px 10px}
+ #worksite .planNav{order:3;flex:1 0 100%;box-sizing:border-box}
+ #worksite .planNav button{flex:auto;padding:8px 5px;font-size:13px}
+ #worksite #planDone{padding:6px 10px}#worksite #lotHelp{font-size:13px;margin:6px 0 0}
+ #worksite #siteBody{gap:2px;padding:8px}
+ #worksite #lotBar{margin-top:6px}
+ #worksite #lotBar button{padding:7px 5px;font-size:13px}
+ #fieldTools{bottom:6px;right:6px}#fieldTools button{font-size:12px;padding:9px}
+ #worksite .planStock{padding:7px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #worksite header{flex-wrap:nowrap}#worksite .planNav{order:0;flex:0 1 auto}
+ #worksite #lot{max-height:52vh;width:auto}
+}
 </style>
 <dialog id="worksite" aria-labelledby="planTitle">
- <header><h2 id="planTitle">Дом своими руками</h2><span id="lotLabel">Вид сверху · север наверху</span><button id="planDone">Готово</button></header>
+ <header>
+  <h2 id="planTitle">Дом</h2>
+  <div class="planNav" role="group" aria-label="Как строить">
+   <button id="directTab">Стройка</button><button id="sketchTab">Прототип</button><button id="guideTab">По плану</button>
+  </div>
+  <button id="planDone">Готово</button>
+ </header>
  <div id="siteBody">
   <div>
-   <canvas id="lot" width="1100" height="900" aria-label="Участок 11 на 9 клеток. Выбери предмет и нажми на клетку."></canvas>
+   <canvas id="lot" width="1100" height="900" aria-label="Участок 11 на 9 клеток"></canvas>
    <p id="lotHelp" role="status"></p>
   </div>
   <aside>
+   <div id="modelBar" hidden><button id="modelToggle">Вид 3D</button><button id="spinModel" hidden>Повернуть</button><button id="cutModel" hidden>Целиком</button></div>
    <div id="materialRack"></div>
-   <div id="lotBar"><button id="cutLog"></button><button id="rotateDoor">↻ Дверь</button></div>
-   <small>Ты в центре. Выбери деталь и нажми на клетку. Пол, стена и крыша стоят по одной доске. Разборка возвращает материалы сверху вниз.</small>
-   <small>Стекло ставь вместо стены. Для двери оставь одну клетку. Чтобы строить дальше, закрой план и пройдись по лесу.</small>
+   <div id="lotBar">
+    <button id="cutLog"></button><button id="rotateDoor">↻ Дверь</button><button id="rotateBed">↻ Кровать →</button>
+    <button id="undoSketch">Отменить ход</button><button id="moveSketch">Привязать ко мне</button>
+   </div>
+   <button id="buildNow">Строить по прототипу</button>
+   <button id="playBuild">Строить в лесу</button>
+   <div class="planStock" id="planStock"><strong id="planCount"></strong><div id="planInfo"></div></div>
+   <small id="houseHelp"></small>
   </aside>
  </div>
 </dialog>
@@ -3231,6 +3354,7 @@ const planTools={
  wall:['Стена','planks'],floor:['Пол','planks'],roof:['Крыша','planks'],
  glass:['Стекло','glass'],door:['Дверь','door'],bed:['Кровать','bed'],
  bench:['Верстак','bench'],furnace:['Печка','furnace'],chest:['Сундук','chest'],
+ pine:['Ёлка','seed'],crop:['Грядка','seed'],
  remove:['Разобрать',null]
 };
 const lotKey=(i,j)=>i+','+j;
@@ -3238,7 +3362,412 @@ const atTile=(i,j)=>tileMap.get(lotKey(i,j));
 const cellOf=v=>Math.floor(v/lotSize),midCell=i=>(i+.5)*lotSize;
 let selectedPart='wall',verticalDoor=null,lotX=0,lotY=0,lotHover=null;
 const posts=new Map();
+// A blueprint uses local coordinates. Moving the outline never moves real blocks.
+let siteMode='direct',bedVertical=false,blueprint=[],planOrigin=null,historySteps=[];
+const furnitureKinds=['bench','chest','furnace','bed'];
+const isFurniture=k=>furnitureKinds.includes(k);
+const isPlant=k=>k==='pine'||k==='crop';
+const cellsFor=(i,j,k,v)=>k==='bed'?[[i,j],[i+Number(!v),j+Number(!!v)]]:[[i,j]];
+function stationCells(a){
+ return cellsFor(cellOf(a.x),cellOf(a.y),a.type,a.vertical);
+}
+function stationDistance(a){
+ if(a.type!=='bed')return dist(a,p);
+ return Math.min(...stationCells(a).map(([i,j])=>Math.hypot(midCell(i)-p.x,midCell(j)-p.y)));
+}
+function bedShape(a,i,j){
+ return {type:'bed',vertical:a.vertical,foot:i!==cellOf(a.x)||j!==cellOf(a.y)};
+}
+function validSite(i,j,k,migrating=false){
+ const x=midCell(i),y=midCell(j),ground=plotTerrain(i,j);
+ const inside=ground==='home'&&x>=232&&x<=708&&y>=192&&y<=528&&!(x>550&&y<370);
+ if(ground&&!(inside&&isFurniture(k))&&!(migrating&&houseContains(x,y,25))){
+  if(ground==='tree')return 'Сначала сруби дерево рядом с клеткой.';
+  if(ground==='home')return 'Для своего дома выйди на поляну за дверью.';
+  return 'Здесь нельзя строить. Выбери свободную клетку.';
+ }
+ if(k==='floor'||k==='roof')return '';
+ if(isPlant(k)&&atTile(i,j))return 'Растениям нужна земля. Сначала разбери пол и крышу.';
+ if(atTile(i,j)?.part||furnitureAt(i,j)||stationsPlaced.some(a=>Math.abs(x-a.x)<51&&Math.abs(y-a.y)<51&&(a.z||0)<15))
+  return 'Клетка занята. Разбери деталь или выбери другое место.';
+ const box=[x-28,y-28,x+28,y+28];
+ if(!migrating&&[p,...animals,...spiders,...visitors,...villageResidents,botAlly,localAlly,...remoteFigures].some(a=>a&&overlaps(a.x,a.y,10,box)))
+  return 'На клетке кто-то стоит. Отойди или выбери другое место.';
+ if(walls.some(r=>box[0]<r[2]&&box[2]>r[0]&&box[1]<r[3]&&box[3]>r[1]))return 'Мешает стена.';
+ return '';
+}
+function upgradeBeds(){
+ let returned=0;
+ for(const bed of stationsPlaced.filter(a=>a.type==='bed'&&typeof a.vertical!=='boolean')){
+  const i=cellOf(bed.x),j=cellOf(bed.y);
+  stationsPlaced.splice(stationsPlaced.indexOf(bed),1);
+  const fit=[[i,j,false],[i,j,true],[i-1,j,false],[i,j-1,true]].find(([x,y,v])=>
+   cellsFor(x,y,'bed',v).every(([u,w])=>!validSite(u,w,'bed',true)));
+  if(fit){
+   bed.x=midCell(fit[0]);bed.y=midCell(fit[1]);bed.vertical=fit[2];stationsPlaced.push(bed);
+  }else{crafted.bed++;returned++}
+ }
+ if(returned)setTimeout(()=>say('Для длинной кровати мало места. Она в рюкзаке.'),600);
+}
+const covers=(part,i,j)=>part.i===i&&part.j===j||part.k==='bed'&&part.i+Number(!part.v)===i&&part.j+Number(!!part.v)===j;
+const layers=k=>k==='floor'?0:k==='roof'?2:1;
+const draftsAt=(i,j)=>blueprint.filter(b=>covers(b,i,j)).sort((a,b)=>layers(a.k)-layers(b.k));
+function designTile(i,j){
+ const k=selectedPart,existing=draftsAt(i,j);
+ if(k==='remove'){
+  if(!existing.length)return siteMessage('На этой клетке нет деталей прототипа.');
+  rememberDesign();blueprint.splice(blueprint.indexOf(existing.at(-1)),1);
+ }else{
+  const v=k==='bed'?bedVertical:k==='door'?verticalDoor:null;
+  if(k==='roof'&&!existing.some(b=>b.k==='floor'||['wall','glass','door'].includes(b.k)))
+   return siteMessage('Чтобы поставить крышу, сначала наметь в этой клетке пол или стену.');
+  for(const [u,w] of cellsFor(i,j,k,v)){
+   if(u>10||w>8||u<0||w<0)return siteMessage('Кровати нужны две клетки. Поверни её или сдвинь.');
+   if(draftsAt(u,w).some(a=>isPlant(a.k)||isPlant(k)))return siteMessage('Оставь под посадку отдельную клетку земли, без пола.');
+   if(draftsAt(u,w).some(b=>layers(b.k)===layers(k)))
+    return siteMessage('Это место занято. Выбери «Разобрать» и убери лишнюю деталь.');
+  }
+  rememberDesign();blueprint.push({i,j,k,v});
+ }
+ refreshTools();paintLot();
+ siteMessage(k==='remove'?'Чертёж изменён. Настоящие блоки остались на месте.':planTools[k][0]+' на чертеже. Можно добавить ещё или начать стройку.');
+}
+function rememberDesign(){
+ historySteps.push(blueprint.slice());if(historySteps.length>120)historySteps.shift();
+}
+function restorePlan(data){
+ historySteps=[];blueprint=[];planOrigin=null;
+ if(!data||!Array.isArray(data.parts))return;
+ for(const b of data.parts.slice(0,297)){
+  if(!b||!Number.isInteger(b.i)||!Number.isInteger(b.j)||!Object.hasOwn(planTools,b.k)||b.k==='remove')continue;
+  if(cellsFor(b.i,b.j,b.k,b.v).some(([u,w])=>u<0||w<0||u>10||w>8||draftsAt(u,w).some(part=>layers(part.k)===layers(b.k))))continue;
+  blueprint.push({i:b.i,j:b.j,k:b.k,v:b.v==null?null:!!b.v});
+ }
+ if(Number.isInteger(data.x)&&Number.isInteger(data.y))planOrigin={i:data.x,j:data.y};
+}
+function worldPart(part){
+ return {...part,i:part.i+planOrigin.i,j:part.j+planOrigin.j};
+}
+function matchesPlan({i,j,k,v}){
+ const cell=atTile(i,j);
+ if(k==='pine')return trees.some(a=>!a.cut&&cellOf(a.x)===i&&cellOf(a.y)===j);
+ if(k==='crop')return fields.some(a=>a.planted&&cellOf(a.x)===i&&cellOf(a.y)===j);
+ if(k==='floor'||k==='roof')return !!cell?.[k];
+ if(isFurniture(k)){
+  const a=furnitureAt(i,j);
+  if(a?.type!==k)return false;
+  return k!=='bed'||(cellOf(a.x)===i&&cellOf(a.y)===j&&a.vertical===v);
+ }
+ return cell?.part===k&&(k!=='door'||v==null||cell.vertical===v);
+}
+function pendingParts(){
+ return planOrigin?blueprint.map(worldPart).filter(b=>!matchesPlan(b)).sort((a,b)=>layers(a.k)-layers(b.k)):[];
+}
+function summaryPlan(){
+ const draft=siteMode==='draft',todo=draft?blueprint:pendingParts(),need={};
+ for(const b of todo){
+  const key=planTools[b.k][1];need[key]=(need[key]||0)+1;
+ }
+ if(s.trade==='builder'&&need.planks)need.planks-=Math.max(0,Math.floor((need.planks+(s.buildCredit||0))/4));
+ el('planCount').textContent=draft?'Нужно для постройки':todo.length?'Готово '+(blueprint.length-todo.length)+' из '+blueprint.length:'Дом готов!';
+ el('planInfo').replaceChildren();
+ if(!blueprint.length){el('planInfo').textContent='Добавь первую деталь на чертёж.';return}
+ for(const [k,n] of Object.entries(need)){
+  const tag=document.createElement('span'),qty=stockProgress(k);
+  tag.textContent=labelsProgress[k]+' '+(draft?n:qty+' / '+n);
+  if(!draft&&qty<n)tag.className='short';
+  el('planInfo').append(tag);
+ }
+ if(!draft&&todo.length)el('planInfo').append(Object.assign(document.createElement('small'),{textContent:'В рюкзаке / осталось поставить'}));
+}
+function refreshPlanPanel(){
+ const draft=siteMode==='draft',guided=siteMode==='guide';
+ siteDialog.dataset.mode=siteMode;
+ el('modelBar').hidden=!draft;el('modelToggle').disabled=!blueprint.length;
+ for(const [id,chosen] of [['directTab',siteMode==='direct'],['sketchTab',draft],['guideTab',guided]])el(id).setAttribute('aria-pressed',String(chosen));
+ el('materialRack').hidden=guided;el('rotateDoor').hidden=guided;el('rotateBed').hidden=guided;
+ el('rotateBed').textContent='↻ Кровать '+(bedVertical?'↓':'→');
+ el('moveSketch').hidden=!guided;el('cutLog').hidden=draft;el('undoSketch').hidden=!draft;
+ el('undoSketch').disabled=historySteps.length===0;
+ el('buildNow').hidden=!draft;el('buildNow').disabled=!blueprint.length;
+ el('playBuild').hidden=draft;el('playBuild').disabled=guided&&!pendingParts().length;
+ el('planStock').hidden=!draft&&!guided;
+ el('houseHelp').textContent=draft?'1. Нарисуй дом. Кровать занимает две клетки. 2. Добавь окна, дверь и мебель. 3. Перейди к стройке.':
+  guided?'Голубым показано, что осталось поставить. Нажимай на детали по одной. «Привязать ко мне» переносит только чертёж.':
+  'Выбери деталь и нажми на клетку. Одна доска за пол, стену или крышу. Для пробной расстановки открой «Прототип».';
+ if(draft||guided)summaryPlan();
+}
+function switchSite(mode,k='wall'){
+ showModel(false);
+ if(mode==='guide'&&!blueprint.length){switchSite('draft');siteMessage('Пока чертёж пуст. Нарисуй дом на синей сетке.');return}
+ siteMode=mode;lotHover=null;
+ const here={i:cellOf(p.x)-5,j:cellOf(p.y)-4};
+ if(mode==='guide'&&!planOrigin)planOrigin=here;
+ lotX=mode==='draft'?0:mode==='guide'?planOrigin.i:here.i;
+ lotY=mode==='draft'?0:mode==='guide'?planOrigin.j:here.j;
+ selectPart(k);siteDialog.scrollTop=0;
+ if(mode==='draft')siteMessage('Это чертёж. Расставляй детали бесплатно и пробуй разные варианты.');
+ if(mode==='guide')siteMessage(!pendingParts().length?'Все детали на месте!':plotTerrain(cellOf(p.x),cellOf(p.y))==='home'?'Выйди на поляну, открой «По плану» и нажми «Привязать ко мне».':'Нажми на голубой блок. За одно нажатие ставится одна деталь.');
+}
+el('directTab').onclick=()=>switchSite('direct');
+el('sketchTab').onclick=()=>switchSite('draft');
+el('guideTab').onclick=el('buildNow').onclick=()=>switchSite('guide');
+el('undoSketch').onclick=()=>{if(historySteps.length){blueprint=historySteps.pop();refreshTools();paintLot();siteMessage('Последний шаг отменён.')}};
+el('moveSketch').onclick=()=>{planOrigin=null;switchSite('guide')};
+el('rotateBed').onclick=()=>{bedVertical=!bedVertical;selectPart('bed')};
+function clickPlan(i,j){
+ if(siteMode==='draft')return designTile(i,j);
+ if(siteMode==='direct')return buildTile(i,j);
+ const b=pendingParts().find(part=>covers(part,i,j));
+ if(!b)return siteMessage('Здесь больше ничего не нужно. Нажми на голубую деталь.');
+ if(Math.hypot(midCell(b.i)-p.x,midCell(b.j)-p.y)>410)return siteMessage('Подойди к стройке или привяжи план к себе.');
+ buildTile(b.i,b.j,b.k,b.k==='door'?doorAxis(b):b.v);
+}
+function planArt(ctx,x,y,parts,ghost=false){
+ const part=parts.find(a=>layers(a.k)===1),b={floor:parts.some(a=>a.k==='floor'),roof:parts.some(a=>a.k==='roof')};
+ let furniture=null;
+ if(part){
+  if(isFurniture(part.k))furniture={type:part.k,vertical:part.v,foot:part.i!==x||part.j!==y};
+  else{b.part=part.k;b.vertical=doorAxis(part)}
+ }
+ const u=(x-lotX)*100,v=(y-lotY)*100;
+ ctx.save();if(ghost)ctx.globalAlpha=.56;
+ tileArt(ctx,u,v,100,b,furniture,part?.k==='pine'?'tree':part?.k==='crop'?'field':'',true);ctx.restore();
+ if(ghost){
+  ctx.save();ctx.fillStyle='#48caf947';ctx.fillRect(u,v,100,100);
+  ctx.lineWidth=5;ctx.setLineDash([14,8]);ctx.strokeStyle='#94efff';ctx.strokeRect(u+4,v+4,92,92);ctx.restore();
+ }
+}
+function doorAxis(b){
+ if(b.k!=='door'||b.v!=null)return !!b.v;
+ const solid=(x,y)=>blueprint.some(a=>a.i===x&&a.j===y&&(a.k==='wall'||a.k==='glass'));
+ const i=b.i-(siteMode==='draft'?0:planOrigin.i),j=b.j-(siteMode==='draft'?0:planOrigin.j);
+ return !!((solid(i,j-1)||solid(i,j+1))&&!solid(i-1,j)&&!solid(i+1,j));
+}
+
+// Field placement uses a separate control. Ordinary actions and hits keep their bindings.
+let fieldMode='',fieldSelection=null;
+el('stage').insertAdjacentHTML('beforeend','<div id="fieldTools" hidden><button id="fieldPlace">Поставить · T</button><button id="fieldStop" aria-label="Закончить стройку">✕</button></div>');
+function stopField(){
+ fieldMode='';fieldSelection=null;el('fieldTools').hidden=true;el('stage').classList.remove('fieldActive');
+}
+el('fieldStop').onclick=stopField;
+el('playBuild').onclick=()=>{
+ fieldMode=siteMode;fieldSelection=null;siteDialog.close();el('fieldTools').hidden=false;el('stage').classList.add('fieldActive');
+ say(matchMedia('(pointer:coarse)').matches?'Жёлтый контур — место для блока.':'Жёлтый контур — место для блока. Нажми T или правую кнопку мыши.');
+};
+function canPlaceInField(){
+ return !!fieldMode&&!mineOpen&&!siteDialog.open&&!startMenuOpen&&!gamePaused&&invPanel.hidden&&
+  el('mapPanel').hidden&&el('market').hidden&&el('monitor').hidden&&el('allyPanel').hidden&&s.hp>0&&(p.z||0)<10;
+}
+function fieldTarget(todo){
+ const dx=window.firstPerson?Math.cos(angle):(keys.right?1:keys.left?-1:0);
+ const dy=window.firstPerson?Math.sin(angle):(keys.up?-1:keys.down?1:dx?0:1);
+ if(fieldMode==='direct'){
+  const reach=window.firstPerson?Math.max(50,Math.min(150,94+window.viewPitch*86)):58;
+  const i=cellOf(p.x+dx*reach),j=cellOf(p.y+dy*reach);
+  return {i,j,k:selectedPart,v:selectedPart==='bed'?bedVertical:verticalDoor};
+ }
+ let best=null,score=Infinity;
+ for(const b of todo){
+  const x=midCell(b.i)-p.x,y=midCell(b.j)-p.y,d=Math.hypot(x,y);
+  if(d>178)continue;
+  const forward=x*dx+y*dy,side=Math.abs(y*dx-x*dy);
+  if(window.firstPerson&&(forward<15||side>32+forward*.45))continue;
+  const rank=window.firstPerson?side*2+d:d;
+  if(rank<score){best=b;score=rank}
+ }
+ return best;
+}
+function fieldHints(){
+ if(!canPlaceInField()){fieldSelection=null;return []}
+ const todo=fieldMode==='guide'?pendingParts():[];
+ if(fieldMode==='guide'&&!todo.length){stopField();say('Все детали на месте. Дом готов!');return []}
+ fieldSelection=fieldTarget(todo);
+ const label=fieldSelection?planTools[fieldSelection.k][0]+' · T':'Подойди к контуру';
+ el('fieldPlace').disabled=!fieldSelection;
+ if(el('fieldPlace').textContent!==label)el('fieldPlace').textContent=label;
+ return fieldMode==='direct'?[fieldSelection]:todo;
+}
+function putInForest(){
+ if(!canPlaceInField())return;
+ const target=fieldTarget(fieldMode==='guide'?pendingParts():[]);
+ if(!target)return say('Подойди к контуру и повернись к нему.');
+ const {i,j,k,v}=target;
+ buildTile(i,j,k,fieldMode==='guide'&&k==='door'?doorAxis(target):v,true);
+}
+el('fieldPlace').onclick=putInForest;
+c.addEventListener('contextmenu',e=>{if(canPlaceInField()){e.preventDefault();putInForest()}});
+addEventListener('keydown',e=>{
+ if(e.target?.tagName==='INPUT'||!canPlaceInField())return;
+ if(e.code==='Escape')stopField();
+ if(e.code==='KeyT'){e.preventDefault();if(!e.repeat)putInForest()}
+},true);
+function fieldGhosts(face){
+ const visible=new Set();
+ for(const b of fieldHints()){
+  const strong=b===fieldSelection;
+  for(const [i,j] of cellsFor(b.i,b.j,b.k,b.v)){
+   const id=lotKey(i,j);if(visible.has(id))continue;visible.add(id);
+   const x=midCell(i),y=midCell(j);if(Math.hypot(x-p.x,y-p.y)>630)continue;
+   const color=strong?(b.k==='remove'?'#ff9884':'#ffdb72'):'#89eeff';
+   if(!face){
+    g.save();g.fillStyle=color+'51';g.strokeStyle=color;g.lineWidth=strong?4:2;
+    g.fillRect(x-26,y-26,52,52);g.strokeRect(x-26,y-26,52,52);g.restore();continue;
+   }
+   const z=b.k==='roof'?105:b.k==='remove'?98:2;
+   const h=b.k==='crop'?12:b.k==='bed'?26:isFurniture(b.k)?40:b.k==='roof'||b.k==='floor'||b.k==='remove'?z:92;
+   const pane=(X,Y,Z,W,D,H,col)=>face([[X,Y,Z],[W,Y,Z],[W,D,H],[X,D,H]],col);
+   pane(x-26,y-26,z,x+26,y+26,z,color+(strong?'65':'25'));
+   for(const sign of [-1,1]){
+    pane(x-27,y+24*sign,z,x+27,y+27*sign,z,color);
+    pane(x+24*sign,y-27,z,x+27*sign,y+27,z,color);
+    if(h>z){
+     for(const side of [-1,1])pane(x+25*sign,y+25*side,z,x+27*sign,y+27*side,h,color+(strong?'dd':'66'));
+     pane(x-27,y+24*sign,h,x+27,y+27*sign,h,color+(strong?'ff':'88'));
+     pane(x+24*sign,y-27,h,x+27*sign,y+27,h,color+(strong?'ff':'88'));
+    }
+   }
+  }
+ }
+}
+
+// The preview is rendered from draft coordinates only. The world and inventory are untouched.
+let modelOn=false,modelCut=true,modelAngle=Math.PI/4,modelDrag=null;
+function showModel(on){
+ modelOn=on;modelDrag=null;siteDialog.dataset.model=on?'yes':'no';
+ el('modelToggle').textContent=on?'Чертёж':'Вид 3D';
+ el('spinModel').hidden=el('cutModel').hidden=!on;
+ el('cutModel').textContent=modelCut?'Целиком':'Внутри';
+ if(on){
+  siteMessage('Потяни дом в сторону, чтобы повернуть. Вернись к чертежу, чтобы менять детали.');
+  paintModel();
+ }
+}
+el('modelToggle').onclick=()=>{
+ showModel(!modelOn);
+ if(!modelOn){siteMessage('Выбери деталь и нажми на клетку.');paintLot()}
+};
+el('spinModel').onclick=()=>{modelAngle+=Math.PI/2;paintModel()};
+el('cutModel').onclick=()=>{modelCut=!modelCut;showModel(true)};
+plot.onpointerdown=e=>{
+ if(!modelOn)return;
+ modelDrag={x:e.clientX,a:modelAngle};plot.setPointerCapture(e.pointerId);
+};
+plot.onpointerup=plot.onpointercancel=()=>{modelDrag=null};
+function dragModel(e){
+ if(!modelDrag)return;
+ modelAngle=modelDrag.a-(e.clientX-modelDrag.x)*Math.PI*2/plot.clientWidth;paintModel();
+}
+function paintModel(){
+ const ctx=plot.getContext('2d'),cs=Math.cos(modelAngle),sn=Math.sin(modelAngle);
+ const points=blueprint.flatMap(b=>cellsFor(b.i,b.j,b.k,b.v));
+ if(!points.length)return;
+ const xs=points.map(a=>a[0]),ys=points.map(a=>a[1]);
+ const left=Math.min(...xs),right=Math.max(...xs),back=Math.min(...ys),front=Math.max(...ys);
+ const cx=(left+right+1)/2,cy=(back+front+1)/2;
+ const width=right-left+1,depth=front-back+1,span=Math.hypot(width,depth);
+ const scale=Math.min(1020/(span+1.5),810/(span*.60+2.55),210);
+ const pt=(x,y,z)=>[550+scale*((x-cx)*cs-(y-cy)*sn),487+scale*(.60*((x-cx)*sn+(y-cy)*cs)-z*.80)];
+ const bg=ctx.createRadialGradient(550,430,0,550,430,745);
+ bg.addColorStop(0,'#29617a');bg.addColorStop(1,'#102e3d');ctx.fillStyle=bg;ctx.fillRect(0,0,1100,900);
+ function poly(points,color,line){
+  ctx.beginPath();
+  for(const [x,y,z] of points)ctx.lineTo(...pt(x,y,z));
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  if(line){ctx.strokeStyle=line;ctx.lineWidth=1.3;ctx.stroke()}
+ }
+ const flat=(x,y,X,Y,z,col,line)=>poly([[x,y,z],[X,y,z],[X,Y,z],[x,Y,z]],col,line);
+ function block(x,y,z,X,Y,Z,col,side,top,outline='#10262d55'){
+  const u=sn>=0?X:x,v=cs>=0?Y:y;
+  poly([[u,y,z],[u,Y,z],[u,Y,Z],[u,y,Z]],side,outline);
+  poly([[x,v,z],[X,v,z],[X,v,Z],[x,v,Z]],col,outline);
+  flat(x,y,X,Y,Z,top,outline);
+ }
+ for(let n=0;n<13;n++){
+  const a=.24+n*.035;flat(left-a,back-a,right+1+a,front+1+a,-.41,'#061c2b12');
+ }
+ block(left-.35,back-.35,-.26,right+1.35,front+1.35,-.04,'#805632','#664128','#57844a');
+ block(left-.36,back-.36,-.09,right+1.36,front+1.36,0,'#52713b','#385933','#82ad60');
+ const cells=[];
+ for(let j=back;j<=front;j++)for(let i=left;i<=right;i++){
+  const items=draftsAt(i,j);
+  const layer=items.find(b=>layers(b.k)===1);
+  cells.push({i,j,items,layer,d:(i-cx)*sn+(j-cy)*cs});
+  flat(i,j,i+1,j+1,.001,(i+j)%2?'#7fa95c':'#84b25d','#3e66384a');
+ }
+ cells.sort((a,b)=>a.d-b.d);
+ for(const {i,j,items,layer:b} of cells){
+  const box=(x,y,z,X,Y,Z,...colors)=>block(i+x,j+y,z,i+X,j+Y,Z,...colors);
+  if(items.some(a=>a.k==='floor')){
+   for(let n=0;n<4;n++)box(0,n/4,0,1,(n+1)/4,.065,'#ae7541','#885330',n%2?'#dda569':'#cf9055');
+  }
+  if(b){
+   const {k}=b;
+   const edge=((sn>0&&i===right)||(sn<0&&i===left)||(cs>0&&j===front)||(cs<0&&j===back));
+   const low=modelCut&&edge;
+   if(k==='pine'){
+    box(.43,.43,0,.57,.57,1.2,'#895034','#6b422c','#c67942');
+    for(let n=0;n<3;n++){
+     const u=.06+.105*n,h=.34+.44*n;
+     box(u,u,h,1-u,1-u,h+.53,'#23634d','#164637',['#488658','#5aa463','#83c676'][n]);
+    }
+   }else if(k==='crop'){
+    box(.04,.04,0,.96,.96,.11,'#784327','#663820','#a65e32');
+    for(let u of [.16,.46,.76])for(let v of [.15,.43,.71])box(u,v,.1,u+.13,v+.13,.29,'#538336','#38723e','#efba4e');
+   }else if(k==='wall'){
+    for(let m=0;m<(low?1:5);m++){
+     const z=.06+m*.32;
+     box(0,0,z,1,1,z+.32,m%2?'#ad6536':'#b87140',m%2?'#824327':'#91512f','#e7ad69');
+    }
+   }else if(k==='glass'){
+    box(0,0,.06,1,1,.32,'#9b6036','#7b4926','#8fe1e9');
+    if(!low){
+     box(.02,.02,.32,.98,.98,1.48,'#6bc8d6b0','#579fbfc9','#bbf6ffad');
+     for(const a of [0,.47,.94])for(const d of [0,.94]){
+      box(a,d,.31,a+.06,d+.06,1.5,'#edc589','#bc945a','#f4da9d');
+      box(d,a,.31,d+.06,a+.06,1.5,'#edc589','#bc945a','#f4da9d');
+     }
+     box(0,0,1.48,1,1,1.66,'#a46839','#84522f','#e5ae73');
+    }
+   }else if(k==='door'){
+    const door=(u,v,z,U,V,Z,...colors)=>doorAxis(b)?box(v,u,z,V,U,Z,...colors):box(u,v,z,U,V,Z,...colors);
+    for(const a of [0,.91])door(a,.4,.06,a+.09,.6,low?.43:1.66,'#62351e','#532914','#b57334');
+    if(!low){
+     door(.09,.43,.06,.91,.57,1.55,'#d88b39','#b35c1c','#f5c778');
+     door(0,.39,1.55,1,.61,1.66,'#704122','#4f2915','#ad7642');
+     const side=b.v?sn:cs;
+     door(.71,side>=0?.57:.36,.74,.82,side>=0?.64:.43,.85,'#ffe395','#db9839','#fff3ac');
+    }
+   }else if(k==='bed'){
+    const bed=(u,v,z,U,V,Z,...colors)=>b.v?box(v,u,z,V,U,Z,...colors):box(u,v,z,U,V,Z,...colors);
+    const head=b.i===i&&b.j===j;
+    bed(0,.09,.07,1,.91,.27,'#825032','#623322','#ae7544');
+    bed(0,.09,.27,1,.91,.45,'#b63830','#923534','#f1644f');
+    if(head)bed(.06,.15,.45,.69,.85,.54,'#f5e5bf','#d8bd8c','#fffae2');
+   }else if(k==='bench'){
+    box(.1,.1,.06,.9,.9,.62,'#9b5e37','#744126','#885237');box(.04,.04,.62,.96,.96,.74,'#89472d','#633621','#6d402b');
+    for(let a=0;a<3;a++)for(let d=0;d<3;d++)flat(i+.1+a*.285,j+.1+d*.285,i+.34+a*.285,j+.34+d*.285,.75,'#f4be75');
+   }else if(k==='chest'){
+    box(.1,.17,.06,.9,.83,.47,'#a76426','#854c25','#61351b');box(.07,.14,.47,.93,.86,.67,'#be7229','#985729','#ffbc5f');
+    box(.42,cs>=0?.86:.11,.37,.58,cs>=0?.89:.14,.57,'#ffe075','#d09637','#ffed7d');
+   }else if(k==='furnace'){
+    box(.08,.08,.06,.92,.92,.87,'#798887','#526363','#b1c1b6');
+    const frontPanel=(x,u,y,X,v,Y,c)=>box(x,cs>=0?.92+u:.08-v,y,X,cs>=0?.92+v:.08-u,Y,c,c,c);
+    frontPanel(.22,0,.22,.78,.01,.64,'#322e28');
+    frontPanel(.28,.01,.24,.72,.02,.42,'#ff7c31');
+    frontPanel(.38,.02,.26,.59,.03,.36,'#ffdf66');
+    for(let f=0;f<3;f++)flat(i+.20,j+.24+f*.18,i+.80,j+.33+f*.18,.874,'#697579');
+   }
+  }
+  if(!modelCut&&items.some(b=>b.k==='roof'))box(-.01,-.01,1.66,1.01,1.01,1.8,'#ae4a30','#8f3a2a','#df7446');
+ }
+ ctx.fillStyle='#c0e8f0';ctx.font='bold 26px system-ui';ctx.textAlign='center';
+ ctx.fillText(width+' × '+depth+'  ·  '+(modelCut?'Вид внутри':'Вид снаружи'),550,849);
+}
+
 function updateWall(b){
+ spiderMap=null;
  const key=lotKey(b.i,b.j),old=posts.get(key);
  if(old){
   const index=walls.indexOf(old);if(index>=0)walls.splice(index,1);
@@ -3252,6 +3781,7 @@ function updateWall(b){
  posts.set(key,bounds);walls.push(bounds);
 }
 function restoreTiles(saved){
+ spiderMap=null;
  const old=new Set(posts.values());
  for(let k=walls.length-1;k>=0;k--)if(old.has(walls[k]))walls.splice(k,1);
  tileMap.clear();posts.clear();
@@ -3263,10 +3793,10 @@ function restoreTiles(saved){
   tileMap.set(lotKey(b.i,b.j),b);updateWall(b);
  }
 }
-function siteMessage(message){el('lotHelp').textContent=message}
+function siteMessage(message){if(siteDialog.open)el('lotHelp').textContent=message;else say(message)}
 function toolsNote(k){
  const labels={
- wall:'Стена · одна доска. Оставь проём для входа.',
+ wall:'Стена · одна доска. От пауков нужны стены, пол, крыша и закрытая дверь.',
  floor:'Пол · одна доска. На него можно поставить мебель.',
  roof:'Крыша · одна доска. Её можно класть над полом или стеной.',
  glass:'Стекло · переплавь песок с углём в печке. Жёлтые кучки песка ищи за домом.',
@@ -3274,7 +3804,9 @@ function toolsNote(k){
  bench:'Верстак · 4 доски квадратом в личном крафте.',
  furnace:'Печка · 8 камней по краю сетки верстака.',
  chest:'Сундук · 8 досок по краю сетки верстака.',
- bed:'Кровать · 3 шерсти над 3 досками в верстаке.',
+ bed:'Кровать · 2 клетки. Нажми ↻ для поворота. Рецепт на верстаке — 3 шерсти над 3 досками.',
+ pine:'Ёлка · 1 семя. Выбери землю. Дерево вырастет за 35 секунд.',
+ crop:'Грядка · 1 семя. Собери спелые плоды и семена кнопкой действия рядом с грядкой.',
  remove:'Нажми на деталь, чтобы вернуть её в рюкзак. Сначала снимается крыша.'
  };
  return labels[k];
@@ -3283,13 +3815,15 @@ function refreshTools(){
  for(const btn of el('materialRack').children){
   const k=btn.dataset.part,stock=planTools[k][1];
   btn.setAttribute('aria-pressed',String(k===selectedPart));
-  btn.querySelector('b').textContent=stock?stockProgress(stock):'↩';
+  btn.querySelector('b').textContent=stock?(siteMode==='draft'?(k==='bed'?'×2':'+'):stockProgress(stock)):'↩';
  }
  el('cutLog').textContent='Бревно → 4 доски · '+s.wood;el('cutLog').disabled=s.wood<1;
  el('rotateDoor').textContent='↻ Дверь '+(verticalDoor===null?'авто':verticalDoor?'↕':'↔');
+ refreshPlanPanel();
 }
 function selectPart(k){
- selectedPart=k;refreshTools();siteMessage(toolsNote(k));paintLot();
+ selectedPart=k;refreshTools();
+ siteMessage(siteMode==='draft'?(k==='bed'?'Выбери две свободные клетки рядом. ↻ меняет направление кровати.':k==='remove'?'Нажми на деталь, чтобы убрать её с чертежа.':'Выбери клетку. '+planTools[k][0]+' на чертеже ничего не стоит.'):toolsNote(k));paintLot();
 }
 for(const [key,[title]] of Object.entries(planTools)){
  const btn=document.createElement('button');btn.dataset.part=key;btn.append(title,document.createElement('b'));
@@ -3303,18 +3837,18 @@ el('cutLog').onclick=()=>{
 const planOpen=document.createElement('button');planOpen.id='planOpen';planOpen.textContent='Построить · N';
 document.querySelector('.controls').prepend(planOpen);
 planOpen.onclick=()=>openLot();
-function openLot(k='wall'){
+function openLot(k='wall',mode='direct'){
  if(startMenuOpen||gamePaused||mineOpen||s.hp<=0||siteDialog.open)return;
  if((p.z||0)>10){say('Для стройки спустись на землю.');return}
- closeInventory();keys={};drag=null;lotHover=null;
- lotX=cellOf(p.x)-5;lotY=cellOf(p.y)-4;
- siteDialog.showModal();selectPart(k);siteDialog.scrollTop=0;
- if(k==='wall'&&plotTerrain(cellOf(p.x),cellOf(p.y))==='home')siteMessage('Ты в стартовом доме. Выйди через дверь на юг и открой план на поляне. Здесь можно поставить мебель.');
+ stopField();closeInventory();keys={};drag=null;lotHover=null;
+ siteDialog.showModal();switchSite(mode==='intro'&&blueprint.length?'guide':'direct',k);
+ if(mode==='intro'&&!blueprint.length)siteMessage('Начни с «Прототипа». Расставь пол, стены, дверь и мебель. Чертёж не расходует материалы.');
+ else if(k==='wall'&&mode!=='intro'&&plotTerrain(cellOf(p.x),cellOf(p.y))==='home')siteMessage('Для стройки выйди на поляну. Здесь можно нарисовать «Прототип».');
 }
 el('planDone').onclick=()=>siteDialog.close();
 siteDialog.onclose=()=>{keys={};last=performance.now();saveForestRun();c.focus({preventScroll:true})};
 function furnitureAt(i,j){
- return stationsPlaced.find(a=>cellOf(a.x)===i&&cellOf(a.y)===j&&(a.z||0)<15);
+ return stationsPlaced.find(a=>(a.z||0)<15&&stationCells(a).some(([x,y])=>x===i&&y===j));
 }
 function plotTerrain(i,j){
  const x=midCell(i),y=midCell(j);
@@ -3329,6 +3863,7 @@ function plotTerrain(i,j){
 }
 function nonemptyChest(a){return a.type==='chest'&&a.store&&Object.values(a.store).some(n=>n>0)}
 function takePart(i,j,b,item){
+ spiderMap=null;
  let k;
  if(b.roof){k='roof';b.roof=false}
  else if(item){
@@ -3338,21 +3873,41 @@ function takePart(i,j,b,item){
  else if(b.floor){k='floor';b.floor=false}
  else return siteMessage('Здесь нечего разобрать.');
  if(!b.part&&!b.roof&&!b.floor)tileMap.delete(lotKey(i,j));
+ if(b.savedBoard?.[k]){delete b.savedBoard[k];s.buildCredit=(s.buildCredit||0)+3;return siteMessage('Снята деталь, на которую не тратили доску.')}
+ if(b.paid?.[k]){s.buildCredit=(s.buildCredit||0)-1;delete b.paid[k]}
  changeProgress(planTools[k][1],1);siteMessage(planTools[k][0]+' · материал в рюкзаке.');
 }
-function buildTile(i,j){
- if(!siteDialog.open||i<lotX||j<lotY||i>=lotX+11||j>=lotY+9)return;
- const k=selectedPart,x=midCell(i),y=midCell(j),key=lotKey(i,j);
+function buildTile(i,j,k=selectedPart,orientation=k==='bed'?bedVertical:verticalDoor,field=false){
+ spiderMap=null;
+ if(field?!canPlaceInField():!siteDialog.open||i<lotX||j<lotY||i>=lotX+11||j>=lotY+9)return;
+ const x=midCell(i),y=midCell(j),key=lotKey(i,j);
  const b=atTile(i,j)||{i,j},item=furnitureAt(i,j);
- if(k==='remove'){takePart(i,j,b,item);refreshTools();paintLot();return}
- const cost=planTools[k][1];
- if(stockProgress(cost)<1)return siteMessage('Не хватает материалов. '+toolsNote(k));
- const ground=plotTerrain(i,j),furniture=['bed','bench','chest','furnace'].includes(k);
- const insideStarter=ground==='home'&&x>=232&&x<=708&&y>=192&&y<=528&&!(x>550&&y<370);
- if(ground&&!(insideStarter&&furniture)){
-  return siteMessage(ground==='tree'?'Сначала сруби дерево рядом с этой клеткой.':ground==='home'?'Стены, пол и крышу ставь на поляне за домом.':'Здесь нельзя строить. Выбери свободную клетку.');
+ const patch=fields.find(a=>a.garden&&a.x===x&&a.y===y);
+ if(k==='remove'&&patch){
+  if(patch.planted&&t>=patch.readyAt)return siteMessage('Сначала собери урожай кнопкой действия у грядки.');
+  if(patch.planted)seedCount++;
+  fields.splice(fields.indexOf(patch),1);
+  if(!field){refreshTools();paintLot()}return siteMessage('Грядка убрана.');
  }
- if(k==='roof'){
+ if(k==='remove'){takePart(i,j,b,item);if(!field){refreshTools();paintLot()}return}
+ const cost=planTools[k][1];
+ const discount=cost==='planks'&&s.trade==='builder'&&(s.buildCredit||0)>=3;
+ if(!discount&&stockProgress(cost)<1)return siteMessage('Не хватает материалов. '+toolsNote(k));
+ const furniture=isFurniture(k);
+ for(const [u,w] of cellsFor(i,j,k,orientation)){
+  if(!field&&(u>=lotX+11||w>=lotY+9))return siteMessage('Обе клетки кровати должны быть на плане. Поверни её.');
+  if(k==='crop'&&patch&&!patch.planted)continue;
+  const problem=validSite(u,w,k);
+  if(problem)return siteMessage(k==='bed'?'Кровати нужны две клетки. '+problem:problem);
+ }
+ if(k==='pine'){
+  const old=trees.find(a=>a.cut&&cellOf(a.x)===i&&cellOf(a.y)===j);
+  const sapling={x,y,height:26,seed:i*173+j*7919,cut:false,garden:true,grownAt:t+35};
+  if(old)Object.assign(old,sapling);else trees.push(sapling);
+ }else if(k==='crop'){
+  const f=patch||{x,y,garden:true};if(!patch)fields.push(f);
+  sowField(f);
+ }else if(k==='roof'){
   if(b.roof)return siteMessage('Здесь уже есть крыша.');
   if(!b.floor&&!b.part)return siteMessage('Сначала поставь стену или настели пол.');
   b.roof=true;
@@ -3360,28 +3915,29 @@ function buildTile(i,j){
   if(b.floor)return siteMessage('Пол уже готов.');
   b.floor=true;
  }else{
-  if(b.part||item||stationsPlaced.some(a=>Math.abs(x-a.x)<51&&Math.abs(y-a.y)<51&&(a.z||0)<15))
-   return siteMessage('Клетка занята. Разбери деталь или выбери другое место.');
-  const box=[x-28,y-28,x+28,y+28];
-  if(overlaps(p.x,p.y,11,box)||[...animals,...villageResidents,botAlly,localAlly,...remoteFigures].some(a=>a&&overlaps(a.x,a.y,10,box)))
-   return siteMessage('Здесь кто-то стоит. Выбери соседнюю клетку.');
-  if(walls.some(r=>box[0]<r[2]&&box[2]>r[0]&&box[1]<r[3]&&box[3]>r[1]))return siteMessage('Мешает другая стена.');
+
   if(furniture){
-   stationsPlaced.push({x,y,z:0,type:k});
+   const station={x,y,z:0,type:k};if(k==='bed')station.vertical=!!orientation;
+   stationsPlaced.push(station);
   }else{
    b.part=k;
    if(k==='door'){
     const solid=(a,d)=>atTile(i+a,j+d)?.part;
     const sides=solid(-1,0)||solid(1,0),ends=solid(0,-1)||solid(0,1);
-    b.vertical=verticalDoor??!!(ends&&!sides);b.open=false;
+    b.vertical=orientation??!!(ends&&!sides);b.open=false;
    }
    updateWall(b);
   }
  }
  if(b.floor||b.part||b.roof)tileMap.set(key,b);
- changeProgress(cost,-1);
- siteMessage(planTools[k][0]+' · готово. '+(k==='door'?'Подойди и нажми E, чтобы открыть.':furniture?'Подойди и нажми E, чтобы использовать.':'Осталось досок · '+farm.planks));
- refreshTools();paintLot();
+ if(discount){
+  (b.savedBoard??={})[k]=true;s.buildCredit-=3;
+ }else{
+  if(cost==='planks'&&s.trade==='builder'){s.buildCredit=(s.buildCredit||0)+1;(b.paid??={})[k]=true}
+  changeProgress(cost,-1);
+ }
+ siteMessage(planTools[k][0]+' · готово. '+(isPlant(k)?'Семян осталось · '+seedCount:discount?'Строитель сберёг доску.':k==='door'?'Подойди и нажми E, чтобы открыть.':furniture?'Подойди и нажми E, чтобы использовать.':'Осталось досок · '+farm.planks));
+ if(!field){refreshTools();paintLot();if(siteMode==='guide'&&!pendingParts().length)siteMessage('Дом готов! Все детали совпадают с прототипом.')}
 }
 
 // Draw the same tiles on the plan and in the overhead game view.
@@ -3401,7 +3957,11 @@ function tileArt(ctx,x,y,size,b,item,terrain='',plan=false){
    fill(0,0,100,100,'#847054');fill(0,0,100,5,'#9e8867');fill(0,48,100,4,'#67573d');
   }
   if(terrain==='tree'){
-   dot(50,62,37,'#203f30');dot(45,48,36,'#2c5b37');dot(37,40,24,'#47864a');dot(55,28,15,'#659848');
+   fill(43,69,14,24,'#ad7744');
+   for(let n=0;n<3;n++){
+    ctx.fillStyle=['#123c31','#257052','#82c76a'][n];ctx.beginPath();
+    ctx.moveTo(50,34-n*15);ctx.lineTo(8+9*n,80-19*n);ctx.lineTo(92-9*n,80-19*n);ctx.fill();
+   }
   }
   if(terrain==='ore'||terrain==='mine'){
    dot(42,58,24,'#415048');dot(63,55,19,'#988e74');dot(41,48,21,'#cdc4a3');
@@ -3427,14 +3987,24 @@ function tileArt(ctx,x,y,size,b,item,terrain='',plan=false){
  }
  if(item){
   const k=item.type;
-  fill(8,13,84,77,'#34251f');
   if(k==='bed'){
-   fill(11,18,78,66,'#f5dbb1');fill(15,24,22,52,'#fff5cf');fill(40,18,49,66,'#c44f44');fill(45,19,7,65,'#f99467');
+   ctx.save();
+   if(item.vertical){ctx.translate(100,0);ctx.rotate(Math.PI/2)}
+   const left=item.foot?0:5,right=item.foot?95:100;
+   fill(left,9,right-left,82,'#572d20');fill(left,15,right-left,70,'#e6b885');
+   fill(left,19,right-left,62,'#bb4941');fill(left,19,right-left,9,'#ef7763');
+   if(!item.foot){
+    fill(11,17,45,66,'#fff3d2');fill(15,23,34,54,'#fffcf2');fill(60,20,9,60,'#ffc589');
+   }else{fill(75,16,11,68,'#8d352d');fill(86,9,10,82,'#79462a')}
+   ctx.restore();
   }else if(k==='furnace'){
+   fill(8,13,84,77,'#34251f');
    fill(13,17,74,68,'#848f86');fill(17,21,66,12,'#bfcbc0');fill(23,41,54,36,'#342a27');fill(29,57,42,16,'#e75c2a');fill(43,48,13,25,'#ffda70');
   }else if(k==='chest'){
+   fill(8,13,84,77,'#34251f');
    fill(12,17,76,65,'#c07938');fill(12,18,76,10,'#f0b567');fill(12,42,76,9,'#663923');fill(41,40,18,20,'#fff090');
   }else{
+   fill(8,13,84,77,'#34251f');
    fill(11,15,78,70,'#a86a3e');
    for(let j=0;j<3;j++)for(let i=0;i<3;i++)fill(16+24*i,19+21*j,19,16,'#ecc58b');
   }
@@ -3448,13 +4018,22 @@ function tileArt(ctx,x,y,size,b,item,terrain='',plan=false){
 }
 function paintLot(){
  const ctx=plot.getContext('2d');
+ const ghost=siteMode==='guide'?pendingParts():[],draft=siteMode==='draft';
  for(let row=0;row<9;row++)for(let col=0;col<11;col++){
   const i=lotX+col,j=lotY+row,x=col*100,y=row*100;
-  ctx.fillStyle=(i+j)%2?'#426343':'#496e49';ctx.fillRect(x,y,100,100);
-  ctx.strokeStyle='#bdd9a534';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,98,98);
-  tileArt(ctx,x,y,100,atTile(i,j),furnitureAt(i,j),plotTerrain(i,j),true);
+  ctx.fillStyle=draft?((i+j)%2?'#194557':'#1d4c5d'):((i+j)%2?'#426343':'#496e49');ctx.fillRect(x,y,100,100);
+  ctx.strokeStyle=draft?'#86ccdf57':'#bdd9a534';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,98,98);
+  if(draft){
+   const parts=draftsAt(i,j);
+   if(parts.length)planArt(ctx,i,j,parts);
+   else{ctx.fillStyle='#9ae2ef44';ctx.fillRect(x+45,y+49,10,2);ctx.fillRect(x+49,y+45,2,10)}
+  }else{
+   const item=furnitureAt(i,j);
+   tileArt(ctx,x,y,100,atTile(i,j),item?.type==='bed'?bedShape(item,i,j):item,plotTerrain(i,j),true);
+   const parts=ghost.filter(b=>covers(b,i,j));if(parts.length)planArt(ctx,i,j,parts,true);
+  }
  }
- for(const a of [...animals,p]){
+ for(const a of draft?[]:[...animals,p]){
   const x=(a.x/lotSize-lotX)*100,y=(a.y/lotSize-lotY)*100;
   if(x<0||y<0||x>1100||y>900)continue;
   if(a!==p){ctx.font='52px system-ui';ctx.textAlign='center';ctx.fillText(a.type,x,y+17);continue}
@@ -3462,19 +4041,26 @@ function paintLot(){
   ctx.arc(0,0,31,0,Math.PI*2);ctx.fill();ctx.fillStyle='#246777';ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);ctx.fill();
   ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-12,-14);ctx.lineTo(-7,0);ctx.lineTo(-12,14);ctx.closePath();ctx.fillStyle='#fff6c5';ctx.fill();ctx.restore();
  }
- if(lotHover){ctx.strokeStyle=selectedPart==='remove'?'#ff997e':'#ffe2a4';ctx.lineWidth=6;ctx.strokeRect((lotHover.i-lotX)*100+4,(lotHover.j-lotY)*100+4,92,92)}
+ if(lotHover){
+  const {i,j}=lotHover,part=siteMode==='guide'?ghost.find(b=>covers(b,i,j)):null;
+  const tiles=part?cellsFor(part.i,part.j,part.k,part.v):cellsFor(i,j,siteMode==='guide'?'':selectedPart,bedVertical);
+  const invalid=selectedPart==='bed'&&siteMode!=='guide'&&tiles.some(([u,w])=>u>=lotX+11||w>=lotY+9||(draft?draftsAt(u,w).some(b=>layers(b.k)===1):validSite(u,w,'bed')));
+  ctx.strokeStyle=invalid||selectedPart==='remove'?'#ff997e':'#ffe2a4';ctx.lineWidth=6;
+  for(const [u,w] of tiles)ctx.strokeRect((u-lotX)*100+4,(w-lotY)*100+4,92,92);
+ }
 }
 function plotPoint(e){
  const bounds=plot.getBoundingClientRect();
  return {i:lotX+Math.floor((e.clientX-bounds.left)*11/bounds.width),j:lotY+Math.floor((e.clientY-bounds.top)*9/bounds.height)};
 }
 plot.onpointermove=e=>{
+ if(modelOn)return dragModel(e);
  if(e.pointerType!=='mouse')return;
  const next=plotPoint(e);
  if(next.i!==lotHover?.i||next.j!==lotHover?.j){lotHover=next;paintLot()}
 };
-plot.onpointerleave=()=>{lotHover=null;paintLot()};
-plot.onclick=e=>{const {i,j}=plotPoint(e);buildTile(i,j)};
+plot.onpointerleave=()=>{lotHover=null;if(!modelOn)paintLot()};
+plot.onclick=e=>{const {i,j}=plotPoint(e);if(!modelOn)clickPlan(i,j)};
 
 function nearbyHouseUse(){
  if((p.z||0)>10)return null;
@@ -3482,7 +4068,7 @@ function nearbyHouseUse(){
  const offer=(kind,a,d,name,reach)=>{
   if(d<reach&&(!best||d<best.d))best={kind,a,d,name};
  };
- for(const a of stationsPlaced)if((a.z||0)<15)offer(a.type,a,dist(a,p),a.type==='bed'?'Спать':labelsProgress[a.type],65);
+ for(const a of stationsPlaced)if((a.z||0)<15)offer(a.type,a,stationDistance(a),a.type==='bed'?'Спать':labelsProgress[a.type],65);
  for(let i=cellOf(p.x)-2;i<=cellOf(p.x)+2;i++)for(let j=cellOf(p.y)-2;j<=cellOf(p.y)+2;j++){
   const a=atTile(i,j);if(a?.part!=='door')continue;
   offer('door',a,Math.hypot(midCell(i)-p.x,midCell(j)-p.y),a.open?'Закрыть дверь':'Открыть дверь',59);
@@ -3493,7 +4079,7 @@ function nearbyHouseUse(){
 function useHouseThing({kind,a}){
  if(kind==='door'){
   const x=midCell(a.i),y=midCell(a.j),dx=a.vertical?5:28,dy=a.vertical?28:5;
-  if(a.open&&overlaps(p.x,p.y,11,[x-dx,y-dy,x+dx,y+dy]))return say('Отойди на шаг от двери.');
+  if(a.open&&[p,...spiders,...visitors].some(v=>!v.climb&&overlaps(v.x,v.y,15,[x-dx,y-dy,x+dx,y+dy])))return say('В проёме кто-то стоит.');
   a.open=!a.open;updateWall(a);say(a.open?'Дверь открыта.':'Дверь закрыта.');
  }else if(kind==='sand'){
   a.left--;farm.sand++;say('Песок +1 · переплавь его в печке с углём.');
@@ -3529,12 +4115,20 @@ window.drawContext=()=>{
   g.fillStyle='#ffe1a4';g.font='bold 18px system-ui';g.textAlign='center';g.fillText('E · '+use.name,500,503);g.restore();
  }
 };
+function drawBedTop(a){
+ for(const [i,j] of stationCells(a))tileArt(g,i*lotSize,j*lotSize,lotSize,null,bedShape(a,i,j));
+}
 function drawTileMap(){
  for(const b of tileMap.values()){
   const x=b.i*lotSize,y=b.j*lotSize;if(Math.abs(x-p.x)>1100||Math.abs(y-p.y)>680)continue;
-  tileArt(g,x,y,lotSize,b,furnitureAt(b.i,b.j));
+  const a=furnitureAt(b.i,b.j);
+  tileArt(g,x,y,lotSize,b,a?.type==='bed'?null:a);
  }
- for(const a of stationsPlaced)if(!atTile(cellOf(a.x),cellOf(a.y)))tileArt(g,a.x-28,a.y-28,lotSize,null,a);
+ for(const a of stationsPlaced){
+  if(a.type==='bed')drawBedTop(a);
+  else if(!atTile(cellOf(a.x),cellOf(a.y)))tileArt(g,a.x-28,a.y-28,lotSize,null,a);
+ }
+ fieldGhosts(null);
  for(const a of resources)if(a.type==='sand'&&a.left){circle(a.x,a.y,24,'#d7b272');circle(a.x-3,a.y-6,16,'#f9d892')}
  for(const d of mobDrops)if(d.type==='wool'||d.type==='meat')icon(d.type==='wool'?'🧶':'🥩',d.x,d.y,21);
 }
@@ -3591,8 +4185,10 @@ function drawCustomHouse(face){
   const {x,y,type}=a,h=a.z||0;
   const block=(u,v,z,U,V,Z,col,top)=>solid(x+u,y+v,h+z,x+U,y+V,h+Z,col,top);
   if(type==='bed'){
-   block(-26,-18,2,26,18,12,'#805537');block(-24,-16,12,24,16,22,'#d6b999','#f3dbb4');
-   block(-24,-16,22,9,16,25,'#ab4235','#db6148');block(10,-14,22,23,14,27,'#ffedc7');
+   const plank=(u,v,z,U,V,Z,col,top)=>a.vertical?block(v,u,z,V,U,Z,col,top):block(u,v,z,U,V,Z,col,top);
+   plank(-26,-22,3,82,22,12,'#805537');plank(-25,-21,12,81,21,22,'#d6b999','#f3dbb4');
+   plank(4,-21,22,80,21,26,'#ab4235','#db6148');plank(-22,-18,22,2,18,29,'#ffedc7');
+   plank(-27,-22,0,-23,22,34,'#8f542f');plank(79,-22,0,83,22,23,'#764023');
   }else if(type==='chest'){
    block(-22,-17,0,22,17,24,'#8e5029');block(-23,-18,24,23,18,27,'#49351f');
    block(-23,-18,27,23,18,36,'#bf7739','#dfa45a');block(-4,-19,19,4,19,30,'#ffd468');
@@ -3608,6 +4204,7 @@ function drawCustomHouse(face){
    for(let u=-21;u<=9;u+=15)for(let v=-21;v<=9;v+=15)flat(x+u,y+v,x+u+13,y+v+13,h+42.3,'#edbd77');
   }
  }
+ fieldGhosts(face);
 }
 function markHomes(){
  const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100;
@@ -3632,9 +4229,249 @@ prepareMaterials();
 Object.assign(labelsProgress,{door:'Дверь',glass:'Стекло',sand:'Песок',wool:'Шерсть'});
 Object.assign(iconsProgress,{door:'🚪',glass:'🪟',sand:'⏳',wool:'🧶'});
 recipesProgress.push({id:'door',name:'Дверь',cells:['planks','planks','','planks','planks','','planks','planks',''],out:1});
+
+// Roles are part of the player's save. Animals, plants and tiles retain their own progress.
+const professions={
+ logger:['🪓','Лесоруб','За одно дерево получаешь 5 брёвен вместо 3.'],
+ miner:['⛏️','Шахтёр','Двойная добыча из природных залежей и стен шахты.'],
+ builder:['🏠','Строитель','Каждая четвёртая деталь из досок бесплатна.'],
+ guard:['🛡️','Воин','На 30% меньше урона. Удары и стрелы сильнее на 5.'],
+ farmer:['🌱','Фермер','Урожай за 25 секунд, 3 плода. Можно разводить животных.']
+};
+const trades=document.createElement('dialog'),tradeOpen=document.createElement('button');
+trades.id='trades';tradeOpen.id='tradeOpen';
+trades.innerHTML='<header><h2>Профессии</h2><button id="tradeDone">Готово</button></header><div id="tradeList"></div><button id="breed">Вырастить детёныша · 2 плода</button><p id="tradeHint"></p>';
+document.body.append(trades);
+planOpen.after(tradeOpen);
+for(const [id,[icon,name,hint]] of Object.entries(professions)){
+ const b=document.createElement('button');b.className='trade';b.dataset.trade=id;
+ b.innerHTML='<span>'+icon+'</span><b>'+name+'</b><small>'+hint+'</small>';
+ b.onclick=()=>{s.trade=id;paintTrades();saveForestRun()};
+ el('tradeList').append(b);
+}
+function paintTrades(){
+ const chosen=professions[s.trade];
+ tradeOpen.textContent=chosen?chosen[0]+' '+chosen[1]+' · профессии':'Профессии';
+ for(const b of el('tradeList').children)b.setAttribute('aria-pressed',String(b.dataset.trade===s.trade));
+ el('breed').hidden=s.trade!=='farmer';
+ el('tradeHint').textContent=s.trade==='farmer'?'Подойди к паре взрослых животных одного вида. Подойдут овцы, коровы, курицы или кролики. Плодов: '+(s.fruit||0):'Выбери профессию. Её можно сменить в любой момент.';
+}
+tradeOpen.onclick=()=>{
+ if(gamePaused||mineOpen||startMenuOpen||s.hp<=0)return;
+ closeInventory();keys={};paintTrades();trades.showModal();
+};
+el('tradeDone').onclick=()=>trades.close();
+trades.onclose=()=>{last=performance.now();keys={};c.focus({preventScroll:true})};
+el('breed').onclick=()=>{
+ const hint=el('tradeHint');
+ if(s.trade!=='farmer'||!(s.fruit>=2)){hint.textContent='Сначала собери два плода на грядке.';return}
+ const herd=animals.filter(a=>['🐑','🐄','🐔','🐇'].includes(a.type)&&a.hp!==0&&!(a.restUntil>t)&&dist(a,p)<145&&clearPath(a,p));
+ const parent=herd.find(a=>herd.some(b=>a!==b&&a.type===b.type));
+ if(!parent){hint.textContent='Подойди к двум взрослым животным одного вида. После рождения им нужен день отдыха.';return}
+ const mate=herd.find(a=>a!==parent&&a.type===parent.type);
+ const spot=Array.from({length:12},(_,n)=>({x:p.x+42*Math.cos(n*Math.PI/6),y:p.y+42*Math.sin(n*Math.PI/6)}))
+  .find(q=>allyFree(q.x,q.y)&&clearPath(p,q)&&animals.every(a=>dist(a,q)>20));
+ if(!spot){hint.textContent='Рядом тесно. Найди свободную поляну.';return}
+ s.fruit-=2;parent.restUntil=mate.restUntil=t+180;
+ animals.push({...spot,type:parent.type,homeX:spot.x,homeY:spot.y,heading:0,phase:t,tamed:false,hp:20,restUntil:t+180,youngUntil:t+180});
+ hint.textContent='В семье пополнение! '+parent.type+' Вырастет через день. Осталось плодов: '+s.fruit;saveForestRun();
+};
+paintTrades();
+function mineYield(type,report){
+ const n=s.trade==='miner'?2:1;
+ inv[type]+=n;
+ const flint=type==='stone';
+ if(flint)s.flint=(s.flint||0)+1;
+ report(({stone:'Камень',ore:'Руда',diamond:'Алмаз',coal:'Уголь'})[type]+' +'+n+(flint?' · кремень +1':''));
+}
+function sowField(f){
+ f.planted=true;f.duration=s.trade==='farmer'?25:45;f.readyAt=t+f.duration;
+}
+function chopTree(a){
+ if(a.grownAt>t)return say('Ёлка растёт. Ещё '+Math.ceil(a.grownAt-t)+' с.');
+ const n=(s.trade==='logger'?5:3)+(crafted.axe?1:0);
+ a.cut=true;s.wood+=n;seedCount++;say('Брёвна +'+n+' · семя +1. Посадить ёлку можно в меню стройки.');
+}
+Object.assign(labelsProgress,{seed:'Семена',thread:'Нить',feather:'Перо',flint:'Кремень',bow:'Лук',arrows:'Стрелы',spear:'Железное копьё',axe:'Топор'});
+Object.assign(iconsProgress,{seed:'🌱',thread:'🕸️',feather:'🪶',flint:'🪨',bow:'🏹',arrows:'➶',spear:'🔱',axe:'🪓'});
+recipesProgress.push(
+ {id:'bow',name:'Лук',cells:['','sticks','thread','sticks','','thread','','sticks','thread'],out:1,hint:'Нити выпадают из пауков. Для выстрела нажми «Стрелять» или Y.'},
+ {id:'arrows',name:'Стрелы',cells:['','flint','','','sticks','','','feather',''],out:4,hint:'Кремень даёт добыча камня. Подойди к курице за пером.'},
+ {id:'spear',name:'Железное копьё',cells:['','iron','','','sticks','','','sticks',''],out:1,hint:'Дальше бьёт по монстрам. Урон 25. Лучшее оружие выбирается само.'},
+ {id:'axe',name:'Топор',cells:['planks','planks','','planks','sticks','','','sticks',''],out:1,hint:'Ещё одно бревно с каждого дерева.'}
+);
+function equipKit(){Object.assign(crafted,{bow:0,arrows:0,spear:0,axe:0})}
+equipKit();
+
+// Sweep the full path, including the closing edge of a door. A corner is not a passage.
+function clearPath(a,b,r=1){
+ const dx=b.x-a.x,dy=b.y-a.y;
+ function crosses(x,y,X,Y){
+  if(Math.max(a.x,b.x)<x-r||Math.min(a.x,b.x)>X+r||Math.max(a.y,b.y)<y-r||Math.min(a.y,b.y)>Y+r)return false;
+  const tx=dx?(x-r-a.x)/dx:-Infinity,ux=dx?(X+r-a.x)/dx:Infinity;
+  const ty=dy?(y-r-a.y)/dy:-Infinity,uy=dy?(Y+r-a.y)/dy:Infinity;
+  return Math.max(0,Math.min(tx,ux),Math.min(ty,uy))<=Math.min(1,Math.max(tx,ux),Math.max(ty,uy));
+ }
+ const [[x,y],[X,Y]]=doorSegment();
+ return !crosses(x,y,X,Y)&&!walls.some(w=>crosses(w[0],w[1],w[2],w[3]));
+}
+const steps4=[[0,-1],[0,1],[1,0],[-1,0]];
+function spiderSpawn(x,y){
+ if(x<20||x>15980||y<20||y>11980||inVillage(x,y)||houseContains(x,y,0))return false;
+ if(x>168&&x<772&&y>128&&y<592)return false;
+ if(!clearPath({x,y},{x,y},18))return false;
+ const i=cellOf(x),j=cellOf(y);
+ return !atTile(i,j)&&steps4.every(([u,v])=>!atTile(i+u,j+v));
+}
+// A single reverse breadth-first search serves every spider pursuing this player.
+// Only a bounded interior can have a roof or floor breach. An outside garden is not a breach.
+let spiderMap=null;
+function spiderRoutes(){
+ const i=cellOf(p.x),j=cellOf(p.y);
+ if(spiderMap&&spiderMap.i===i&&spiderMap.j===j&&spiderMap.until>t)return spiderMap;
+ const start={i,j,x:midCell(i),y:midCell(j)},queue=[start],seen=new Map([[lotKey(i,j),start]]);
+ let exit=false,breach=null,structure=false;
+ for(let n=0;n<queue.length;n++){
+  const cur=queue[n],tile=atTile(cur.i,cur.j);
+  if(tile?.floor||tile?.roof)structure=true;
+  if(!tile?.part&&(!tile?.floor||!tile.roof)&&!breach)breach={...cur,roof:!!tile?.floor};
+  for(const [u,v] of steps4){
+   const x=cur.i+u,y=cur.j+v,key=lotKey(x,y);
+   if(Math.abs(x-i)>12||Math.abs(y-j)>12){exit=true;continue}
+   if(seen.has(key))continue;
+   const next=atTile(x,y);if(next?.part&&!next.open){structure=true;continue}
+   const cell={i:x,j:y,x:midCell(x),y:midCell(y),next:cur};
+   seen.set(key,cell);queue.push(cell);
+  }
+ }
+ return spiderMap={i,j,seen,breach:!exit&&structure?breach:null,until:t+.8};
+}
+function moveSpider(a,dt){
+ if(a.stunUntil>t)return;
+ keepSpiderOutside(a);
+ const d=dist(a,p);
+ if(d>850&&!a.climb)return;
+ let target=p;
+ if(a.climb||!clearPath(a,p,15)){
+  const map=spiderRoutes(),here=map.seen.get(lotKey(cellOf(a.x),cellOf(a.y)));
+  if(a.climb){
+   const hole=map.breach;
+   if(!hole||hole.i!==a.climb.i||hole.j!==a.climb.j||hole.roof!==a.climb.roof){
+    Object.assign(a,{x:a.climb.fromX,y:a.climb.fromY,z:0,climb:null});return;
+   }
+   const u=Math.min(1,(t-a.climb.start)/a.climb.duration);
+   const q=Math.max(0,Math.min(1,(u-.2)/.6));
+   a.x=a.climb.fromX+(hole.x-a.climb.fromX)*q;a.y=a.climb.fromY+(hole.y-a.climb.fromY)*q;
+   a.z=(hole.roof?108:-34)*Math.min(1,u*5,(1-u)*5);
+   if(u>=1){a.climb=null;a.z=0}
+   return;
+  }
+  if(here){
+   if(here.next)target=clearPath(a,here.next,15)?here.next:here;
+  }else if(map.breach&&d<320){
+   const {i,j,roof}=map.breach;
+   if(t>=nextWeb){
+    a.climb={i,j,roof,fromX:a.x,fromY:a.y,start:t,duration:3+dist(a,map.breach)/60};
+    nextWeb=t+12;say(roof?'Паук лезет через дыру в крыше!':'Паук пробирается под полом!');
+   }
+   return;
+  }
+ }
+ a.heading=Math.atan2(target.y-a.y,target.x-a.x);
+ if(d<=31&&Math.abs(p.z||0)<20&&clearPath(a,p)){takeSurvivalHit(a,6);return}
+ const step=Math.min(dist(a,target),32*dt),x=a.x+Math.cos(a.heading)*step,y=a.y+Math.sin(a.heading)*step;
+ if(!(x>176&&x<764&&y>136&&y<584)&&clearPath(a,{x,y},15)){a.x=x;a.y=y}
+}
+
+let shots=[],nextShot=0,nextWeb=0,nextBrood=0;
+const shootButton=document.createElement('button');
+shootButton.id='shoot';shootButton.hidden=true;tradeOpen.after(shootButton);
+function shoot(source,target,enemy){
+ const d=dist(source,target)||1;
+ shots.push({x:source.x,y:source.y,dx:(target.x-source.x)/d,dy:(target.y-source.y)/d,
+  remaining:610,enemy,damage:enemy?9:s.trade==='guard'?25:20});
+}
+function drawHeldBow(){
+ if(!crafted.bow||fieldMode)return;
+ const pull=Math.max(0,Math.min(1,(nextShot-t)/.55));
+ g.save();g.translate(865,447+pull*17);g.rotate(-.28);
+ g.lineCap='round';
+ const line=(color,w,points)=>{
+  g.strokeStyle=color;g.lineWidth=w;g.beginPath();
+  for(const [x,y] of points)g.lineTo(x,y);
+  g.stroke();
+ };
+ const arc=[[32,-119],[-21,-70],[-48,-21],[-48,22],[-21,72],[32,120]];
+ line('#3f251b',17,arc);line('#b37439',11,arc);line('#ffca72',4,arc.slice(0,3));
+ line('#f2ecd1',2,[arc[0],[46-pull*14,0],arc.at(-1)]);
+ line('#522f21',18,arc.slice(2,4));
+ if(crafted.arrows){
+  line('#473425',8,[[-104,0],[45,0]]);line('#ffc784',4,[[-104,0],[45,0]]);
+  line('#d2e2dd',5,[[-95,-7],[-111,0],[-95,7]]);
+ }
+ g.restore();
+}
+function fireBow(){
+ if(!crafted.bow||gamePaused||startMenuOpen||mineOpen||!invPanel.hidden||siteDialog.open||trades.open||s.hp<=0||nextShot>t)return;
+ if(!crafted.arrows)return say('Стрелы закончились. На верстаке соедини кремень, палку и перо.');
+ if(upstairs)return say('Для стрельбы спустись вниз.');
+ let best=null,score=Infinity;
+ for(const a of [...visitors,...spiders]){
+  const d=dist(p,a),diff=Math.cos(Math.atan2(a.y-p.y,a.x-p.x)-angle);
+  if(d>600||a.climb||(window.firstPerson&&diff<.8)||!clearPath(p,a,2))continue;
+  const cost=d+(window.firstPerson?500*(1-diff):0);
+  if(cost<score){best=a;score=cost}
+ }
+ if(!best)return say(window.firstPerson?'Повернись к монстру. Стрела не потрачена.':'Нет видимой цели вблизи. Стрела не потрачена.');
+ crafted.arrows--;nextShot=t+.55;shoot(p,best,false);
+}
+shootButton.onclick=fireBow;
+addEventListener('keydown',e=>{
+ if(e.code==='KeyY'&&!e.repeat&&e.target?.tagName!=='INPUT')fireBow();
+});
+function updateArrows(dt){
+ shootButton.hidden=!crafted.bow;
+ const text='🏹 Стрелять · Y · '+(crafted.arrows||0);
+ if(shootButton.textContent!==text)shootButton.textContent=text;
+ if(t%180<=60){shots=[];return}
+ if(!remoteMode)for(const a of visitors){
+  if(!a.skeleton||a.stunUntil>t||(p.z||0)>20)continue;
+  const d=dist(a,p);if(d<45||d>490||!clearPath(a,p,2))continue;
+  a.nextVolley??=t+1.3;
+  if(t>=a.nextVolley){shoot(a,p,true);a.nextVolley=t+3.6}
+ }
+ shots=shots.filter(q=>{
+  const step=Math.min((q.enemy?235:490)*dt,q.remaining);
+  const end={x:q.x+q.dx*step,y:q.y+q.dy*step};
+  if(!clearPath(q,end,2))return false;
+  const targets=q.enemy?[p]:[...visitors,...spiders];
+  for(const a of targets){
+   if((a.z||0)>20||a.climb||segmentDistance(a.x,a.y,[q.x,q.y],[end.x,end.y])>16||!clearPath(q,a))continue;
+   if(q.enemy)takeSurvivalHit(q,q.damage);
+   else hitCharacter(a,'mob',q,false,q.damage);
+   return false;
+  }
+  Object.assign(q,end);q.remaining-=step;return q.remaining>0;
+ });
+}
+function drawShots(face){
+ for(const q of shots){
+  const pt=(u,v,z)=>[q.x+u*q.dx-v*q.dy,q.y+u*q.dy+v*q.dx,z];
+  const color=q.enemy?'#ff8158':'#ffdf87';
+  if(face){
+   face([pt(-19,0,32),pt(0,0,32),pt(0,0,35),pt(-19,0,35)],color);
+   face([pt(-19,-1,34),pt(0,-1,34),pt(0,1,34),pt(-19,1,34)],color);
+   face([pt(4,0,34),pt(-4,0,30),pt(-4,0,38)],'#eff6fa');
+  }else{
+   g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(q.dy,q.dx));rect(-19,-2,20,4,color);
+   g.fillStyle='#fff6d1';g.beginPath();g.moveTo(6,0);g.lineTo(-3,5);g.lineTo(-3,-5);g.fill();g.restore();
+  }
+ }
+}
 const beforeSiteReset=reset;
 reset=function(){
- restoreTiles([]);beforeSiteReset();prepareMaterials();activeChest=null;closeInventory();
+ restorePlan(null);stopField();
+ restoreTiles([]);beforeSiteReset();prepareMaterials();activeChest=null;equipKit();shots=[];nextShot=0;nextWeb=0;nextBrood=0;paintTrades();closeInventory();
 };
 
 // Keep the full forest run in this browser so a page refresh can resume it.
@@ -3646,7 +4483,7 @@ function saveForestRun(){
   const save={version:1,savedAt:Date.now(),p,s,t,chapter,upstairs,angle,worldZoom,firstPerson:window.firstPerson,walkAngle:window.walkAngle,viewPitch:window.viewPitch||0,
    trees,animals,petIndex:animals.indexOf(pet),shadows,supplies,farm,inv,resources,canes,stationsPlaced,crafted,mobDrops,bones,rotten,eyes,webs,
    dugMines,activeMineIndex:dugMines.indexOf(activeMine),mineOpen,mineAngle,mineZoom,placedTorches,hunger,hungerClock,regenClock,lastSurvivalHit,seedCount,
-   fields,playerHouse,buildingTiles:[...tileMap.values()],villageHomes:villageHomes.map(h=>({x:h.x,y:h.y,open:h.open,manualUntil:h.manualUntil||0,playerWasInside:!!h.playerWasInside,playerDoorHold:!!h.playerDoorHold})),
+   fields,playerHouse,blueprint:{parts:blueprint,x:planOrigin?.i,y:planOrigin?.j},buildingTiles:[...tileMap.values()],villageHomes:villageHomes.map(h=>({x:h.x,y:h.y,open:h.open,manualUntil:h.manualUntil||0,playerWasInside:!!h.playerWasInside,playerDoorHold:!!h.playerDoorHold})),
    residents:villageResidents.map(v=>({x:v.x,y:v.y,heading:v.heading,phase:v.phase,mode:v.mode,resting:v.resting,hp:v.hp,recoverAt:v.recoverAt,homeX:v.home.x,homeY:v.home.y})),
    doorOpen,doorSwing,mainDoorManualUntil,botEnabled,localEnabled,botAlly,localAlly,mapWaypoint,destination,routeOn,worldMapView,cameraAngles,cameraZoom};
   localStorage.setItem(forestSaveKey,JSON.stringify(save));lastForestSave=performance.now();
@@ -3669,6 +4506,7 @@ function restoreForestRun(){
   restoreTiles(save.buildingTiles);addSand();
   if(playerHouse&&Array.isArray(playerHouse.walls)){for(const wall of [...playerHouse.walls,playerHouse.doorWall])if(wall&&!walls.includes(wall))walls.push(wall);if(playerHouse.open){const i=walls.indexOf(playerHouse.doorWall);if(i>=0)walls.splice(i,1)}}
   for(const h of villageHomes){const state=save.villageHomes?.find(v=>v.x===h.x&&v.y===h.y);if(!state)continue;h.open=!!state.open;h.manualUntil=Number(state.manualUntil)||0;h.playerWasInside=!!state.playerWasInside;h.playerDoorHold=!!state.playerDoorHold;const i=walls.indexOf(h.doorWall);if(h.open){if(i>=0)walls.splice(i,1)}else if(i<0)walls.push(h.doorWall)}
+  restorePlan(save.blueprint);upgradeBeds();
   resetResidents();for(const state of save.residents||[]){const v=villageResidents.find(a=>a.home.x===state.homeX&&a.home.y===state.homeY);if(v)Object.assign(v,state,{home:v.home})}
   doorOpen=!!save.doorOpen;doorSwing=Number(save.doorSwing)||0;mainDoorManualUntil=Number(save.mainDoorManualUntil)||0;
   botEnabled=!!save.botEnabled;localEnabled=!!save.localEnabled;botAlly=save.botAlly||null;localAlly=save.localAlly||null;
@@ -3684,7 +4522,7 @@ if(restoreForestRun()){
  startMenuOpen=false;el('startMenu').hidden=true;
  el('resumeGame').hidden=false;el('resumeGame').textContent='Вернуться к игре';
  say('Сохранённая игра продолжена.');
- refreshRoomBar();paintHunger();paintInventory();mapDraw();
+ paintTrades();refreshRoomBar();paintHunger();paintInventory();mapDraw();
 }
 const resetBeforeForestSave=reset;
 reset=function(){try{localStorage.removeItem(forestSaveKey)}catch{}resetBeforeForestSave();loadedForestSave=false;saveForestRun()};
