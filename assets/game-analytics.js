@@ -1,7 +1,9 @@
 /* Shared, optional analytics. Game code never waits for the network. */
 (() => {
  'use strict';
- const endpoint='https://buitznzbhxuobphaabrv.supabase.co/rest/v1/rpc/';
+ const forestApi=document.currentScript?.dataset.forestApi;
+ const localForest=forestApi!==undefined&&(!!forestApi||!['https://rayan.im','https://www.rayan.im'].includes(location.origin));
+ const endpoint=localForest?(forestApi||location.origin)+'/api/stats/':'https://buitznzbhxuobphaabrv.supabase.co/rest/v1/rpc/';
  const key='sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK';
  const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
  const uuid=()=>crypto.randomUUID();
@@ -15,7 +17,7 @@
  let game=null,playing=()=>false,session=uuid(),seconds=0,started=false,lastInput=0,lastTick=performance.now(),previousActive=false,inflight=false,lastSent=-1;
  let vote=null,summary,buttons=[],status,acknowledged=false;
  const held=new Set();
- async function rpc(name,body={},keepalive=false){const r=await fetch(endpoint+name,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),keepalive,signal:keepalive?undefined:AbortSignal.timeout(10000)});if(!r.ok)throw Error('analytics unavailable');return r.json()}
+ async function rpc(name,body={},keepalive=false){const r=await fetch(endpoint+name,{method:'POST',headers:{...(!localForest?{apikey:key}:{}),'Content-Type':'application/json'},body:JSON.stringify(body),keepalive,signal:keepalive?undefined:AbortSignal.timeout(10000)});if(!r.ok)throw Error('analytics unavailable');return r.json()}
  function optedOut(){return storage.get('rayan-metrics-off')==='1'}
  function active(){try{return started&&!document.hidden&&document.hasFocus()&&!optedOut()&&playing()&&(held.size>0||performance.now()-lastInput<60000)}catch{return false}}
  async function send(keepalive=false){

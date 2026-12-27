@@ -1,10 +1,14 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Лесной дом</title>
-<script src="/assets/game-analytics.js" defer></script><style>
+<script src="/assets/game-analytics.js" data-forest-api="" defer></script><style>
 *{box-sizing:border-box}body{margin:0;background:#142521;color:#f6e8cb;font:16px system-ui}main{max-width:1100px;margin:auto;padding:16px}h1{margin:0;color:#ffcf80;font-size:30px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.hud{display:flex;gap:12px;flex-wrap:wrap;background:#253c34;padding:10px;border-radius:12px}canvas{width:100%;display:block;border:3px solid #53634b;border-radius:14px;background:#233b29;touch-action:none}.bar{height:8px;background:#15251d;border-radius:8px;overflow:hidden;width:110px}.bar i{display:block;background:#ec7965;height:100%}button{background:#e8bc78;color:#302217;border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer}button:active{background:#c59b5b}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.note{background:#253c34;padding:12px;border-radius:10px;min-height:48px;color:#ffdf9f}.small{font-size:14px;color:#bdd1bd}.pad{display:none;grid-template-columns:repeat(3,44px);gap:4px}.pad button{padding:9px}.pad button:first-child{grid-column:2}@media(pointer:coarse){.pad{display:grid}}
 
 body{background:#101d19}main{max-width:1450px;padding:10px}header{margin-bottom:5px}h1{font-size:23px}.hud{padding:6px 10px;gap:14px}.controls{margin:7px 0;gap:5px}.controls button{padding:7px 11px;font-size:14px}
 #stage{position:relative}#msg{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:80%;background:#172820e8;pointer-events:none;min-height:0;padding:8px 13px;font-size:15px;z-index:2}#msg:empty{display:none}.small{font-size:13px;margin:5px 0;color:#b8cdbb}
-#mapPanel{position:fixed;inset:0;background:#101b16bd;z-index:5;display:grid;place-items:center;padding:12px}#mapPanel[hidden]{display:none}#mapCard{background:#263e32;border:2px solid #718564;border-radius:15px;padding:14px;width:min(760px,96vw)}#mapCanvas{border-radius:8px;cursor:crosshair}#mapCard header{margin-bottom:8px}#mapCard p{margin:6px 0}
+#mapPanel{position:fixed;inset:0;background:#101b16bd;z-index:5;display:grid;place-items:center;padding:12px}#mapPanel[hidden]{display:none}#mapCard{max-height:94dvh;overflow:auto;max-width:100%;background:#263e32;border:2px solid #718564;border-radius:15px;padding:14px;width:min(760px,96vw)}#mapCanvas{border-radius:8px;cursor:crosshair}#mapCard header{margin-bottom:8px}#mapCard p{margin:6px 0}
+#friendMap{padding:10px 12px;border-radius:10px;background:#142f32;margin:9px 0;font-size:14px;color:#c3edf2}
+#friendList{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
+#friendList button{padding:10px;color:#18323c;background:#99e8ef}
+#friendList button[aria-pressed=true]{background:#ffe89a}
 
 @media(pointer:fine){main{max-width:1450px}#game{max-height:70vh;object-fit:contain}#stage{background:#18291e;border-radius:14px}}
 details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:max-content}
@@ -25,13 +29,18 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 #lessonBody{display:grid;gap:8px;margin:16px 0}
 #lessonBody button{background:#ffcf80;color:#12333a;padding:12px;font-weight:bold}
 #lessonBody button:disabled{opacity:.55}
+#lessonBody.diary{grid-template-columns:1fr repeat(5,minmax(0,1fr));align-items:center;text-align:center;gap:4px;font-size:13px}
+#lessonBody.diary button{padding:10px 0;font-size:17px}
+#lessonBody.diary span:nth-child(6n+1){text-align:left}
+#diaryToggle{float:right;background:#a6e8cd;color:#173b34}
+#classroom h2{margin-top:5px}
 </style>
-<dialog id="classroom" aria-label="Школа"><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
-<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
+<dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
+<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
- if(el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
+ if(document.getElementById('easel')?.open||el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
  if(document.getElementById('trades')?.open){e.stopImmediatePropagation();return}
  if(document.getElementById('worksite')?.open){
   e.stopImmediatePropagation();
@@ -201,7 +210,7 @@ let ground=g.createLinearGradient(0,hor,0,H);ground.addColorStop(0,night?'#38453
 function cam(v){let dx=v[0]-p.x,dy=v[1]-p.y,side=dx*(-sn)+dy*cs,up=v[2]-eye,forward=dx*cs+dy*sn,pitch=window.viewPitch||0,c=Math.cos(pitch),s=Math.sin(pitch);return [side,up*c-forward*s,up*s+forward*c]}
 function proj(v){let depth=Math.max(8,v[2]);return [500+v[0]*focal/depth,hor-v[1]*focal/depth]}
 let list=[];
-function face(pts,color){let a=pts.map(cam),z=a.reduce((s,v)=>s+v[2],0)/a.length;let out=[];
+function face(pts,color,plane){let a=pts.map(cam),z=plane?cam(plane)[2]:a.reduce((s,v)=>s+v[2],0)/a.length;let out=[];
 for(let i=0;i<a.length;i++){let b=a[i],d=a[(i+1)%a.length],ib=b[2]>=8,id=d[2]>=8;if(ib)out.push(b);if(ib!==id){let k=(8-b[2])/(d[2]-b[2]);out.push(b.map((v,j)=>v+(d[j]-v)*k))}}
 if(out.length<3)return;let xy=out.map(proj);list.push({z,draw(){g.fillStyle=color;g.beginPath();xy.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}})}
 function box(x,y,z,X,Y,Z,colors){let [a,b,d]=colors;face([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],a);face([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],a);face([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],b);face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],b);face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],d)}
@@ -427,6 +436,7 @@ function mapDraw(){
  if(p.x<3200&&p.y<2100){mg.fillStyle='#80ffac';mg.beginPath();mg.arc(p.x*sx,p.y*sy,6,0,7);mg.fill()}
 }
 function chooseStation(i){
+ followedFriend=null;
  destination=i;routeOn=i!==0;
  const base=[[480,610],[690,650],[950,430],[1200,580],[1600,850],[1950,1060],[2350,1450]];
  trail=base;
@@ -973,6 +983,7 @@ function changeProgress(k,n){
 }
 const paintBeforeProgress=paintInventory;
 paintInventory=function(){
+ if(invPage==='exchange'){showExchange();return}
  if(invPage==='chest'){showChest();return}
  if(invPage!=='bench'&&invPage!=='personal'){
   paintBeforeProgress();
@@ -1852,6 +1863,58 @@ window.updateVisitors=dt=>{
  }
 };
 </script><script>
+let followedFriend=null;
+const friendName=id=>String(id).slice(0,3).toUpperCase();
+function followFriend(id){
+ followedFriend=followedFriend===id?null:id;
+ if(followedFriend){
+  worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';
+  routeOn=false;mapWaypoint=null;
+ }
+ mapDraw();
+}
+function updateFriends(){
+ const panel=el('friendMap'),list=el('friendList');
+ panel.hidden=!world;
+ if(!world)return;
+ el('myMarker').textContent='Ты · '+friendName(roomId)+'   /   В комнате · '+(remoteFigures.length+1);
+ if(followedFriend&&!remoteFigures.some(a=>a.id===followedFriend)){
+  followedFriend=null;say('Друг вышел из комнаты.');
+ }
+ for(const btn of [...list.children])if(!remoteFigures.some(a=>a.id===btn.dataset.id))btn.remove();
+ for(const a of remoteFigures){
+  let btn=[...list.children].find(button=>button.dataset.id===a.id);
+  if(!btn){
+   btn=document.createElement('button');btn.dataset.id=a.id;
+   btn.onclick=()=>followFriend(a.id);list.append(btn);
+  }
+  const picked=followedFriend===a.id;
+  btn.setAttribute('aria-pressed',String(picked));
+  btn.textContent=(picked?'✓ ':'К игроку ')+friendName(a.id)+' · '+Math.round(dist(p,a)/40)+' м';
+ }
+ el('friendTip').textContent=!remoteFigures.length?'Отправь другу код комнаты.':followedFriend?'Стрелка ведёт к другу. Нажми ещё раз, чтобы отключить её.':'Выбери друга, чтобы видеть направление и расстояние.';
+}
+function drawFriends(){
+ if(!world)return;
+ updateFriends();
+ const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100;
+ mg.save();
+ for(const a of remoteFigures){
+  const x=a.x*sx,y=a.y*sy;
+  if(x>720||y>440)continue;
+  const picked=a.id===followedFriend;
+  if(picked){
+   mg.strokeStyle='#8feaff';mg.lineWidth=3;mg.setLineDash([6,5]);
+   mg.beginPath();mg.moveTo(p.x*sx,p.y*sy);mg.lineTo(x,y);mg.stroke();mg.setLineDash([]);
+  }
+  mg.fillStyle=picked?'#ffe89a':'#84edff';mg.strokeStyle='#143b45';mg.lineWidth=3;
+  mg.beginPath();mg.arc(x,y,7,0,Math.PI*2);mg.fill();mg.stroke();
+  const tx=Math.max(26,Math.min(694,x)),ty=y<36?y+24:y-22;
+  mg.fillStyle='#10303c';mg.fillRect(tx-23,ty-13,46,24);
+  mg.fillStyle='#ddfaff';mg.textAlign='center';mg.font='bold 17px system-ui';mg.fillText(friendName(a.id),tx,ty+5);
+ }
+ mg.restore();
+}
 let mapWaypoint=null;
 const mapBeforeWaypoints=mapDraw;
 mapDraw=function(){
@@ -1875,6 +1938,7 @@ mapDraw=function(){
  }
 };
 function setMapWaypoint(x,y){
+ followedFriend=null;
  mapWaypoint={x:Math.max(0,Math.min(16000,x)),y:Math.max(0,Math.min(12000,y))};
  routeOn=false;mapDraw();
 }
@@ -1891,7 +1955,7 @@ mapCanvas.onclick=e=>{
 const villageMapButton=document.createElement('button');villageMapButton.textContent='🟢 К деревне';
 villageMapButton.onclick=()=>{worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';setMapWaypoint(villagePoint.x,villagePoint.y)};
 el('mapCard').append(villageMapButton);
-el('clearRoute').addEventListener('click',()=>{mapWaypoint=null;mapDraw()});
+el('clearRoute').addEventListener('click',()=>{followedFriend=null;mapWaypoint=null;mapDraw()});
 const contextBeforeWaypoint=window.drawContext;
 window.drawContext=()=>{
  contextBeforeWaypoint();
@@ -1904,11 +1968,13 @@ window.drawContext=()=>{
 const contextBeforeVillageBeacon=window.drawContext;
 window.drawContext=()=>{
  contextBeforeVillageBeacon();
- const dx=villagePoint.x-p.x,dy=villagePoint.y-p.y,d=Math.hypot(dx,dy);
+ const friend=followedFriend&&remoteFigures.find(a=>a.id===followedFriend);
+ const target=friend||villagePoint;
+ const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
  const dir=Math.atan2(dy,dx)-angle;
  g.save();g.fillStyle='rgba(20,35,27,.88)';g.beginPath();g.roundRect(758,8,232,42,9);g.fill();
  g.translate(780,29);g.rotate(dir-Math.PI/2);g.fillStyle='#9dffae';g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-3,0);g.lineTo(-8,8);g.closePath();g.fill();g.restore();
- g.fillStyle='#c1ffbd';g.font='600 16px system-ui';g.textAlign='left';g.fillText('Деревня · '+Math.round(d/40)+' м',800,35);
+ g.fillStyle='#c1ffbd';g.font='600 16px system-ui';g.textAlign='left';g.fillText((friend?'Друг '+friendName(friend.id):'Деревня')+' · '+Math.round(d/40)+' м',800,35);
 };
 </script><style>
 #allyPanel[hidden]{display:none}
@@ -2430,22 +2496,51 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 #startCard{width:min(510px,96vw);max-height:94vh;overflow:auto;background:#263d30;border:2px solid #80916b;border-radius:18px;padding:20px;color:#ffedc8}
 #startCard h2{color:#ffcf80;margin:0 0 8px}
 #startOptions{display:grid;gap:8px;margin:12px 0}
-#startCard input{width:100%;padding:10px;border-radius:8px;background:#172820;color:#fff0d0;border:1px solid #82956f;font:inherit}
+#savedRooms{display:grid;gap:7px}
+#savedRooms .entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#savedRooms button{text-align:left;overflow-wrap:anywhere;padding:10px}
+#savedRooms .rename{background:#436757;color:#fff4d5}
+#savedRooms form{display:grid;gap:8px;padding:10px;border-radius:10px;background:#162e24}
+#savedRooms form[hidden]{display:none}
+#savedRooms small{display:block;color:#264437;font-weight:500;letter-spacing:1px}
+#roomBar span{overflow-wrap:anywhere;max-width:100%}#startCard input{width:100%;padding:10px;border-radius:8px;background:#172820;color:#fff0d0;border:1px solid #82956f;font:inherit}
+.roomStatus{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:6px 0;padding:8px 12px;color:#c2f5d6;background:#163e31;border-radius:10px;font:600 14px/1.4 system-ui;text-align:left}
+.roomStatus[hidden],.roomStatus button[hidden]{display:none}
+.roomStatus[data-tone=wait]{background:#47381e;color:#ffe4a3}
+.roomStatus[data-tone=warn]{background:#512d22;color:#ffd9bc}
+.roomStatus span{min-width:0;overflow-wrap:anywhere}
+.roomStatus button{font:600 14px system-ui;min-height:44px;padding:8px 12px;background:#ffe4ad;color:#342617}
+#menuStatus,#buildStatus{position:sticky;top:0;z-index:2}
+#radioPanel{padding:12px;border:1px solid #578e88;border-radius:12px;background:#123937;margin-bottom:8px;color:#eff8ef}
+#radioPanel[data-call=true]{position:sticky;top:4px;z-index:4;box-shadow:0 5px 16px #07181277}
+#radioPanel[hidden],#radioPanel [hidden]{display:none}
+#radioLine,#radioKeys,#radioChoices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#radioState{color:#8ee4d4}
+#radioPanel button{padding:11px 14px;min-height:44px;background:#a0e9ce;color:#163a30}
+#radioPanel #radioEnd{background:#304d4a;color:#fff4db;border:1px solid #749896}
+#radioKeys,#radioChoices:not(:empty){margin:8px 0}
+#radioPanel[data-sending=true]{border-color:#ff997e;background:#472821}
+#radioPanel #radioMic[aria-pressed=true]{background:#ff997e;color:#321b11}
+#radioHint{font-size:14px}
 #roomBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#304b35;padding:8px;border-radius:9px;color:#ffedc8;margin:6px 0}
 </style>
 <script>
-window.RayanRoomConfig={host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"};
+const forestApi=document.querySelector('script[data-forest-api]').dataset.forestApi;
+const forestOrigin=forestApi||location.origin;
+// GitHub Pages has no API. An explicit server always takes precedence.
+const hostedRooms=!forestApi&&['https://rayan.im','https://www.rayan.im'].includes(location.origin)
+ ?{host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"}:null;
 let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
 let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0,roomMessageRef=1,roomMobSerial=0;
-document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="12" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
-el('roomInput').inputMode='numeric';el('roomInput').maxLength=8;
+document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Копия построек останется в комнате. Любой с кодом сможет войти и строить без тебя.</p><div id="savedRooms"></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="19" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
+el('roomInput').maxLength=24;
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
 document.querySelector('main > header').before(roomBar);
 const roomLabel=document.createElement('span');roomBar.append(roomLabel);
 roomLabel.style.cssText='font-size:20px;font-weight:700;user-select:all';
 const createRoomBarButton=document.createElement('button');createRoomBarButton.textContent='Создать комнату';roomBar.append(createRoomBarButton);
 createRoomBarButton.onclick=()=>el('startHost').click();
-const joinBarInput=document.createElement('input');joinBarInput.id='roomJoinBarInput';joinBarInput.placeholder='Код друга';joinBarInput.maxLength=8;joinBarInput.inputMode='numeric';
+const joinBarInput=document.createElement('input');joinBarInput.id='roomJoinBarInput';joinBarInput.placeholder='Код друга';joinBarInput.maxLength=24;
 joinBarInput.setAttribute('aria-label','Код комнаты друга');
 joinBarInput.style.cssText='padding:8px;border-radius:8px;background:#172820;color:#fff0d0;border:1px solid #82956f;font:inherit;width:130px';
 roomBar.append(joinBarInput);
@@ -2462,18 +2557,20 @@ roomLabel.tabIndex=0;
 const shareRoom=document.createElement('button');shareRoom.textContent='Скопировать ссылку';roomBar.append(shareRoom);
 const roomMenu=document.createElement('button');roomMenu.textContent='Меню';roomBar.append(roomMenu);
 function refreshRoomBar(){
+ drawRadio();
  roomBar.hidden=false;
- roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?'Код комнаты · '+roomCode:'Игра без комнаты';
+ roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?((world&&localRoomName(roomCode))||'Код комнаты')+' · '+roomCode:'Игра без комнаты';
  createRoomBarButton.hidden=!!roomReady;
  joinBarInput.hidden=!!roomReady;joinBarButton.hidden=!!roomReady;
  copyCodeButton.hidden=!roomReady;copyCodeButton.textContent='Скопировать код';
- shareRoom.hidden=!roomReady;
+ shareRoom.hidden=!roomReady;leaveWorld.hidden=!world;
 }
 function startStatus(s){
  el('startStatus').textContent=s;
  if(s)roomLabel.textContent=s;
 }
 function showStartMenu(){
+ endRadio();
  startMenuOpen=true;el('startMenu').hidden=false;el('resumeGame').hidden=false;keys={};allyHeld.clear();
  startStatus(roomCode?'Комната '+roomCode:'');
 }
@@ -2482,9 +2579,13 @@ function hideStartMenu(){
  refreshRoomBar();
 }
 allyOpen.onclick=showStartMenu;roomMenu.onclick=showStartMenu;
-el('resumeGame').onclick=hideStartMenu;
+el('resumeGame').onclick=()=>{
+ if(joiningWorld)return;
+ if(world&&!roomReady)return reconnectWorld(world).then(()=>{if(world&&roomReady)hideStartMenu()});
+ hideStartMenu();
+};
 addEventListener('keydown',e=>{
- if(startMenuOpen){e.stopImmediatePropagation();if(e.code==='Escape'&&!el('resumeGame').hidden){e.preventDefault();hideStartMenu()}}
+ if(startMenuOpen){e.stopImmediatePropagation();if(!joiningWorld&&(!world||roomReady)&&e.code==='Escape'&&!el('resumeGame').hidden){e.preventDefault();hideStartMenu()}}
 },true);
 function setCompanions(bot,local){
  botEnabled=bot;localEnabled=local;botAlly=bot?makeAlly():null;localAlly=local?makeAlly():null;resetBotPlan();allyHeld.clear();
@@ -2497,7 +2598,7 @@ function newBuildSync(){
 let builds=newBuildSync();
 function buildingRows(){
  const rows=new Map();
- for(const b of tileMap.values())rows.set('t'+lotKey(b.i,b.j),[b.i,b.j,!!b.floor,!!b.roof,b.part||'',!!b.vertical,!!b.open]);
+ for(const b of tileMap.values())rows.set('t'+lotKey(b.i,b.j),[b.i,b.j,!!b.floor,!!b.roof,b.part||'',!!b.vertical,!!b.open,...(b.art?[b.art]:[])]);
  for(const a of stationsPlaced)if(isFurniture(a.type)&&!a.z){
   const i=cellOf(a.x),j=cellOf(a.y);
   rows.set('f'+lotKey(i,j),[i,j,a.type,!!a.vertical,!!nonemptyChest(a)||!!a.roomLocked]);
@@ -2509,7 +2610,7 @@ function rowKey(r){
  const [i,j,k]=r;
  if(!Number.isInteger(i)||!Number.isInteger(j)||i<0||j<0||i>284||j>213)return;
  if(r.length===5&&isFurniture(k)&&typeof r[3]==='boolean'&&typeof r[4]==='boolean')return 'f'+lotKey(i,j);
- if(r.length===7&&['','wall','glass','door'].includes(r[4])&&[k,r[3],r[5],r[6]].every(v=>typeof v==='boolean')&&(k||r[3]||r[4]))return 't'+lotKey(i,j);
+ if((r.length===7||r.length===8&&r[4]==='wall'&&validMural(r[7]))&&['','wall','glass','door'].includes(r[4])&&[k,r[3],r[5],r[6]].every(v=>typeof v==='boolean')&&(k||r[3]||r[4]))return 't'+lotKey(i,j);
 }
 const sameRow=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function buildDelta(before,after){
@@ -2522,12 +2623,15 @@ function buildDelta(before,after){
 }
 function applyBuildings(rows){
  const current=buildingRows();
+ // A transfer only changes cargo. It must not replace the open chest model.
+ if(world)for(const r of current.values())if(r[2]==='chest')r[4]=false;
  for(const [old,r] of buildDelta(current,rows)){
   const [i,j]=r||old;
-  if((r||old).length===7){
+  if((r||old).length>=7){
    const key=lotKey(i,j),b=tileMap.get(key)||{i,j};
    if(r){
     Object.assign(b,{floor:r[2],roof:r[3],part:r[4],vertical:r[5],open:r[4]==='door'&&r[6]});
+    if(r[7])b.art=r[7];else delete b.art;
     tileMap.set(key,b);
    }else{tileMap.delete(key);delete b.part}
    updateWall(b);
@@ -2559,6 +2663,12 @@ function acceptBuilds(msg){
   const [old,r]=pair,key=rowKey(r||old);
   if(!key||(old&&rowKey(old)!==key)||!sameRow(rows.get(key)||null,old))continue;
   if(key[0]==='f'&&(old?.[4]||r?.[4]))continue;
+  if(!sameRow(old?.[7],r?.[7])){
+   const art=old?.[7],next=r?.[7];
+   if(!canRepaint(art,msg.id))continue;
+   if(next&&next[1]!== (art?.[1]||msg.id))continue;
+   if(art&&next&&art[1]!==msg.id&&art[2]!==next[2])continue;
+  }
   if(r)rows.set(key,r);else rows.delete(key);
  }
  // Disallow overlapping furniture and walls, including the second half of a bed.
@@ -2603,7 +2713,600 @@ function receiveBuildings(msg){
  applyBuildings(rows);
 }
 
+// Permanent rooms use server snapshots and per-cell compare-and-swap. Realtime
+// only carries positions, enemies and revision notifications, never save authority.
+let world=null,joiningWorld=false;
+const worldPattern=/^[A-HJ-NP-Z2-9]{16}$/;
+const roomHistoryKey='forest-invitations-v1';
+const savedRooms=el('savedRooms');
+const roomStatuses=[];
+function addRoomStatus(after,id){
+ const box=document.createElement('div'),label=document.createElement('span'),retry=document.createElement('button');
+ box.className='roomStatus';box.id=id;box.hidden=true;
+ label.setAttribute('role','status');label.setAttribute('aria-atomic','true');
+ retry.textContent='Повторить';retry.type='button';
+ retry.onclick=()=>{
+  if(!world)return;
+  if(retry.textContent==='Понятно'){world.conflict=false;paintRoomStatus();return}
+  if(!roomReady)reconnectWorld(world);
+  if(world.playerError)savePlayer(world);
+  world.retryAt=0;world.checkAt=0;flushWorld();
+ };
+ box.append(label,retry);after.after(box);roomStatuses.push({box,label,retry});
+}
+addRoomStatus(roomBar,'roomStatus');
+addRoomStatus(el('startCard').querySelector('h2'),'menuStatus');
+addRoomStatus(el('inventoryCard').querySelector('header'),'bagStatus');
+addEventListener('DOMContentLoaded',()=>addRoomStatus(el('worksite').querySelector('header'),'buildStatus'));
+function paintRoomStatus(){
+ const w=world;
+ if(!w?.base){for(const {box} of roomStatuses)box.hidden=true;return}
+ const online=roomReady&&roomJoined&&roomSocket?.readyState===WebSocket.OPEN;
+ const pending=w.dirty||w.pending||w.flight;
+ const checking=w.recheck||w.wanted>w.version;
+ const issue=[w.storageError,w.playerError,w.journalError].filter(Boolean).join(' · ');
+ const restored=Date.now()<w.restoredUntil;
+ const link=!online?(w.connecting?'Восстанавливаем связь…':'Связь с игроками прервалась'):
+  restored?'Связь восстановлена':'На связи';
+ let save=pending?'Есть несохранённые изменения':!online||checking?'Ждём сверки мира':'Мир сохранён';
+ if(issue)save=issue+(pending?' · Есть несохранённые изменения':'');
+ else if(pending&&w.busy)save='Сохраняем изменения…';
+ else if(w.conflict&&!pending)save='Спорную клетку оставили как в комнате. Проверь постройку.';
+ if(w.conflict&&(pending||issue))save+=' · Проверь спорную клетку.';
+ const tone=!online||issue||w.conflict?'warn':pending||checking?'wait':'ok';
+ const text=link+' · '+save;
+ for(const {box,label,retry} of roomStatuses){
+  box.hidden=false;
+  if(label.textContent!==text)label.textContent=text;
+  if(box.dataset.tone!==tone)box.dataset.tone=tone;
+  const acknowledge=w.conflict&&online&&!pending&&!checking&&!issue;
+  const title=acknowledge?'Понятно':'Повторить';
+  if(retry.textContent!==title)retry.textContent=title;
+  retry.hidden=!!(w.connecting||w.busy||online&&!issue&&!acknowledge);
+ }
+}
+function scheduleReconnect(w){
+ clearTimeout(w.reconnectTimer);
+ w.reconnectTimer=setTimeout(()=>reconnectWorld(w),3000);
+}
+async function reconnectWorld(w){
+ if(world!==w||roomReady||w.connecting)return;
+ if(joiningWorld){scheduleReconnect(w);return}
+ clearTimeout(w.reconnectTimer);
+ w.connecting=true;paintRoomStatus();
+ try{
+  await connectRoom(w.channel,'resident',w);
+  if(w!==world||!roomReady)return;
+  roomJoined=true;roomCode=w.code;w.restoredUntil=Date.now()+6500;
+  w.checkAt=0;w.retryAt=0;w.recheck={};
+  refreshRoomBar();startStatus('');residentTick();
+ }catch{
+  if(w===world)scheduleReconnect(w);
+ }finally{
+  w.connecting=false;paintRoomStatus();
+ }
+}
+const leaveWorld=document.createElement('button');
+leaveWorld.textContent='Выйти из комнаты';leaveWorld.hidden=true;
+leaveWorld.onclick=()=>startLocal(false,false);
+roomBar.append(leaveWorld);
+function localRoomName(code){
+ try{return localStorage.getItem('forest-title:'+code)||''}catch{return ''}
+}
+function recentRooms(add){
+ let rooms=[];
+ try{
+  rooms=JSON.parse(localStorage.getItem(roomHistoryKey)||'[]').filter(v=>worldPattern.test(v));
+  if(add){
+   rooms=[add,...rooms.filter(c=>c!==add)].slice(0,8);
+   localStorage.setItem(roomHistoryKey,JSON.stringify(rooms));
+  }
+ }catch{}
+ savedRooms.replaceChildren();
+ if(rooms.length)savedRooms.append('Мои комнаты на этом устройстве');
+ for(const code of rooms){
+  const row=document.createElement('div'),form=document.createElement('form');
+  row.className='entry';form.hidden=true;
+  const btn=document.createElement('button'),edit=document.createElement('button');
+  const label=localRoomName(code),short=document.createElement('small');
+  short.textContent='Код · '+code;
+  btn.append(label||'Войти в комнату',short);btn.onclick=()=>enterWorld(code);
+  edit.className='rename';edit.textContent=label?'Изменить':'Назвать';
+  const input=document.createElement('input'),submit=document.createElement('button');
+  input.value=label;input.maxLength=28;input.placeholder='Например, Лес у реки';
+  input.setAttribute('aria-label','Личное название комнаты');submit.textContent='Сохранить';
+  edit.onclick=()=>{
+   form.hidden=!form.hidden;edit.setAttribute('aria-expanded',String(!form.hidden));
+   if(!form.hidden){input.focus();input.select()}
+  };
+  form.onsubmit=e=>{
+   e.preventDefault();
+   try{
+    localStorage.setItem('forest-title:'+code,input.value.trim());
+    recentRooms();refreshRoomBar();
+   }catch{startStatus('Название не сохранилось. Проверь место в браузере.')}
+  };
+  row.append(btn,edit);form.append('Название видно только тебе',input,submit);savedRooms.append(row,form);
+ }
+}
+recentRooms();
+function worldKey(w){return 'forest-player-v1:'+w.channel}
+// Store the intent and, if a reply is outstanding, the intermediate value too.
+// A player may undo a wall while its first write is still travelling.
+function localEdits(w,rows){
+ const edits=new Map(buildDelta(w.base,rows).map(pair=>[cellKey(pair[0]||pair[1]),pair]));
+ for(const [old,sent] of w.flight||[]){
+  const id=cellKey(old||sent);
+  edits.set(id,[old,rows.get(id)??null,sent]);
+ }
+ return [...edits.values()];
+}
+function journalWorld(w,changes){
+ w.dirty=changes.length>0;
+ const k=worldKey(w)+'-pending';
+ try{
+  const raw=w.dirty?JSON.stringify(changes):'';
+  if(raw!==w.journal){
+   if(raw)localStorage.setItem(k,raw);else localStorage.removeItem(k);
+   w.journal=raw;
+  }
+  w.journalError='';
+ }catch{w.journalError='Нет места для копии на устройстве'}
+}
+function mergeEdits(w,base,edits){
+ const merged=new Map(base);
+ for(const [old,r,sent] of edits){
+  const id=cellKey(r||old||sent),saved=base.get(id)??null;
+  if(sameRow(saved,r))continue;
+  if(!sameRow(saved,old)&&!sameRow(saved,sent)){
+   w.conflict=true;continue;
+  }
+  if(r)merged.set(id,r);else merged.delete(id);
+ }
+ return merged;
+}
+function recoverWorld(w){
+ let pending=[];
+ try{pending=JSON.parse(localStorage.getItem(worldKey(w)+'-pending')||'[]')}catch{}
+ applyWorld(mergeEdits(w,w.base,pending));
+ journalWorld(w,localEdits(w,worldRows()));
+}
+function savePlayer(w){
+ try{
+  localStorage.setItem(worldKey(w),JSON.stringify({p,s,angle,chapter,inv,farm,crafted,seedCount,hunger,bones,eyes,webs,rotten,t,pending:w.pending,claimed:w.claimed}));
+  lastForestSave=performance.now();
+  if(w.playerError){w.playerError='';paintRoomStatus()}
+  return true;
+ }catch{w.playerError='Личный прогресс не записан. Освободи место на устройстве';paintRoomStatus();return false}
+}
+function loadPlayer(w){
+ let data;
+ try{data=JSON.parse(localStorage.getItem(worldKey(w)))}catch{}
+ if(!data)return;
+ w.pending=data.pending;w.claimed=data.claimed;
+ p=data.p;s=data.s;angle=data.angle;chapter=data.chapter;inv=data.inv;farm=data.farm;crafted=data.crafted;
+ seedCount=data.seedCount;hunger=data.hunger;bones=data.bones;eyes=data.eyes;webs=data.webs;rotten=data.rotten;t=data.t;
+ upstairs=p.z>=85;
+}
+async function worldRequest(w,op,changes,leaving=false){
+ const body=JSON.stringify({op,player:w.player,code:w.code,version:w.version,changes});
+ const url=hostedRooms?'https://'+hostedRooms.host+'/functions/v1/forest-world':forestOrigin+'/api/forest-world';
+ const headers={'Content-Type':'application/json'};
+ if(hostedRooms)headers.apikey=hostedRooms.key;
+ const res=await fetch(url,{
+  method:'POST',headers,body,
+  keepalive:leaving&&body.length<60000,signal:AbortSignal.timeout(12000)
+ });
+ if(!res.ok&&res.status!==409)throw Error(String(res.status));
+ const data=await res.json();
+ if(!Number.isSafeInteger(data.version))throw Error('response');
+ return {...data,conflict:res.status===409};
+}
+function cellKey(r){
+ if(r[2]==='cut')return 'c'+r[0];
+ if(r[2]==='pine'||r[2]==='crop')return 'g'+lotKey(r[0],r[1]);
+ return rowKey(r);
+}
+function worldRows(){
+ const rows=buildingRows();
+ // Only the empty chest model is copied out of a private save.
+ for(const r of rows.values())if(r[2]==='chest')r[4]=false;
+ function plant(a,type,seconds){
+  const i=cellOf(a.x),j=cellOf(a.y);
+  a.roomReadyAt??=Date.now()+Math.round(Math.max(0,seconds)*1000);
+  rows.set('g'+lotKey(i,j),[i,j,type,type==='crop'&&!a.planted?0:a.roomReadyAt]);
+ }
+ trees.forEach((a,i)=>{
+  if(a.garden?a.replacedTree:a.cut)rows.set('c'+i,[i,0,'cut']);
+  if(a.garden&&!a.cut)plant(a,'pine',(a.grownAt??t)-t);
+ });
+ for(const f of fields)if(f.garden)plant(f,'crop',(f.readyAt??t)-t);
+ return rows;
+}
+function applyWorld(rows){
+ const buildings=new Map();
+ for(const [id,r] of rows)if(id[0]==='f'||id[0]==='t')buildings.set(id,r);
+ applyBuildings(buildings);
+ for(const [old,r] of buildDelta(worldRows(),rows)){
+  const [i,j,kind,ready]=r||old;
+  if(kind==='cut'){if(trees[i]&&!trees[i].garden)trees[i].cut=!!r;continue}
+  if(kind!=='pine'&&kind!=='crop')continue;
+  const here=a=>a.garden&&inCell(a,i,j);
+  const index=fields.findIndex(here);
+  if(index>=0)fields.splice(index,1);
+  const pine=trees.find(here);
+  if(pine)pine.cut=true;
+  if(!r)continue;
+  const a={x:midCell(i),y:midCell(j),garden:true,roomReadyAt:ready};
+  const due=t+Math.max(0,(ready-Date.now())/1000);
+  if(kind==='crop')fields.push({...a,planted:!!ready,readyAt:due});
+  else{
+   const next={...a,grownAt:due,height:26,seed:i*173+j*7919,cut:false};
+   if(pine)Object.assign(pine,next);else trees.push(next);
+  }
+ }
+ growPines();
+ if(siteDialog.open){refreshTools();paintLot()}
+}
+function readCells(data){return new Map(data.cells.map(r=>[cellKey(r),r]))}
+function notifyWorld(w){
+ roomSend({type:'revision',id:roomId,version:w.version});
+}
+async function flushWorld(leaving=false){
+ const w=world;
+ if(!w?.base)return;
+ let rows=worldRows();
+ journalWorld(w,localEdits(w,rows));
+ paintRoomStatus();
+ if(w.busy){
+  if(!leaving)return;
+  await w.busy;
+  if(w!==world||w.busy)return;
+  rows=worldRows();
+ }
+ const changes=buildDelta(w.base,rows);
+ // A failed patch could already be committed. Read before retrying it.
+ const action=!w.flight&&w.pending;
+ const op=w.flight?'read':action?'cargo':changes.length?'patch':'read';
+ if(op==='read'&&!w.flight&&!w.storageError&&(leaving||w.wanted<=w.version&&Date.now()<w.checkAt))return;
+ if(!leaving&&Date.now()<w.retryAt)return;
+ if(op==='patch'){w.flight=changes;journalWorld(w,localEdits(w,rows))}
+ const checking=w.recheck;
+ w.busy=(async()=>{
+  try{
+   const data=await worldRequest(w,op,op==='read'?undefined:action||changes,leaving);
+   if(w!==world)return;
+   if(data.version<w.version||(!data.cells&&(op!=='read'||data.version!==w.version))||
+      action&&!(data.cargo?.receipt?.seq>=action.seq))throw Error('response');
+   if(data.cells){
+    const base=readCells(data),current=worldRows();
+    const edits=op==='patch'&&!data.conflict?buildDelta(rows,current):localEdits(w,current);
+    const merged=mergeEdits(w,base,edits);
+    if(data.conflict&&!action){
+     // An occupied second bed cell can also invalidate the placement.
+     for(const [,r] of edits){
+      if(!r)continue;
+      const id=cellKey(r);
+      if(!sameRow(merged.get(id),r))continue;
+      const overlap=id[0]==='f'&&cellsFor(r[0],r[1],r[2],r[3]).some(([i,j])=>base.get('t'+lotKey(i,j))?.[4])||
+       id[0]==='t'&&r[4]&&[...base].some(([k,v])=>k[0]==='f'&&cellsFor(v[0],v[1],v[2],v[3]).some(([i,j])=>i===r[0]&&j===r[1]));
+      if(overlap){
+       if(base.has(id))merged.set(id,base.get(id));else merged.delete(id);
+       w.conflict=true;
+      }
+     }
+    }
+    if(buildDelta(current,merged).length)applyWorld(merged);
+    const refused=op==='patch'&&data.conflict&&data.version===w.version;
+    w.base=base;w.version=data.version;
+    receiveCargo(w,data.cargo);
+    if(refused)throw Error('refused');
+    if(op!=='read'||w.flight)notifyWorld(w);
+   }
+   if(w.storageError)w.restoredUntil=Date.now()+6500;
+   w.storageError='';w.flight=null;w.retryAt=0;
+   if(checking===w.recheck){w.recheck=false;w.checkAt=Date.now()+30000}
+  }catch(error){
+   if(w!==world)return;
+   w.retryAt=Date.now()+5000;
+   if(w.pending){w.itemNote='Нет подтверждения. Повторяем без двойного списания…';refreshCargo()}
+   w.storageError=error.message==='413'?'Нет места в комнате':
+    error.message==='refused'?'Комната отклонила правку. Проверь постройку':
+    'Нет ответа от хранилища. Повторим автоматически';
+   if(['413','refused'].includes(error.message))w.flight=null;
+  }
+ })();
+ paintRoomStatus();
+ await w.busy;
+ w.busy=null;
+ if(w!==world)return;
+ journalWorld(w,localEdits(w,worldRows()));
+ paintRoomStatus();
+}
+// One consent-based call at a time. Room messages carry signalling, never audio.
+const radioButton=document.createElement('button');
+radioButton.id='radioButton';radioButton.hidden=true;radioButton.textContent='Рация';
+roomBar.insertBefore(radioButton,roomMenu);
+const radioPanel=document.createElement('section');
+radioPanel.id='radioPanel';radioPanel.hidden=true;radioPanel.setAttribute('aria-label','Рация');
+radioPanel.innerHTML=`
+ <div id="radioLine"><strong>Рация</strong><span id="radioState" role="status"></span></div>
+ <div id="radioChoices"></div>
+ <div id="radioKeys">
+  <button id="radioAccept" hidden>Принять</button>
+  <button id="radioMic" aria-pressed="false" hidden>Включить передачу</button>
+  <button id="radioListen" hidden>Включить звук</button>
+  <button id="radioEnd">Закрыть</button>
+ </div>
+ <small id="radioHint"></small>
+ <audio id="radioSound" playsinline></audio>`;
+roomBar.after(radioPanel);
+let radio=null,radioNote='';
+function radioAvailable(){
+ return !!(world&&roomJoined&&roomReady&&roomSocket?.readyState===WebSocket.OPEN&&!startMenuOpen&&!document.hidden);
+}
+function drawRadio(){
+ radioButton.hidden=!world||!roomReady;
+ if(radioPanel.hidden)return;
+ const call=radio,phase=call?.phase,connected=phase==='live';
+ radioPanel.dataset.call=String(!!call);
+ const states={incoming:'Вызов от',waiting:'Вызываем',linking:'Соединяемся с',live:'На связи'};
+ el('radioState').textContent=call?states[phase]+' · '+friendName(call.peer):'Микрофон выключен';
+ const choices=el('radioChoices');
+ choices.hidden=!!call;
+ if(!call){
+  const ids=[...roomPeers.keys()];
+  if(choices.dataset.ids!==ids.join(',')){
+   choices.replaceChildren();choices.dataset.ids=ids.join(',');
+   for(const id of ids){
+    const button=document.createElement('button');button.textContent='Вызвать · '+friendName(id);
+    button.onclick=()=>beginRadio(id);choices.append(button);
+   }
+  }
+ }
+ el('radioAccept').hidden=phase!=='incoming';
+ el('radioMic').hidden=!connected;
+ el('radioMic').setAttribute('aria-pressed',String(!!call?.track));
+ el('radioMic').textContent=call?.track?'Выключить передачу':call?.request?'Отменить включение':'Включить передачу';
+ el('radioEnd').textContent=!call?'Закрыть':phase==='incoming'?'Отклонить':phase==='waiting'?'Отменить':'Завершить';
+ el('radioListen').hidden=!connected||!call?.blocked;
+ el('radioHint').textContent=radioNote||(call?.track?'Микрофон включён. Друг слышит тебя.':
+  call?.request?'Ждём разрешения на микрофон. Передача выключена.':
+  connected?'Ты слушаешь. Микрофон выключен.':call?'Микрофон останется выключенным до твоего нажатия.':
+  roomPeers.size?'Выбери друга для разговора вдвоём.':'Ждём друга в комнате.');
+ radioPanel.dataset.sending=String(!!call?.track);
+}
+function signalRadio(call,kind,sdp){
+ if(call!==radio||world!==call.room||!roomReady)return;
+ try{roomSend({type:'radio',id:roomId,target:call.peer,call:call.id,kind,sdp})}
+ catch{if(kind!=='end')endRadio('Связь прервалась.',false)}
+}
+function stopRadioMic(call){
+ call.request=null;
+ if(!call.track)return;
+ const track=call.track;call.track=null;
+ track.enabled=false;track.stop();
+ call.sender.replaceTrack(null).catch(()=>{});
+}
+function endRadio(note='',notify=true){
+ const call=radio;
+ if(call){
+  stopRadioMic(call);
+  clearTimeout(call.timer);
+  if(notify)signalRadio(call,'end');
+  radio=null;
+  call.pc?.close();
+ }
+ const audio=el('radioSound');
+ audio.pause();audio.srcObject=null;
+ radioNote=note;radioPanel.hidden=!note||!radioAvailable();
+ el('radioChoices').replaceChildren();delete el('radioChoices').dataset.ids;
+ el('radioMic').setAttribute('aria-pressed','false');
+ radioPanel.dataset.sending='false';
+ drawRadio();
+}
+function beginRadio(peer,incomingId){
+ if(radio||!radioAvailable()||!roomPeers.has(peer))return;
+ const call=radio={room:world,id:incomingId||crypto.randomUUID(),peer,phase:incomingId?'incoming':'waiting'};
+ radioPanel.hidden=false;radioNote='';
+ call.timer=setTimeout(()=>{if(radio===call)endRadio('Время ожидания истекло.')},30000);
+ drawRadio();
+ if(!incomingId)signalRadio(call,'invite');
+}
+async function listenRadio(call){
+ const audio=el('radioSound');
+ if(!call||radio!==call||!audio.srcObject)return;
+ try{await audio.play();call.blocked=false}catch{call.blocked=true}
+ if(radio===call)drawRadio();
+}
+function prepareRadio(call){
+ call.phase='linking';drawRadio();
+ const pc=call.pc=new RTCPeerConnection({iceServers:[]});
+ pc.onconnectionstatechange=()=>{
+  if(radio!==call)return;
+  if(pc.connectionState==='connected'){
+   clearTimeout(call.timer);call.phase='live';drawRadio();
+  }else if(['disconnected','failed','closed'].includes(pc.connectionState))endRadio('Связь прервалась. Микрофон выключен.');
+ };
+ pc.ontrack=({track})=>{
+  if(radio!==call||track.kind!=='audio'){track.stop();return}
+  el('radioSound').srcObject=new MediaStream([track]);
+  listenRadio(call);
+ };
+ // Send a single complete description, including the gathered local candidates.
+ pc.onicegatheringstatechange=()=>{
+  if(radio!==call||pc.iceGatheringState!=='complete'||call.sent)return;
+  call.sent=true;signalRadio(call,pc.localDescription.type,pc.localDescription.sdp);
+ };
+ return pc;
+}
+async function receiveRadio(msg){
+ if(msg.target!==roomId||!radioAvailable()||!roomPeers.has(msg.id)||typeof msg.call!=='string'||msg.call.length!==36)return;
+ if(msg.kind==='invite'){
+  if(!radio)beginRadio(msg.id,msg.call);
+  else if(radio.id!==msg.call||radio.peer!==msg.id)
+   roomSend({type:'radio',id:roomId,target:msg.id,call:msg.call,kind:'busy'});
+  return;
+ }
+ const call=radio;
+ if(!call||call.peer!==msg.id||msg.call!==call.id)return;
+ if(msg.kind==='busy'||msg.kind==='end')return endRadio(msg.kind==='busy'?'Друг занят.':'Связь завершена.',false);
+ try{
+  if(msg.kind==='accepted'&&call.phase==='waiting'){
+   const pc=prepareRadio(call);
+   call.sender=pc.addTransceiver('audio',{direction:'sendrecv'}).sender;
+   await pc.setLocalDescription(await pc.createOffer());
+   return;
+  }
+  if(call.phase!=='linking'||typeof msg.sdp!=='string'||msg.sdp.length>32000||
+     msg.sdp.match(/^m=/gm)?.length!==1||!/^m=audio /m.test(msg.sdp))return;
+  if(msg.kind==='offer'&&!call.pc){
+   const pc=prepareRadio(call);
+   await pc.setRemoteDescription({type:'offer',sdp:msg.sdp});
+   if(radio!==call)return;
+   const transceiver=pc.getTransceivers()[0];
+   transceiver.direction='sendrecv';call.sender=transceiver.sender;
+   await pc.setLocalDescription(await pc.createAnswer());
+  }else if(msg.kind==='answer'&&call.pc?.signalingState==='have-local-offer'){
+   await call.pc.setRemoteDescription({type:'answer',sdp:msg.sdp});
+  }
+ }catch{if(call===radio)endRadio('Не удалось установить прямую связь.')}
+}
+radioButton.onclick=()=>{
+ if(!radioAvailable())return;
+ if(!radio){radioPanel.hidden=!radioPanel.hidden;radioNote=''}
+ drawRadio();
+ if(!radioPanel.hidden)radioPanel.scrollIntoView({block:'nearest'});
+};
+el('radioAccept').onclick=()=>{
+ if(!radioAvailable()||radio?.phase!=='incoming')return;
+ radio.phase='linking';signalRadio(radio,'accepted');drawRadio();
+};
+el('radioListen').onclick=()=>listenRadio(radio);
+el('radioEnd').onclick=()=>endRadio();
+el('radioMic').onclick=async e=>{
+ const call=radio;
+ if(!e.isTrusted||call?.phase!=='live'||!radioAvailable())return;
+ radioNote='';
+ if(call.track||call.request){stopRadioMic(call);drawRadio();return}
+ const request=call.request={};drawRadio();
+ let stream;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true}});
+  // A permission prompt can finish after hang-up, cancellation or a room change.
+  if(radio!==call||call.request!==request||!radioAvailable()||call.pc.connectionState!=='connected'){
+   stream.getTracks().forEach(t=>t.stop());return;
+  }
+  const track=stream.getAudioTracks()[0];
+  if(!track||track.readyState!=='live')throw Error('audio');
+  call.track=track;
+  track.onended=()=>{
+   if(radio===call&&call.track===track){stopRadioMic(call);radioNote='Микрофон отключён.';drawRadio()}
+  };
+  await call.sender.replaceTrack(track);
+ }catch{
+  stream?.getTracks().forEach(t=>t.stop());
+  if(call===radio&&call.request===request){stopRadioMic(call);radioNote='Микрофон недоступен. Ты можешь слушать.'}
+ }finally{
+  if(call.request===request)call.request=null;
+  if(radio===call)drawRadio();
+ }
+};
+// Never leave a microphone running behind a modal that covers its stop button.
+addEventListener('DOMContentLoaded',()=>{
+ const panels=document.querySelectorAll('dialog,#mapPanel,#inventoryPanel,#market,#monitor,#allyPanel');
+ const observer=new MutationObserver(()=>{
+  if(!radio?.track&&!radio?.request)return;
+  if([...panels].some(panel=>panel.matches('dialog')?panel.open:!panel.hidden)){
+   stopRadioMic(radio);radioNote='Передача выключена. Чтобы говорить, включи её снова.';drawRadio();
+  }
+ });
+ for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilter:['hidden','open']});
+});
+addEventListener('pagehide',()=>endRadio());
+addEventListener('visibilitychange',()=>{if(document.hidden)endRadio()});
+
+function worldPeer(msg){
+ if(msg.type==='radio'){receiveRadio(msg);return}
+ if(msg.type==='left'){
+  roomPeers.delete(msg.id);
+  if(radio?.peer===msg.id)endRadio('Друг вышел из комнаты.',false);
+  return;
+ }
+ if(msg.type==='revision'&&Number.isSafeInteger(msg.version)&&msg.version>world.version){
+  world.wanted=msg.version;flushWorld();return;
+ }
+ if(msg.type!=='resident'||typeof msg.id!=='string'||!Number.isFinite(msg.x)||!Number.isFinite(msg.y))return;
+ const figure={id:msg.id,x:msg.x,y:msg.y,z:msg.z||0,hp:msg.hp,heading:msg.heading,hitSerial:msg.hitSerial,
+  author:typeof msg.author==='string'&&/^[a-f0-9]{36}$/.test(msg.author)?msg.author:null};
+ roomPeers.set(msg.id,{seen:Date.now(),figure:receivedFigure(figure,roomPeers.get(msg.id)?.figure)});
+ if(msg.version>world.version)world.wanted=msg.version;
+ if(msg.id<roomId&&Array.isArray(msg.visitors)&&Array.isArray(msg.spiders)){
+  remoteVisitors=msg.visitors.slice(0,20).map(v=>receivedFigure(v,remoteVisitors.find(a=>a.mobId===v.mobId)));
+  remoteSpiders=msg.spiders.slice(0,20).map(v=>receivedFigure(v,remoteSpiders.find(a=>a.mobId===v.mobId)));
+ }
+}
+function residentTick(){
+ if(!world?.base)return;
+ for(const [id,v] of roomPeers)if(Date.now()-v.seen>5000)roomPeers.delete(id);
+ if(radio&&!roomPeers.has(radio.peer))endRadio('Связь с другом потеряна.',false);
+ if(!radioPanel.hidden&&!radio)drawRadio();
+ remoteFigures=[...roomPeers.values()].map(v=>v.figure);updateFriends();refreshExchange();
+ // One active peer animates enemies. No player controls persistence.
+ remoteMode=remoteFigures.some(v=>v.id<roomId);
+ const msg={type:'resident',...roomPosition(),version:world.version,author:world.author};
+ if(!remoteMode){
+  const pack=a=>({mobId:a.mobId??=++roomMobSerial,x:a.x,y:a.y,heading:a.heading,kind:a.kind,skeleton:a.skeleton,hp:a.hp??30,hitSerial:a.hitSerial||0});
+  msg.visitors=visitors.map(pack);msg.spiders=spiders.map(pack);
+ }
+ roomSend(msg);flushWorld();
+}
+async function enterWorld(code){
+ if(joiningWorld)return;
+ if(world&&world.code===code){
+  if(!roomReady)await reconnectWorld(world);
+  if(roomReady)hideStartMenu();
+  return;
+ }
+ endRadio();
+ joiningWorld=true;
+ try{
+  if(world&&!await canLeaveWorld())return;
+  closeRoom();showStartMenu();
+  startStatus(code?'Загружаем мир…':'Создаём постоянную комнату…');
+  if(!saveForestRun())throw Error('save');
+  let player=localStorage.getItem('forest-device-v1');
+  if(!player){player=crypto.randomUUID();localStorage.setItem('forest-device-v1',player)}
+  const w={code,player,version:0,wanted:0,checkAt:Date.now()+30000,retryAt:0};
+  const data=await worldRequest(w,code?'read':'new',code?undefined:buildDelta(new Map(),worldRows()));
+  Object.assign(w,{channel:data.channel,author:data.author,code:code||data.code,version:data.version});
+  recentRooms(w.code);
+  await connectRoom(w.channel,'resident',w);
+  if(!roomReady)throw Error('connection');
+  world=w;roomCode=w.code;roomJoined=true;
+  if(code){
+   resetBeforeForestSave();loadPlayer(w);
+   for(let i=fields.length-1;i>=0;i--)if(fields[i].garden)fields.splice(i,1);
+  }
+  w.base=readCells(data);recoverWorld(w);receiveCargo(w,data.cargo);
+  setCompanions(false,false);paintTrades();paintInventory();paintHunger();hideStartMenu();startStatus('');
+  refreshRoomBar();savePlayer(w);residentTick();
+ }catch(error){
+  closeRoom();
+  startStatus(({'404':'Комната не найдена. Проверь код.','save':'Не удалось сохранить личный мир.','429':'Слишком много новых комнат. Попробуй позже.'})[error.message]||'Не удалось открыть комнату. Проверь связь и повтори вход.');
+ }finally{joiningWorld=false}
+}
+
 function closeRoom(){
+ endRadio();
+ followedFriend=null;el("friendMap").hidden=true;el("friendList").replaceChildren();
+ if(world){
+  visitors=[];spiders=[];
+  roomSend({type:'left',id:roomId});
+  clearTimeout(world.reconnectTimer);
+  savePlayer(world);world=null;refreshExchange();closeInventory();paintRoomStatus();activeChest=null;
+  restoreForestRun();paintInventory();paintTrades();paintHunger();
+ }
  if(roomRole==='guest'&&roomJoined){activeChest=null;restoreForestRun();paintInventory();paintTrades()}
  builds=newBuildSync();
  clearInterval(roomJoinRetry);roomJoinRetry=0;
@@ -2613,7 +3316,14 @@ function closeRoom(){
  roomRole='';roomCode='';roomReady=false;roomJoined=false;roomPeers.clear();remoteMode=false;remoteFigures=[];remoteVisitors=[];remoteSpiders=[];
  refreshRoomBar();roomCutStamp='';roomForceCuts=true;
 }
-function startLocal(bot,local){closeRoom();setCompanions(bot,local);hideStartMenu()}
+async function canLeaveWorld(){
+ endRadio();
+ if(!world)return true;
+ await flushWorld(true);
+ if(!world||!world.flight&&!world.pending&&!world.journalError&&!buildDelta(world.base,worldRows()).length&&savePlayer(world))return true;
+ paintRoomStatus();return false;
+}
+async function startLocal(bot,local){if(joiningWorld||world&&!await canLeaveWorld())return;closeRoom();setCompanions(bot,local);hideStartMenu()}
 el('startSolo').onclick=()=>startLocal(false,false);
 el('startBot').onclick=()=>startLocal(true,false);
 el('startLocal').onclick=()=>startLocal(false,true);
@@ -2623,7 +3333,7 @@ function roomRandom(){
 }
 function roomSend(payload){
  if(roomSocket?.readyState!==WebSocket.OPEN||!roomReady)return;
- roomSocket.send(JSON.stringify({topic:'realtime:forest-room-'+roomCode,event:'broadcast',payload:{type:'broadcast',event:'game',payload},ref:String(++roomMessageRef),join_ref:'1'}));
+ roomSocket.send(JSON.stringify({topic:'realtime:forest-room-'+(world?.channel||roomCode),event:'broadcast',payload:{type:'broadcast',event:'game',payload},ref:String(++roomMessageRef),join_ref:'1'}));
 }
 function roomPosition(){return {id:roomId,x:p.x,y:p.y,z:p.z||0,heading:angle,hp:s.hp,hitSerial:playerHitSerial}}
 function homeForPlayer(a){
@@ -2647,6 +3357,7 @@ function placeAtSharedHome(host){
 }
 function roomReceive(msg){
  if(!msg||msg.id===roomId)return;
+ if(world)return worldPeer(msg);
  if(roomRole==='host'){
   if(msg.type==='hello'){roomForceCuts=true;syncAllies();return}
   if(msg.type==='position'&&typeof msg.id==='string'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
@@ -2674,49 +3385,74 @@ function roomReceive(msg){
   if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
  }
 }
-function connectRoom(code,role){
+function connectRoom(code,role,credentials){
  return new Promise((resolve,reject)=>{
-  const a=window.RayanRoomConfig;
-  if(!a){reject(Error('config'));return}
+  if(!hostedRooms&&!credentials){reject(Error('legacy'));return}
   if(role==='guest'&&!saveForestRun()){reject(Error('save'));return}
-  roomCode=code;roomRole=role;roomId=crypto.randomUUID();roomReady=false;roomJoined=false;
-  const url='wss://'+a.host+'/realtime/v1/websocket?apikey='+encodeURIComponent(a.key)+'&vsn=1.0.0';
+  const reconnect=role==='resident'&&world;
+  roomCode=reconnect?world.code:code;roomRole=role;
+  if(!reconnect)roomId=crypto.randomUUID();
+  roomReady=false;roomJoined=false;
+  const url=hostedRooms?'wss://'+hostedRooms.host+'/realtime/v1/websocket?apikey='+encodeURIComponent(hostedRooms.key)+'&vsn=1.0.0'
+   :forestOrigin.replace(/^http/,'ws')+'/api/forest-live';
   const ws=new WebSocket(url);roomSocket=ws;
   const topic='realtime:forest-room-'+code;
-  const timeout=setTimeout(()=>{if(!roomReady){ws.close();reject(Error('timeout'))}},12000);
-  ws.onopen=()=>ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{self:false,ack:true},presence:{key:''}}},ref:'1',join_ref:'1'}));
+  let heartbeat;
+  const timeout=setTimeout(()=>{ws.close();reject(Error('timeout'))},12000);
+  const payload=hostedRooms?{config:{broadcast:{self:false,ack:true},presence:{key:''}}}
+   :{invite:credentials.code,player:credentials.player,peer:roomId};
+  ws.onopen=()=>ws.send(JSON.stringify({topic,event:'phx_join',payload,ref:'1',join_ref:'1'}));
   ws.onmessage=e=>{
    if(ws!==roomSocket)return;
    let m;try{m=JSON.parse(e.data)}catch{return}
-   if(m.event==='phx_reply'&&m.ref==='1'){
+   if(m.event==='phx_error'||m.event==='phx_close'){ws.close();return}
+   if(heartbeat&&m.event==='phx_reply'&&m.ref===heartbeat){heartbeat=null;return}
+   if(m.event==='phx_reply'&&m.ref==='1'&&!roomReady){
     clearTimeout(timeout);
     if(m.payload.status!=='ok'){ws.close();reject(Error('join'));return}
     roomReady=true;
-    roomHeartbeat=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(Date.now())}))},25000);
+    roomHeartbeat=setInterval(()=>{
+     if(ws.readyState!==WebSocket.OPEN)return;
+     if(heartbeat){ws.close();return}
+     heartbeat=String(Date.now());
+     ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:heartbeat}));
+    },25000);
     resolve();return;
    }
    if(m.event==='broadcast'&&m.payload?.event==='game')roomReceive(m.payload.payload);
   };
-  ws.onerror=()=>{clearTimeout(timeout);reject(Error('connection'))};
-  ws.onclose=()=>{clearTimeout(timeout);if(roomSocket===ws&&roomReady){roomReady=false;roomBar.hidden=true;startStatus('Связь с комнатой потеряна.');showStartMenu()}};
+  ws.onerror=()=>{clearTimeout(timeout);ws.close();reject(Error('connection'))};
+  ws.onclose=()=>{
+   clearTimeout(timeout);
+   if(roomSocket!==ws){reject(Error('closed'));return}
+   clearInterval(roomHeartbeat);
+   if(!roomReady){reject(Error('connection'));return}
+   roomReady=false;endRadio('',false);roomBar.hidden=true;
+   if(world){
+    if(easel.open)easel.close();
+    if(siteDialog.open)siteDialog.close();
+    roomJoined=false;roomPeers.clear();remoteFigures=[];remoteMode=false;
+    world.recheck={};world.checkAt=0;
+    closeInventory();showStartMenu();el('startCard').scrollTop=0;
+    paintRoomStatus();scheduleReconnect(world);flushWorld(true);
+    return;
+   }
+   showStartMenu();startStatus('Связь с комнатой потеряна.');
+  };
  });
 }
-function roomLink(){return location.origin+location.pathname+'?room='+roomCode}
+function roomLink(){return location.origin+location.pathname+(world?'#room=':'?room=')+roomCode}
 function showRoomBar(){
  refreshRoomBar();
 }
-el('startHost').onclick=async()=>{
- closeRoom();setCompanions(false,false);startStatus('Создаём комнату…');
- try{
-  await connectRoom(roomRandom(),'host');
-  if(!homeForPlayer(p)){p.x=480;p.y=370;p.z=0;upstairs=false}
-  showRoomBar();hideStartMenu();roomForceCuts=true
- }
- catch{closeRoom();startStatus('Не удалось создать комнату. Проверь интернет.')}
-};
+el('startHost').onclick=()=>enterWorld();
 el('startJoin').onclick=async()=>{
- const code=el('roomInput').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{8}$/.test(code)){startStatus('Введи 8 цифр кода.');return}
+ if(joiningWorld)return;
+ const code=el('roomInput').value.replace(/[\s-]/g,'').toUpperCase();
+ if(worldPattern.test(code))return enterWorld(code);
+ if(!hostedRooms){startStatus('Для постоянной комнаты нужен новый код из 16 символов.');return}
+ if(!/^[A-Z0-9]{8}$/.test(code)){startStatus('Введи код комнаты целиком.');return}
+ if(!await canLeaveWorld())return;
  closeRoom();startStatus('Ищем комнату…');
  try{
   await connectRoom(code,'guest');remoteMode=true;roomLastWorld=Date.now();
@@ -2732,7 +3468,9 @@ el('startJoin').onclick=async()=>{
 };
 shareRoom.onclick=async()=>{try{await navigator.clipboard.writeText(roomLink());roomLabel.textContent='Ссылка скопирована · '+roomCode}catch{roomLabel.textContent='Код комнаты · '+roomCode}};
 syncAllies=function(){
+ if(world&&!roomReady){flushWorld();return}
  if(!roomReady||!roomSocket)return;
+ if(world)return residentTick();
  if(roomRole==='guest'&&!roomJoined)return;
  const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut&&!trees[i].garden)cuts.push(i);
  const stamp=cuts.join(',');
@@ -2757,7 +3495,7 @@ syncAllies=function(){
  roomSend(msg);
 };
 setInterval(()=>syncAllies(),750);
-const incomingRoom=new URLSearchParams(location.search).get('room');
+const incomingRoom=new URLSearchParams(location.hash.slice(1)).get('room')||new URLSearchParams(location.search).get('room');
 if(incomingRoom){el('roomInput').value=incomingRoom.toUpperCase();startStatus('Нажми «Войти по коду».')}
 </script><script>
 function nearbyVillageDoor(){
@@ -2966,7 +3704,7 @@ c.addEventListener('click',e=>{
 },true);
 const receiveBeforeNudges=roomReceive;
 roomReceive=function(msg){
- if(msg&&msg.type==='hitMob'&&roomRole==='host'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
+ if(msg&&msg.type==='hitMob'&&(roomRole==='host'||world&&!remoteMode)&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
   const mob=[...visitors,...spiders].find(v=>v.mobId===msg.target);
   if(mob&&Math.hypot(mob.x-msg.x,mob.y-msg.y)<(msg.ranged?625:165)&&clearPath(msg,mob))hitCharacter(mob,'mob',{x:msg.x,y:msg.y},true,msg.damage);
   return;
@@ -3141,7 +3879,7 @@ const workshopBeforeBuiltHouse=drawWorkshop;
 drawWorkshop=function(face){workshopBeforeBuiltHouse(face);drawBuiltHouse(face);drawCustomHouse(face)};
 const drawMapBeforePlayerHouse=mapDraw;
 mapDraw=function(){
- drawMapBeforePlayerHouse();markHomes();if(!playerHouse)return;
+ drawMapBeforePlayerHouse();markHomes();drawFriends();if(!playerHouse)return;
  const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100,x=(playerHouse.x+110)*sx,y=(playerHouse.y+90)*sy;
  if(x<0||x>720||y<0||y>440)return;
  mg.fillStyle='#b98551';mg.fillRect(x-7,y-7,14,14);mg.strokeStyle='#f6d69d';mg.lineWidth=2;mg.strokeRect(x-8,y-8,16,16);mg.fillStyle='#fff0c9';mg.font='bold 13px system-ui';mg.textAlign='left';mg.fillText('Твой дом',x+11,y-7);
@@ -3399,8 +4137,20 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
 #lotBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
 #worksite #cutLog{flex:1}
 #lotLabel{color:#bdd9bd;font-size:13px;font-weight:500}
+#exchangeBody{display:grid;gap:12px;line-height:1.35}
+#exchangeBody label{display:grid;gap:4px;color:#ffdfa3;font-weight:600}
+#exchangeBody section{border:1px solid #769989;padding:12px;border-radius:12px;background:#1a352f}
+#exchangeBody select{padding:10px;border:1px solid #789682;border-radius:9px;font:16px system-ui;background:#16332b;color:#fff4d7;width:100%}
+#exchangeBody p{margin:4px 0}
+#exchangeBody button:disabled{opacity:.55}
+#exchangeBody button[data-action=accept]{background:#98e6cb}
 #inventoryBody .cargo{display:flex;justify-content:space-between;align-items:center;gap:4px;border-top:1px solid #728772;padding:5px 0}
 #inventoryBody .cargo button{margin:0;padding:9px}
+#inventoryBody .sharedCargo{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 0}
+#inventoryBody .sharedCargo strong{grid-column:1/-1;color:#ffe4a3}
+#inventoryBody .sharedCargo button{font:600 14px system-ui;min-height:42px}
+#inventoryBody .sharedCargo button:last-child{background:#9cdcc8}
+#inventoryBody .sharedCargo button:disabled{opacity:.52}
 @media(max-width:730px){
  #worksite header{padding:9px 12px}#worksite h2{font-size:17px}#lotLabel{display:none}
  #siteBody{grid-template-columns:1fr;padding:10px;gap:7px}
@@ -3510,6 +4260,63 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
  #gardenTools .gardenSelect span{display:none}
 }
 </style>
+<style>
+#worksite #paintTool{width:100%;margin-bottom:8px;color:#b1efe1;border-color:#509e93;background:#193f3c;font-weight:700}
+#worksite #paintTool[aria-pressed=true]{background:#8bebd1;color:#123432}
+#easel{width:min(664px,95vw);max-width:95vw;max-height:94dvh;padding:18px;border:1px solid #638e82;border-radius:20px;background:#102e2d;color:#fff4d7;font:15px system-ui;overflow:auto}
+#easel::backdrop{background:#031717d9}
+#easel h2{margin:0;font-size:21px}
+#easel button{font:600 14px system-ui;border:1px solid #55786d;border-radius:10px;background:#254b45;color:#ecf7ef;padding:9px 5px;min-height:38px;touch-action:manipulation;cursor:pointer}
+#easel button:disabled{opacity:.42}
+#easel button[aria-pressed=true],#easel #muralSave{background:#ffcf80;color:#302614;border-color:#ffcf80}
+#easel .studioHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#easel .studioHead button{padding-inline:13px}
+#easel .studioBody{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+#easel #wallPaper{width:100%;max-width:310px;max-height:none;aspect-ratio:3/4;display:block;touch-action:none;cursor:crosshair;margin:auto;border:0;border-radius:5px;box-shadow:0 0 0 4px #593e28,0 0 0 6px #c38d51}
+#easel .studioTools{display:grid;gap:10px}
+#easel .studioTools[hidden]{display:none}
+#albumList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#albumList button{width:100%;margin-bottom:3px}
+#albumList canvas{max-width:60px;margin:auto;background:#b87c49;border:0;border-radius:4px}
+#albumInfo{color:#ffdc9f}
+#easel .studioRow,#easel #inks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#easel #inks{grid-template-columns:repeat(5,1fr);gap:7px;padding:3px}
+#easel #inks button{border:2px solid #ffffff25;border-radius:9px;min-height:34px}
+#easel #inks button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+#easel #muralInfo{margin:0;color:#ffdc9f;font-size:14px;min-height:2.7em}
+#easel #muralSave{font-size:16px;min-height:44px}
+#easel input{accent-color:#ffc56e;width:18px;height:18px;vertical-align:middle}
+@media(max-width:620px){
+ #easel{padding:12px 14px}
+ #easel .studioBody{grid-template-columns:1fr;gap:12px}
+ #easel #wallPaper{width:min(100%,25dvh)}
+ #easel .studioTools{gap:6px}
+ #easel #muralInfo{font-size:13px;min-height:1.3em}
+ #easel #inks button{min-height:32px}
+ #easel .studioHead{margin-bottom:10px}
+ #easel h2{font-size:18px}
+}
+</style>
+<dialog id="easel" aria-labelledby="studioName">
+ <div class="studioHead"><h2 id="studioName">Роспись стены</h2><button id="albumToggle">Альбом</button><button id="leaveArt">Назад</button></div>
+ <div class="studioBody">
+  <canvas id="wallPaper" width="432" height="576" aria-label="Рисунок на стене, 12 на 16 клеток"></canvas>
+  <div class="studioTools" id="albumPanel" hidden>
+   <button id="addArt">Сохранить в альбом</button>
+   <span id="albumInfo" role="status"></span><div id="albumList"></div>
+  </div>
+  <div class="studioTools" id="studioControls">
+   <div id="inks" role="group" aria-label="Палитра"></div>
+   <div class="studioRow"><button id="pencil">Кисть</button><button id="bucket">Заливка</button><button id="rubber">Ластик</button></div>
+   <div class="studioRow"><button id="undoArt">Отменить</button><button id="cleanArt">Очистить</button><button id="tryArt">Примерить</button></div>
+   <div>Начать с узора</div>
+   <div class="studioRow"><button data-motif="fox">Лиса</button><button data-motif="pine">Ёлка</button><button data-motif="heart">Сердце</button></div>
+   <label id="shareArt"><input type="checkbox" id="allowArt"> Друзья могут дорисовать</label>
+   <p role="status" id="muralInfo"></p>
+   <button id="muralSave">На стену</button>
+  </div>
+ </div>
+</dialog>
 <dialog id="worksite" aria-labelledby="planTitle">
  <header>
   <h2 id="planTitle">Дом</h2>
@@ -3535,6 +4342,7 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
     <div id="gardenClock"></div>
     <small>Одна посадка стоит одно семя. Плоды можно съесть кнопкой «Поесть». Фермер получает дополнительный плод.</small>
    </section>
+   <button id="paintTool" hidden>🎨 Роспись стены</button>
    <div id="materialRack"></div>
    <div id="lotBar">
     <button id="cutLog"></button><button id="rotateDoor">↻ Дверь</button><button id="rotateBed">↻ Кровать →</button>
@@ -3690,12 +4498,14 @@ function refreshPlanPanel(){
  siteDialog.dataset.mode=siteMode;
  el('modelBar').hidden=!draft;el('modelToggle').disabled=!blueprint.length;
  for(const [id,chosen] of [['directTab',siteMode==='direct'],['sketchTab',draft],['guideTab',guided]])el(id).setAttribute('aria-pressed',String(chosen));
+ el('paintTool').hidden=siteMode!=='direct';
+ el('paintTool').setAttribute('aria-pressed',String(selectedPart==='paint'));
  el('materialRack').hidden=guided||garden;el('rotateDoor').hidden=guided;el('rotateBed').hidden=guided;
  el('rotateBed').textContent='↻ Кровать '+(bedVertical?'↓':'→');
  el('moveSketch').hidden=!guided;el('cutLog').hidden=draft;el('undoSketch').hidden=!draft;
  el('undoSketch').disabled=historySteps.length===0;
  el('buildNow').hidden=!draft;el('buildNow').disabled=!blueprint.length;
- el('playBuild').hidden=draft;el('playBuild').disabled=guided&&!pendingParts().length;
+ el('playBuild').hidden=draft||selectedPart==='paint';el('playBuild').disabled=guided&&!pendingParts().length;
  el('planStock').hidden=!draft&&!guided;
  el('houseHelp').textContent=draft?'1. Нарисуй дом. Кровать занимает две клетки. 2. Добавь окна, дверь и мебель. 3. Перейди к стройке.':
   guided?'Голубым показано, что осталось поставить. Нажимай на детали по одной. «Привязать ко мне» переносит только чертёж.':
@@ -3729,6 +4539,7 @@ el('rotateBed').onclick=()=>{bedVertical=!bedVertical;selectPart('bed')};
 function clickPlan(i,j){
  if(siteMode==='garden')return gardenAction(i,j);
  if(siteMode==='draft')return designTile(i,j);
+ if(siteMode==='direct'&&selectedPart==='paint')return openStudio(i,j);
  if(siteMode==='direct')return buildTile(i,j);
  const b=pendingParts().find(part=>covers(part,i,j));
  if(!b)return siteMessage('Здесь больше ничего не нужно. Нажми на голубую деталь.');
@@ -4001,13 +4812,204 @@ function restoreTiles(saved){
  for(const b of saved){
   if(!b||!Number.isInteger(b.i)||!Number.isInteger(b.j)||b.i<0||b.j<0||b.i>284||b.j>213)continue;
   if(b.part&&!['door','wall','glass'].includes(b.part))continue;
+  if(b.part!=='wall'||!validMural(b.art))delete b.art;
   b.open=b.part==='door'&&!!b.open;
   tileMap.set(lotKey(b.i,b.j),b);updateWall(b);
  }
 }
+// Artwork is a fixed 12 × 16 string. Zero leaves the timber visible.
+const wallColors=['','#fff2c9','#ffd154','#ff8939','#e74242','#852d4c','#f990a8','#a77dea','#5559be','#338ad8','#66e4ed','#45c887','#247455','#8d583f','#182332','#ffffff'];
+const artBlank='0'.repeat(192);
+const muralPatterns={
+ fox:['3000000003','3300000033','3d333333d3','3333333333','3333333333','31e1331e13','1111331111','0111ee1110','0011111100','0001111000'],
+ pine:['0000220000','0002222000','0000bb0000','000bccb000','00bb2cbb00','000bccb000','00b4bccb00','0bbbb2cbb0','00bcbbcb00','0b2bbb4cb0','bbbbbbbbbb','0000dd0000','0000dd0000'],
+ heart:['0444004440','4ff4444444','4f44444444','4444444445','0444444450','0044444500','0004445000','0000450000']
+};
+function validMural(data){
+ return Array.isArray(data)&&data.length===3&&typeof data[0]==='string'&&/^[0-9a-f]{192}$/.test(data[0])&&
+  typeof data[1]==='string'&&/^(home|[0-9a-f-]{36})$/.test(data[1])&&typeof data[2]==='boolean';
+}
+function muralOwner(){if(world)return world.author;return roomRole==='guest'?roomId:'home'}
+function canRepaint(art,author=muralOwner()){return !art||!roomRole||art[1]===author||art[2]}
+function inkRuns(pixels,draw){
+ for(let y=0;y<16;y++){
+  for(let x=0;x<12;){
+   const code=pixels[y*12+x];
+   let end=x+1;
+   while(end<12&&pixels[y*12+end]===code)end++;
+   if(code!=='0')draw(x,y,end-x,wallColors[parseInt(code,16)]);
+   x=end;
+  }
+ }
+}
+function drawInk(ctx,pixels,x,y,w,h){
+ inkRuns(pixels,(u,v,n,color)=>{
+  ctx.fillStyle=color;ctx.fillRect(x+u*w/12,y+v*h/16,n*w/12+.2,h/16+.2);
+ });
+}
+const easel=el('easel'),paper=el('wallPaper');
+let studio=null,brush='pencil',ink='2',stroke=null,previewArt=false;
+function artHint(text){el('muralInfo').textContent=text}
+function renderPaper(){
+ const ctx=paper.getContext('2d');
+ ctx.save();
+ if(previewArt){
+  ctx.fillStyle='#153e44';ctx.fillRect(0,0,432,576);
+  ctx.fillStyle='#709450';ctx.fillRect(0,411,432,165);
+  ctx.fillStyle='#71432a';ctx.fillRect(0,124,432,351);
+  for(let k=0;k<6;k++){
+   ctx.fillStyle=k%2?'#bc7f49':'#ae6938';ctx.fillRect(0,126+58*k,432,53);
+  }
+  ctx.fillStyle='#4b3023';ctx.fillRect(0,104,432,22);
+  for(let n=0;n<6;n++){
+   ctx.fillStyle='#df7446';ctx.fillRect(n*76-14,73,73,31);
+  }
+  for(const x of [6,352]){
+   ctx.fillStyle='#673e2a';ctx.fillRect(x,208,74,130);
+   ctx.fillStyle='#92deed';ctx.fillRect(x+6,214,62,118);
+   ctx.fillStyle='#f8e1ae';ctx.fillRect(x+34,214,6,118);ctx.fillRect(x+6,266,62,6);
+  }
+  drawInk(ctx,studio.pixels,96,138,240,320);
+ }else{
+  for(let k=0;k<6;k++){
+   ctx.fillStyle=k%2?'#b27946':'#bd8553';ctx.fillRect(0,k*96,432,96);
+   ctx.fillStyle='#784828';ctx.fillRect(0,k*96+90,432,6);
+  }
+  drawInk(ctx,studio.pixels,0,0,432,576);
+  ctx.fillStyle='#37170744';
+  for(let k=1;k<16;k++){ctx.fillRect(k*36,0,1.5,576);ctx.fillRect(0,k*36,432,1.5)}
+ }
+ ctx.restore();
+ el('tryArt').textContent=previewArt?'Рисовать':'Примерить';
+ el('undoArt').disabled=!studio.undo.length;
+ el('muralSave').disabled=studio.pixels===artBlank&&!studio.original;
+ for(const btn of el('inks').children)btn.setAttribute('aria-pressed',String(brush!=='rubber'&&btn.dataset.ink===ink));
+ for(const name of ['pencil','bucket','rubber'])el(name).setAttribute('aria-pressed',String(name===brush));
+}
+function artHistory(){
+ if(studio.undo.length>=50)studio.undo.shift();
+ studio.undo.push(studio.pixels);
+}
+const albumKey='forest-art-album-v1';
+function readAlbum(){
+ try{return JSON.parse(localStorage.getItem(albumKey)||'[]').filter(v=>typeof v==='string'&&/^[0-9a-f]{192}$/.test(v)).slice(0,6)}
+ catch{return []}
+}
+function changeAlbum(album){
+ try{localStorage.setItem(albumKey,JSON.stringify(album));showAlbum(true)}
+ catch{el('albumInfo').textContent='Браузер не смог сохранить альбом.'}
+}
+function showAlbum(open){
+ el('albumPanel').hidden=!open;el('studioControls').hidden=open;
+ el('albumToggle').textContent=open?'К краскам':'Альбом';
+ if(!open)return;
+ const album=readAlbum(),list=el('albumList');
+ list.replaceChildren();
+ el('addArt').disabled=album.length>=6||studio.pixels===artBlank||album.includes(studio.pixels);
+ el('albumInfo').textContent=album.length+' из 6 · В этом браузере. Нажми на узор, чтобы перенести его на стену.';
+ album.forEach((pixels,n)=>{
+  const item=document.createElement('div'),load=document.createElement('button'),remove=document.createElement('button');
+  const icon=document.createElement('canvas');icon.width=96;icon.height=128;
+  drawInk(icon.getContext('2d'),pixels,0,0,96,128);
+  load.setAttribute('aria-label','Взять рисунок '+(n+1));load.append(icon);
+  load.onclick=()=>{artHistory();studio.pixels=pixels;previewArt=false;showAlbum(false);renderPaper()};
+  remove.textContent='Убрать';
+  remove.onclick=()=>{
+   if(remove.textContent==='Убрать'){remove.textContent='Точно?';return}
+   changeAlbum(readAlbum().filter(pic=>pic!==pixels));
+  };
+  item.append(load,remove);list.append(item);
+ });
+}
+el('albumToggle').onclick=()=>showAlbum(el('albumPanel').hidden);
+el('addArt').onclick=()=>{
+ const album=readAlbum();
+ if(album.length<6&&!album.includes(studio.pixels)&&studio.pixels!==artBlank)changeAlbum([studio.pixels,...album]);
+};
+function openStudio(i,j){
+ const wall=atTile(i,j);
+ if(wall?.part!=='wall')return siteMessage('Выбери деревянную стену. Её можно расписать даже под крышей.');
+ if(!canRepaint(wall.art))return siteMessage('Автор закрыл рисунок. Попроси его разрешить друзьям дорисовать.');
+ studio={wall,original:wall.art,pixels:wall.art?.[0]||artBlank,undo:[]};
+ previewArt=false;stroke=null;brush='pencil';
+ el('shareArt').hidden=!!(roomRole&&wall.art&&wall.art[1]!==muralOwner());
+ el('allowArt').checked=wall.art?.[2]||false;
+ artHint(s.firstArt?'Выбери цвет и рисуй. Можно изменить готовый узор.':'Раскрась стену и получи монету за первую роспись!');
+ showAlbum(false);renderPaper();easel.showModal();easel.scrollTop=0;
+}
+el('leaveArt').onclick=()=>easel.close();
+easel.onclose=()=>{studio=null;stroke=null};
+el('muralSave').onclick=()=>{
+ const {wall,original,pixels}=studio;
+ if(wall!==atTile(wall.i,wall.j)||wall.part!=='wall'||!sameRow(wall.art,original)||!canRepaint(wall.art)){
+  artHint('Стена изменилась. Открой её заново, чтобы увидеть изменения друга.');return;
+ }
+ if(pixels===artBlank)delete wall.art;
+ else wall.art=[pixels,roomRole&&original?original[1]:muralOwner(),el('allowArt').checked];
+ const first=!s.firstArt&&wall.art&&pixels!==original?.[0];
+ if(first){s.firstArt=true;s.coins++}
+ easel.close();paintLot();
+ const saved=roomRole==='guest'||saveForestRun();
+ siteMessage(!saved?'Рисунок виден, но сохранить мир не удалось.':first?'Первая роспись! Получена монета.':wall.art?'Рисунок на стене.':'Краска снята.');
+ if(roomJoined||roomRole==='host')syncAllies();
+};
+const inkNames=['Кремовый','Жёлтый','Оранжевый','Красный','Вишнёвый','Розовый','Сиреневый','Индиго','Синий','Голубой','Зелёный','Хвойный','Коричневый','Чёрный','Белый'];
+inkNames.forEach((name,index)=>{
+ const btn=document.createElement('button');
+ btn.dataset.ink=(index+1).toString(16);btn.title=name;btn.setAttribute('aria-label',name);
+ btn.style.backgroundColor=wallColors[index+1];
+ btn.onclick=()=>{ink=btn.dataset.ink;if(brush==='rubber')brush='pencil';previewArt=false;renderPaper()};
+ el('inks').append(btn);
+});
+for(const name of ['pencil','bucket','rubber'])el(name).onclick=()=>{brush=name;previewArt=false;renderPaper()};
+el('tryArt').onclick=()=>{previewArt=!previewArt;renderPaper()};
+el('cleanArt').onclick=()=>{artHistory();studio.pixels=artBlank;previewArt=false;renderPaper()};
+el('undoArt').onclick=()=>{studio.pixels=studio.undo.pop()??studio.pixels;previewArt=false;renderPaper()};
+for(const btn of easel.querySelectorAll('[data-motif]'))btn.onclick=()=>{
+ const motif=muralPatterns[btn.dataset.motif],buf=artBlank.split('');
+ artHistory();
+ motif.forEach((line,y)=>buf.splice(1+12*(Math.floor((16-motif.length)/2)+y),10,...line));
+ studio.pixels=buf.join('');previewArt=false;renderPaper();
+};
+function brushPoint(e){
+ const r=paper.getBoundingClientRect();
+ return [Math.max(0,Math.min(11,Math.floor((e.clientX-r.left)*12/r.width))),Math.max(0,Math.min(15,Math.floor((e.clientY-r.top)*16/r.height)))];
+}
+function paintStroke(e){
+ if(!stroke||stroke.id!==e.pointerId)return;
+ const [x,y]=brushPoint(e),buf=studio.pixels.split('');
+ if(brush==='bucket'){
+  const pos=y*12+x,old=buf[pos],todo=[pos];
+  if(old!==ink)while(todo.length){
+   const a=todo.pop();if(buf[a]!==old)continue;
+   buf[a]=ink;
+   if(a%12)todo.push(a-1);if(a%12<11)todo.push(a+1);
+   todo.push(a-12,a+12);
+  }
+  stroke=null;
+ }else{
+  const dx=x-stroke.x,dy=y-stroke.y,steps=Math.max(1,Math.abs(dx),Math.abs(dy));
+  for(let n=0;n<=steps;n++){
+   buf[12*Math.round(stroke.y+dy*n/steps)+Math.round(stroke.x+dx*n/steps)]=brush==='rubber'?'0':ink;
+  }
+  stroke.x=x;stroke.y=y;
+ }
+ studio.pixels=buf.join('');renderPaper();
+}
+paper.onpointerdown=e=>{
+ if(stroke||e.button!==0||!el("albumPanel").hidden)return;
+ if(previewArt){previewArt=false;renderPaper();return}
+ const [x,y]=brushPoint(e);artHistory();stroke={id:e.pointerId,x,y};
+ paper.setPointerCapture(e.pointerId);paintStroke(e);
+};
+paper.onpointermove=paintStroke;
+paper.onpointerup=paper.onpointercancel=paper.onlostpointercapture=e=>{if(stroke?.id===e.pointerId)stroke=null};
+
+el('paintTool').onclick=()=>selectPart('paint');
 function siteMessage(message){if(siteDialog.open)el('lotHelp').textContent=message;else say(message)}
 function toolsNote(k){
  const labels={
+ paint:'Нажми на деревянную стену с золотой рамкой. Если её ещё нет, сначала поставь стену.',
  wall:'Стена · одна доска. От пауков нужны стены, пол, крыша и закрытая дверь.',
  floor:'Пол · одна доска. На него можно поставить мебель.',
  roof:'Крыша · одна доска. Её можно класть над полом или стеной.',
@@ -4062,7 +5064,7 @@ function openLot(k='wall',mode='direct'){
  else if(k==='wall'&&mode!=='intro'&&plotTerrain(cellOf(p.x),cellOf(p.y))==='home')siteMessage('Для стройки выйди на поляну. Здесь можно нарисовать «Прототип».');
 }
 el('planDone').onclick=()=>siteDialog.close();
-siteDialog.onclose=()=>{keys={};last=performance.now();saveForestRun();c.focus({preventScroll:true})};
+siteDialog.onclose=()=>{if(world)flushWorld();keys={};last=performance.now();saveForestRun();c.focus({preventScroll:true})};
 function furnitureAt(i,j){
  return stationsPlaced.find(a=>(a.z||0)<15&&stationCells(a).some(([x,y])=>x===i&&y===j));
 }
@@ -4077,7 +5079,12 @@ function plotTerrain(i,j){
  if(fields.some(a=>Math.abs(a.x-x)<44&&Math.abs(a.y-y)<44))return 'field';
  return '';
 }
-function nonemptyChest(a){return a.roomLocked||a.type==='chest'&&a.store&&Object.values(a.store).some(n=>n>0)}
+function nonemptyChest(a){
+ if(world&&a.type==='chest'){
+  const key=chestKey(a);
+  return world.pending?.key===key||Object.keys(world.cargo?.bins[key]||{}).length>0;
+ }
+ return a.roomLocked||a.type==='chest'&&a.store&&Object.values(a.store).some(n=>n>0)}
 function takePart(i,j,b,item){
  spiderMap=null;
  let k;
@@ -4085,7 +5092,9 @@ function takePart(i,j,b,item){
  else if(item){
   if(nonemptyChest(item))return siteMessage('Сначала забери все вещи из сундука.');
   stationsPlaced.splice(stationsPlaced.indexOf(item),1);k=item.type;
- }else if(b.part){k=b.part;delete b.part;delete b.open;delete b.vertical;updateWall(b)}
+ }else if(b.part){
+  if(!canRepaint(b.art))return siteMessage('Автор защитил роспись. Попроси его разрешить правки.');
+  k=b.part;delete b.art;delete b.part;delete b.open;delete b.vertical;updateWall(b)}
  else if(b.floor){k='floor';b.floor=false}
  else return siteMessage('Здесь нечего разобрать.');
  if(!b.part&&!b.roof&&!b.floor)tileMap.delete(lotKey(i,j));
@@ -4093,7 +5102,16 @@ function takePart(i,j,b,item){
  if(b.paid?.[k]){s.buildCredit=(s.buildCredit||0)-1;delete b.paid[k]}
  changeProgress(planTools[k][1],1);siteMessage(planTools[k][0]+' · материал в рюкзаке.');
 }
-function buildTile(i,j,k=selectedPart,orientation=k==='bed'?bedVertical:verticalDoor,field=false){
+function markWorldEdit(){
+ if(!world?.base)return;
+ journalWorld(world,localEdits(world,worldRows()));
+ paintRoomStatus();
+}
+function buildTile(...args){
+ try{return placeTile(...args)}
+ finally{markWorldEdit()}
+}
+function placeTile(i,j,k=selectedPart,orientation=k==='bed'?bedVertical:verticalDoor,field=false){
  spiderMap=null;
  if(field?!canPlaceInField():!siteDialog.open||i<lotX||j<lotY||i>=lotX+11||j>=lotY+9)return;
  const x=midCell(i),y=midCell(j),key=lotKey(i,j);
@@ -4119,7 +5137,7 @@ function buildTile(i,j,k=selectedPart,orientation=k==='bed'?bedVertical:vertical
  if(k==='pine'){
   const old=trees.find(a=>a.cut&&cellOf(a.x)===i&&cellOf(a.y)===j);
   const sapling={x,y,height:26,seed:i*173+j*7919,cut:false,garden:true,grownAt:t+35};
-  if(old)Object.assign(old,sapling);else trees.push(sapling);
+  if(old)Object.assign(old,{...sapling,replacedTree:!old.garden||!!old.replacedTree,roomReadyAt:Date.now()+35000});else trees.push(sapling);
  }else if(k==='crop'){
   const f=patch||{x,y,garden:true};if(!patch)fields.push(f);
   sowField(f);
@@ -4189,6 +5207,7 @@ function tileArt(ctx,x,y,size,b,item,terrain='',plan=false){
  if(b?.part==='wall'){
   wood('#9e552f','#e1a862');fill(4,4,92,10,'#efc779');fill(4,86,92,10,'#6a371f');
   for(let x of [8,79]){fill(x,7,13,86,'#744229');fill(x,7,5,84,'#bd8450')}
+  if(b.art)drawInk(ctx,b.art[0],20,10,60,80);
  }
  if(b?.part==='glass'){
   fill(1,1,98,98,'#654731');fill(7,7,86,86,'#a1e6ed');fill(12,12,76,76,'#5caaba');
@@ -4247,6 +5266,9 @@ function paintLot(){
    const item=furnitureAt(i,j);
    const ground=plotTerrain(i,j);
    tileArt(ctx,x,y,100,atTile(i,j),item?.type==='bed'?bedShape(item,i,j):item,ground,true);
+   if(siteMode==='direct'&&selectedPart==='paint'&&atTile(i,j)?.part==='wall'){
+    ctx.strokeStyle='#ffdc86';ctx.lineWidth=6;ctx.strokeRect(x+4,y+4,92,92);
+   }
    if(siteMode==='garden')drawGardenCell(ctx,i,j,x,y,ground);
    const parts=ghost.filter(b=>covers(b,i,j));if(parts.length)planArt(ctx,i,j,parts,true);
   }
@@ -4298,20 +5320,161 @@ function useHouseThing({kind,a}){
  if(kind==='door'){
   const x=midCell(a.i),y=midCell(a.j),dx=a.vertical?5:28,dy=a.vertical?28:5;
   if(a.open&&[p,...spiders,...visitors].some(v=>!v.climb&&overlaps(v.x,v.y,15,[x-dx,y-dy,x+dx,y+dy])))return say('В проёме кто-то стоит.');
-  a.open=!a.open;updateWall(a);say(a.open?'Дверь открыта.':'Дверь закрыта.');
+  a.open=!a.open;updateWall(a);markWorldEdit();say(a.open?'Дверь открыта.':'Дверь закрыта.');
  }else if(kind==='sand'){
   a.left--;farm.sand++;say('Песок +1 · переплавь его в печке с углём.');
  }else if(kind==='bed'){
   t=(Math.floor(t/180)+1)*180;s.hp=100;say('Ты поспал. Утро наступило!');
  }else if(kind==='chest'){
+  if(world&&!world.pending)world.itemNote='';
   if(roomRole==='guest')return say('Содержимое сундука доступно хозяину комнаты.');
   activeChest=a;openInventory('chest');
  }else openInventory(kind);
 }
 let activeChest=null;
+const cargoItems=['wood','planks','stone','coal','iron','diamond','sticks','sand','glass','wool','door','bed','bench','furnace'];
+const chestKey=a=>'f'+lotKey(cellOf(a.x),cellOf(a.y));
+const exchangeButton=document.createElement('button');
+exchangeButton.id='itemExchange';exchangeButton.hidden=true;
+exchangeButton.onclick=()=>{if(world){world.itemNote='';world.checkAt=0;flushWorld();openInventory('exchange')}};
+roomBar.insertBefore(exchangeButton,leaveWorld);
+function tradePeers(){
+ return remoteFigures.filter(a=>a.author&&a.author!==world.author);
+}
+function refreshExchange(){
+ exchangeButton.hidden=!world?.cargo;
+ if(!world?.cargo)return;
+ const count=world.cargo.offers?.filter(o=>o.to===world.author).length||0;
+ exchangeButton.textContent=count?'Обмен · '+count:'Обмен';
+ const ids=tradePeers().map(a=>a.id).join(',');
+ if(world.peerList!==ids){
+  world.peerList=ids;
+  if(!invPanel.hidden&&invPage==='exchange')showExchange();
+ }
+}
+function showExchange(){
+ const w=world;
+ const old={};
+ for(const select of invBody.querySelectorAll('select'))old[select.id]=select.value;
+ el('invTitle').textContent='Обмен предметами';invGrid.replaceChildren();invBody.replaceChildren();
+ if(!w?.cargo)return;
+ const box=document.createElement('div');box.id='exchangeBody';invBody.append(box);
+ const peers=tradePeers(),offers=w.cargo.offers||[];
+ const name=id=>{
+  const peer=peers.find(a=>a.author===id);
+  return peer?'Игрок '+friendName(peer.id):'Игрок вне сети';
+ };
+ const line=(parent,text)=>{const p=document.createElement('p');p.textContent=text;parent.append(p);return p};
+ const button=(parent,id,label,act,disabled=false)=>{
+  const b=document.createElement('button');b.dataset.action=id;b.textContent=label;
+  b.disabled=!!w.pending||disabled;b.onclick=act;parent.append(b);return b;
+ };
+ if(w.itemNote)line(box,w.itemNote).setAttribute('role','status');
+ for(const o of offers){
+  const mine=o.from===w.author,card=document.createElement('section');
+  line(card,(mine?'Ты → '+name(o.to):name(o.from)+' → ты')+' · '+labelsProgress[o.item]);
+  line(card,o.want?'Взамен — '+labelsProgress[o.want]:'Подарок без оплаты');
+  if(mine)button(card,'cancel','Вернуть предмет',()=>requestCargo({kind:'cancel',offer:o.id}));
+  else{
+   const missing=o.want&&stockProgress(o.want)<1;
+   button(card,'accept',missing?'Не хватает предмета':o.want?'Обменяться':'Принять подарок',
+    ()=>requestCargo({kind:'accept',offer:o.id,item:o.want},o.want),missing);
+   button(card,'decline','Отказаться',()=>requestCargo({kind:'decline',offer:o.id}));
+  }
+  box.append(card);
+ }
+ if(offers.some(o=>o.from===w.author))return;
+ if(!peers.length){line(box,'Чтобы предложить обмен, дождись друга в комнате.');return}
+ const owned=cargoItems.filter(k=>stockProgress(k)>0);
+ if(!owned.length){line(box,'Собери материалы, чтобы предложить обмен.');return}
+ const select=(title,id,options)=>{
+  const field=document.createElement('label'),s=document.createElement('select');s.id=id;
+  for(const [value,text] of options)s.add(new Option(text,value));
+  if(options.some(([value])=>value===old[id]))s.value=old[id];
+  field.append(title,s);box.append(field);return s;
+ };
+ const to=select('Кому','tradeTo',peers.map(a=>[a.author,name(a.author)]));
+ const give=select('Отдать одну штуку','tradeGive',owned.map(k=>[k,labelsProgress[k]+' · '+stockProgress(k)]));
+ const want=select('Получить взамен','tradeWant',[['','Ничего · подарок'],...cargoItems.map(k=>[k,labelsProgress[k]])]);
+ line(box,'Предмет будет отложен до ответа. Пока друг не принял предложение, его можно вернуть.');
+ const send=button(box,'offer','Отправить предложение',()=>{
+  if(want.value!==give.value&&tradePeers().some(a=>a.author===to.value))
+   requestCargo({kind:'offer',to:to.value,item:give.value,want:want.value||null},give.value);
+ });
+ give.onchange=want.onchange=()=>{send.disabled=!!w.pending||want.value===give.value};
+ give.onchange();
+}
+function refreshCargo(){
+ refreshExchange();
+ if(!invPanel.hidden&&invPage==='exchange')showExchange();
+ if(!invPanel.hidden&&invPage==='chest')showChest();
+}
+function requestCargo(details,reserve){
+ const w=world;
+ if(!w?.cargo||w.pending||reserve&&stockProgress(reserve)<1)return;
+ // Persist the debit and its retry id together before making a request.
+ if(reserve)changeProgress(reserve,-1);
+ w.pending={...details,reserve,id:crypto.randomUUID(),seq:(w.cargo.receipt?.seq||0)+1};
+ if(!savePlayer(w)){
+  if(reserve)changeProgress(reserve,1);
+  w.pending=null;return;
+ }
+ w.itemNote='Сохраняем…';refreshCargo();flushWorld();
+}
+function receiveCargo(w,cargo){
+ if(!cargo)return;
+ w.cargo=cargo;
+ const pending=w.pending,receipt=cargo.receipt;
+ if(pending&&receipt&&receipt.seq>=pending.seq){
+  const result=receipt.id===pending.id?receipt.result:'stale';
+  if(result!=='ok'&&pending.reserve)changeProgress(pending.reserve,1);
+  if(result==='ok'&&pending.kind==='take')changeProgress(pending.item,1);
+  w.pending=null;
+  const success={put:'Предмет в сундуке.',take:'Предмет в рюкзаке.',offer:'Предложение отправлено.',accept:'Обмен завершён.',decline:'Предложение отклонено.',cancel:'Предложение отменено.'};
+  w.itemNote=({ok:success[pending.kind],closed:'Предложение уже закрыто.',empty:'Последний предмет уже забрали.',missing:'Сундук убрали.',full:'Нет места в сундуке.'})[result]||'Действие отменено. Проверь содержимое.';
+ }
+ const received=[];
+ w.claimed??={};
+ for(const [item,total] of Object.entries(cargo.credits||{})){
+  const delta=total-(w.claimed[item]||0);
+  if(!cargoItems.includes(item)||!Number.isSafeInteger(delta)||delta<=0)continue;
+  changeProgress(item,delta);w.claimed[item]=total;
+  received.push(labelsProgress[item]+' × '+delta);
+ }
+ if(received.length){w.itemNote='В рюкзаке · '+received.join(', ');say(w.itemNote)}
+ if(pending&&!w.pending||received.length)savePlayer(w);
+ refreshCargo();
+}
+function sharedChest(){
+ const w=world,key=chestKey(activeChest),bin=w.cargo?.bins[key]||{};
+ const ready=w.base?.get(key)?.[2]==='chest'&&w.cargo;
+ el('invTitle').textContent='Общий сундук';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ if(!w.cargo){
+  status.textContent='На этом сервере общие сундуки пока недоступны. Предметы остаются в рюкзаке.';
+  invBody.append(status);return;
+ }
+ status.textContent=!ready?'Ждём сохранения сундука…':w.itemNote||'Вещи доступны всем в комнате. Переносится одна штука.';
+ invBody.append(status);
+ for(const item of cargoItems){
+  const owned=stockProgress(item),stored=bin[item]||0;
+  if(!stored&&!owned)continue;
+  const row=document.createElement('div');row.className='cargo sharedCargo';row.dataset.item=item;
+  const title=document.createElement('strong');title.textContent=labelsProgress[item];
+  const put=document.createElement('button'),take=document.createElement('button');
+  put.textContent='Положить · '+owned;take.textContent='Взять · '+stored;
+  put.disabled=!ready||!!w.pending||!owned;take.disabled=!ready||!!w.pending||!stored;
+  put.onclick=()=>requestCargo({kind:'put',key,item},item);
+  take.onclick=()=>requestCargo({kind:'take',key,item});
+  row.append(title,put,take);invBody.append(row);
+ }
+ if(invBody.children.length===1&&!w.pending&&!w.itemNote)status.textContent='Сундук и рюкзак пусты. Собери материалы или попроси друга положить их сюда.';
+}
+
 function showChest(){
  el('invTitle').textContent='Сундук';invGrid.replaceChildren();invBody.replaceChildren();
  if(!activeChest||!stationsPlaced.includes(activeChest))return;
+ if(world)return sharedChest();
  const cargo=activeChest.store??={};
  for(const key of ['wood','planks','stone','coal','iron','diamond','sticks','sand','glass','wool','door','bed','bench','furnace']){
   const owned=stockProgress(key),stored=cargo[key]||0;
@@ -4354,7 +5517,7 @@ function drawTileMap(){
 
 function drawCustomHouse(face){
  // Render only exposed wall faces. Transparent panes use a timber frame.
- const quad=(x,y,X,Y,z,Z,color)=>face([[x,y,z],[X,Y,z],[X,Y,Z],[x,y,Z]],color);
+ const quad=(x,y,X,Y,z,Z,color,plane)=>face([[x,y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]],color,plane);
  const flat=(x,y,X,Y,z,color)=>face([[x,y,z],[X,y,z],[X,Y,z],[x,Y,z]],color);
  function solid(x,y,z,X,Y,Z,color,top){
   quad(x,y,X,y,z,Z,color);quad(X,Y,x,Y,z,Z,color);
@@ -4371,7 +5534,9 @@ function drawCustomHouse(face){
    for(const [dx,dy] of [[0,-1],[0,1],[1,0],[-1,0]]){
     const near=atTile(b.i+dx,b.j+dy);
     if(near?.part===b.part)continue;
-    const band=(u,v,z,Z,c)=>quad(x+dx*28+dy*u,y+dy*28+dx*u,x+dx*28+dy*v,y+dy*28+dx*v,z,Z,c);
+    // Sort paint and wood together as a single face, even when viewed obliquely.
+    const plane=b.art?[x+dx*28,y+dy*28,48]:null;
+    const band=(u,v,z,Z,c)=>quad(x+dx*28+dy*u,y+dy*28+dx*u,x+dx*28+dy*v,y+dy*28+dx*v,z,Z,c,plane);
     if(glass){
      band(-28,28,0,19,'#805035');band(-28,28,79,96,'#986746');
      band(-26,26,19,79,'#80d9ec55');band(-2,2,19,79,'#c29863');band(-26,26,48,52,'#ca9e69');
@@ -4382,6 +5547,10 @@ function drawCustomHouse(face){
       band(-28,28,n*16+14,n*16+16,'#603f29');
      }
      band(-28,-24,0,96,'#70442b');band(24,28,0,96,'#70442b');
+     if(b.art&&(p.x-x)*dx+(p.y-y)*dy>28){
+      const sign=dx?-1:1;
+      inkRuns(b.art[0],(u,v,n,color)=>band(sign*(4*u-24),sign*(4*(u+n)-24),76-4*v,80-4*v,color));
+     }
     }
    }
    flat(x-28,y-28,x+28,y+28,96,'#d7a462');
@@ -4511,7 +5680,7 @@ function mineYield(type,report){
  report(({stone:'Камень',ore:'Руда',diamond:'Алмаз',coal:'Уголь'})[type]+' +'+n+(flint?' · кремень +1':''));
 }
 function sowField(f){
- f.planted=true;f.duration=s.trade==='farmer'?25:45;f.readyAt=t+f.duration;
+ f.planted=true;f.duration=s.trade==='farmer'?25:45;f.readyAt=t+f.duration;delete f.roomReadyAt;
 }
 function growPines(){
  for(const a of trees)if(a.grownAt!=null&&!a.cut){
@@ -4525,7 +5694,7 @@ function harvestFields(patches){
  for(const f of patches)if(f.planted&&t>=f.readyAt){f.planted=false;n++}
  if(!n)return 'Пока нет спелых плодов.';
  const fruit=n*(s.trade==='farmer'?3:2);
- s.fruit=(s.fruit||0)+fruit;seedCount+=2*n;
+ s.fruit=(s.fruit||0)+fruit;seedCount+=2*n;markWorldEdit();
  return 'Урожай собран! Плоды +'+fruit+' · Семена +'+2*n+'.';
 }
 const onPlot=a=>cellOf(a.x)>=lotX&&cellOf(a.x)<lotX+11&&cellOf(a.y)>=lotY&&cellOf(a.y)<lotY+9;
@@ -4653,7 +5822,7 @@ el('objective').onclick=()=>{
 function chopTree(a){
  if(a.grownAt>t)return say('Ёлка растёт. Ещё '+Math.ceil(a.grownAt-t)+' с.');
  const n=(s.trade==='logger'?5:3)+(crafted.axe?1:0);
- a.cut=true;awardMission('tree');s.wood+=n;seedCount++;say('Брёвна +'+n+' · семя +1. Посадить ёлку можно в меню стройки.');
+ a.cut=true;markWorldEdit();awardMission('tree');s.wood+=n;seedCount++;say('Брёвна +'+n+' · семя +1. Посадить ёлку можно в меню стройки.');
 }
 Object.assign(labelsProgress,{seed:'Семена',thread:'Нить',feather:'Перо',flint:'Кремень',bow:'Лук',arrows:'Стрелы',spear:'Железное копьё',axe:'Топор'});
 Object.assign(iconsProgress,{seed:'🌱',thread:'🕸️',feather:'🪶',flint:'🪨',bow:'🏹',arrows:'➶',spear:'🔱',axe:'🪓'});
@@ -4868,7 +6037,54 @@ el('schoolRoute').onclick=()=>{
  worldMapView=true;setMapWaypoint(villageCX(school),villageFront(school)+40);
  say('Школа с синей крышей. Войди и нажми «Действие» в центре класса.');
 };
+const practiceLessons=[
+ ['У домика 8 зайцев. Трое убежали. Сколько осталось?','5','6','11','Отсчитай от восьми три шага назад.'],
+ ['В каком слове две гласные буквы?','Сова','Лес','Мох','Произнеси слово по слогам.'],
+ ['Кто из них птица?','Дятел','Белка','Крот','У птиц есть перья.'],
+ ['Что из этого сделано из металла?','Железный гвоздь','Сосновая доска','Стеклянная банка','Железо — металл.'],
+ ['В трёх сундуках по 5 монет. Сколько всего?','15','8','12','Сложи три пятёрки.'],
+ ['Какой вариант верный?','Чаща','Чяща','Чащя','В сочетаниях ЧА и ЩА пишем А.'],
+ ['Кто появляется из икринки лягушки?','Головастик','Птенец','Гусеница','У него есть хвост, а лапки вырастут позже.'],
+ ['Что произойдёт с водой в морозилке при −18 °C за сутки?','Замёрзнет','Закипит','Станет солью','При охлаждении ниже нуля вода превращается в лёд.'],
+ ['Разложи 36 яблок поровну в 4 корзины. Сколько в каждой?','9','8','6','Найди число, которое при умножении на 4 даёт 36.'],
+ ['Какое слово описывает признак предмета?','Зелёный','Лист','Шумит','Задай вопрос «Какой?».'],
+ ['Как распространяются семена одуванчика с пушистыми хохолками?','С ветром','Только под землёй','Только в воде','Хохолок работает как парашют.'],
+ ['Что останется в чашке после испарения всей воды из раствора соли?','Соль','Лёд','Песок','Растворённое вещество не исчезает.'],
+ ['Дом имеет форму прямоугольника 7 × 5 м. Чему равен периметр?','24 м','35 м','12 м','Сложи длины всех четырёх сторон.'],
+ ['Как пишется глагол с частицей НЕ?','Не шумит','Нешумит','Не-шумит','В этом примере частицу пишут отдельно.'],
+ ['Какая цепь питания верна от растения к хищнику?','Трава → заяц → лиса','Лиса → трава → заяц','Заяц → лиса → трава','Заяц питается травой, а лиса охотится на зайцев.'],
+ ['Что служит признаком образования нового вещества?','Ржавчина на железе','Таяние льда','Разбитое стекло','При ржавлении железо вступает в реакцию с кислородом и водой.'],
+ ['Из 48 саженцев посадили 25 %. Сколько посадили?','12','24','36','25 % — четверть числа.'],
+ ['Какое слово написано правильно?','Лесной','Лисной','Лестной','Проверочное слово — лес.'],
+ ['К какому царству относится белый гриб?','Грибы','Растения','Животные','Грибы образуют отдельное царство.'],
+ ['Сколько атомов кислорода в двух молекулах CO₂?','4','2','6','В каждой молекуле два атома кислорода.']
+];
+function diary(note=''){
+ const stars=s.practice??=[];
+ const body=el('lessonBody');
+ body.replaceChildren();body.classList.add('diary');
+ el('diaryToggle').textContent='К урокам';
+ el('report').textContent='Дневник · '+stars.length+' из 20 звёзд';
+ el('feedback').textContent=note||'✓ Урок пройден. Нажми на галочку и пройди тренировку за звезду и семя.';
+ const title=text=>{const cell=document.createElement('span');cell.textContent=text;body.append(cell)};
+ title('Класс');
+ for(let i=1;i<=5;i++)title(i);
+ subjects.forEach((name,subject)=>{
+  title(['Счёт','Русский','Биология','Химия'][subject]);
+  for(let grade=0;grade<5;grade++){
+   const id=grade*4+subject,btn=document.createElement('button');
+   btn.dataset.practice=id;btn.disabled=!s.lessons.includes(id);
+   btn.textContent=btn.disabled?'·':stars.includes(id)?'★':'✓';
+   btn.setAttribute('aria-label',name+', '+(grade+1)+' класс, '+(btn.disabled?'закрыто':stars.includes(id)?'повторить':'тренировка'));
+   btn.onclick=()=>lessonQuestion(id,true);body.append(btn);
+  }
+ });
+}
+el('diaryToggle').onclick=()=>{
+ if(el('lessonBody').classList.contains('diary'))lessonMenu();else diary();
+};
 function lessonMenu(note=''){
+ el('diaryToggle').textContent='Дневник';el('lessonBody').classList.remove('diary');
  const done=s.lessons??=[];
  const grade=Math.floor(done.length/4);
  const body=el('lessonBody');
@@ -4884,8 +6100,11 @@ function lessonMenu(note=''){
   body.append(btn);
  });
 }
-function lessonQuestion(id){
- const body=el('lessonBody'),[q,right,b,c,hint]=lessons[id];
+function lessonQuestion(id,practice=false){
+ el('lessonBody').classList.remove('diary');el('diaryToggle').textContent='Дневник';
+ el('report').textContent=subjects[id%4]+' · '+(Math.floor(id/4)+1)+' класс'+(practice?' · Тренировка':'');
+
+ const body=el('lessonBody'),[q,right,b,c,hint]=(practice?practiceLessons:lessons)[id];
  body.replaceChildren();el('feedback').textContent=q;
  const options=[right,b,c];
  for(let i=2;i>0;i--){
@@ -4895,8 +6114,15 @@ function lessonQuestion(id){
  for(const answer of options){
   const btn=document.createElement('button');btn.textContent=answer;
   btn.onclick=()=>{
-   if(s.lessons.includes(id))return;
+   if(!practice&&s.lessons.includes(id))return;
    if(answer!==right){btn.disabled=true;el('feedback').textContent=q+' Подсказка: '+hint;return}
+   if(practice){
+    if(!s.practice.includes(id)){
+     s.practice.push(id);seedCount++;saveForestRun();
+     diary(s.practice.length===20?'Все 20 звёзд собраны! +1 семя.':'Верно! Получены звезда и семя.');
+    }else diary('Верно! Звезда за эту тренировку уже получена.');
+    return;
+   }
    s.lessons.push(id);s.coins++;
    const passed=s.lessons.length%4===0;
    if(passed)s.med++;
@@ -4918,6 +6144,7 @@ const forestSaveKey='rayan-forest-house-save-v1';
 let lastForestSave=0,loadedForestSave=false;
 function copySave(value){return JSON.parse(JSON.stringify(value))}
 function saveForestRun(){
+ if(world)return savePlayer(world);
  if(roomRole==='guest')return;
  try{
   const save={version:1,savedAt:Date.now(),p,s,t,chapter,upstairs,angle,worldZoom,firstPerson:window.firstPerson,walkAngle:window.walkAngle,viewPitch:window.viewPitch||0,
@@ -4958,7 +6185,7 @@ function restoreForestRun(){
   loadedForestSave=true;return true;
  }catch(error){console.warn('Сохранение не удалось открыть.',error);return false}
 }
-if(restoreForestRun()){
+if(restoreForestRun()&&!incomingRoom){
  startMenuOpen=false;el('startMenu').hidden=true;
  el('resumeGame').hidden=false;el('resumeGame').textContent='Вернуться к игре';
  say('Сохранённая игра продолжена.');
@@ -4968,7 +6195,14 @@ const resetBeforeForestSave=reset;
 reset=function(){if(roomRole){say('Сначала выйди из комнаты.');return}try{localStorage.removeItem(forestSaveKey)}catch{}resetBeforeForestSave();loadedForestSave=false;saveForestRun()};
 const frameBeforeForestSave=frame;
 frame=function(now){frameBeforeForestSave(now);if(now-lastForestSave>700)saveForestRun()};
-addEventListener('pagehide',saveForestRun);
+addEventListener('offline',()=>{if(world&&roomReady)roomSocket.close()});
+addEventListener('online',()=>{
+ if(!world)return;
+ if(!roomReady)reconnectWorld(world);
+ world.checkAt=0;world.retryAt=0;flushWorld();
+});
+addEventListener('pagehide',()=>{saveForestRun();if(world){roomSend({type:'left',id:roomId});flushWorld(true)}});
+addEventListener('visibilitychange',()=>{if(world){world.checkAt=0;flushWorld(document.hidden)}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveForestRun()});
 setInterval(()=>{if(!startMenuOpen&&performance.now()-lastForestSave>700)saveForestRun()},700);
 </script><style>
