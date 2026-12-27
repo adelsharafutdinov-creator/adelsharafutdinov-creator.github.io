@@ -11,14 +11,27 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 </style><main><header><h1>🌲 Лесной дом</h1><span id="clock">День 1</span></header>
 <div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div>🩹 <span id="med">1</span></div><div>🪵 <span id="wood">0</span></div><div>🍲 <span id="food">3</span></div><div title="Плоды">🍎 <span id="fruit">0</span></div><div title="Семена">🌱 <span id="seeds">3</span></div><div>🥩 <span id="meat">0</span></div><div>🪙 <span id="coins">0</span></div><div>💎 Шахта <span id="mineDiamonds">0</span></div><div id="pet">🐾 Нет спутника</div></div>
 <div id="stage"><canvas id="game" width="1000" height="580" tabindex="0"></canvas><div id="pauseScreen" hidden role="status">⏸ Игра на паузе<br><small>Нажми «Продолжить», чтобы вернуться.</small></div><div class="note" id="msg"></div></div>
-<div class="controls"><button id="pauseBtn" type="button" aria-pressed="false">⏸ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="reset">Новая игра</button></div>
+<dialog id="journal" style="background:#12333a;color:#fff;border:1px solid #639897;border-radius:16px;width:min(410px,84vw);max-height:76dvh">
+<form method="dialog"><button style="float:right">Назад</button></form>
+<h2>Первые шаги</h2><p>Обживись в лесу и найди деревню. Задания можно выполнять в любом порядке. За каждое получишь одну монету.</p>
+<div id="missions"></div></dialog>
+<div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">⏸ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="reset">Новая игра</button></div>
 
 <details><summary>Управление</summary><p>W/S — вперёд и назад, A/D — в стороны. Поворачивай обзор мышью. Можно тянуть мышь по игре. E — действие, M — карта. У двери нажми E, наверху у кровати нажми E для сна. Нажми N для строительства. Собери дерево, сделай доски и верстак в личном крафте. Песок лежит за входной дверью на юге. E рядом с мебелью — использовать, G — забрать.</p><p><b>Сад.</b> В меню «Построить» выбери ёлку или грядку. Каждая посадка стоит одно семя. Подойди к созревшей грядке и нажми E для сбора. Нажми E ещё раз для посева. J — съесть плод. Менять профессию можно кнопкой рядом со стройкой.</p><p><b>Ночная защита.</b> Окружи пол стенами, закрой дверь и накрой каждую внутреннюю клетку крышей. Пауки могут залезть через недостроенные места. Лук и стрелы создаются на верстаке. Повернись к монстру и нажми Y или «Стрелять». Выстрел наводится на видимую цель.</p></details>
 <div class="pad"><button data-dir="up">W</button><button data-dir="left">A</button><button data-dir="down">S</button><button data-dir="right">D</button></div>
-<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
+<style>
+#classroom{background:#123b35;color:#fff4d0;border:2px solid #dcb277;border-radius:16px;width:min(380px,82vw);max-height:80dvh}
+#classroom::backdrop{background:#08191ccc}
+#lessonBody{display:grid;gap:8px;margin:16px 0}
+#lessonBody button{background:#ffcf80;color:#12333a;padding:12px;font-weight:bold}
+#lessonBody button:disabled{opacity:.55}
+</style>
+<dialog id="classroom" aria-label="Школа"><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
+<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
+ if(el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
  if(document.getElementById('trades')?.open){e.stopImmediatePropagation();return}
  if(document.getElementById('worksite')?.open){
   e.stopImmediatePropagation();
@@ -41,9 +54,14 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(gamePaused||startMenuOpen||siteDialog.open||trades.open){last=now;requestAnimationFrame(safeFrame);return}
+ if(gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
- try{frame(now)}
+ try{
+  checkMissions();frame(now);
+  const inClass=playerVillageHouse()===school&&p.y<villageFront(school)-55;
+  if(inClass&&!schoolHint)say('Школа · нажми «Действие» для урока');
+  schoolHint=inClass;
+ }
  catch(error){
   console.error(error);
   window.firstPerson=false;
@@ -828,7 +846,7 @@ paintInventory=function(){
  let materials={planks:'Доски',sticks:'Палки',iron:'Слитки',cane:'Тростник',stone:'Камень'};
  function available(k){return k==='iron'?inv.ingot:k==='stone'?inv.stone:farm[k]||0}
  function btn(parent,text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;parent.append(b)}
- btn(invBody,'Из дерева → 4 доски',()=>{if(s.wood>0){s.wood--;farm.planks+=4;paintInventory()}});
+ btn(invBody,'Из дерева → 4 доски',()=>{if(s.wood>0){s.wood--;farm.planks+=4;awardMission('boards');paintInventory()}});
  let choices=document.createElement('div');choices.id='craftChoices';invBody.append(choices);
  for(let k of Object.keys(materials))btn(choices,materials[k]+' '+available(k)+(craftChoice===k?' ✓':''),()=>{craftChoice=k;paintInventory()});
  let grid=document.createElement('div');grid.id='craftCells';invBody.append(grid);
@@ -1021,7 +1039,10 @@ paintInventory=function(){
    if(!placed.every((k,i)=>k===target[i])){status.textContent='Расставь по образцу или нажми «По образцу».';return}
    if(Object.entries(need).some(([k,n])=>stockProgress(k)<n)){status.textContent='Не хватает материалов. Проверь счётчики выше.';return}
    for(const [k,n] of Object.entries(need))changeProgress(k,-n);
-   changeProgress(r.id,r.out);say(r.name+' готово.');paintInventory();const note=document.createElement('p');note.textContent='Готово · '+r.name+' × '+r.out;invBody.prepend(note);if(['door','bed','bench','furnace','chest'].includes(r.id)){const place=document.createElement('button');place.textContent='Поставить на плане';place.onclick=()=>openLot(r.id);note.append(place)}el('inventoryCard').scrollTop=0;
+   changeProgress(r.id,r.out);
+   if(r.id==='bench')awardMission('bench');
+   if(r.id==='planks')awardMission('boards');
+   say(r.name+' готово.');paintInventory();const note=document.createElement('p');note.textContent='Готово · '+r.name+' × '+r.out;invBody.prepend(note);if(['door','bed','bench','furnace','chest'].includes(r.id)){const place=document.createElement('button');place.textContent='Поставить на плане';place.onclick=()=>openLot(r.id);note.append(place)}el('inventoryCard').scrollTop=0;
   });
   paintGrid();
  } function showResults(){
@@ -1317,7 +1338,7 @@ paintInventory=function(){
  craft.onclick=()=>{
   if(s.wood<1)return;
   s.wood-=1;
-  farm.planks+=4;
+  farm.planks+=4;awardMission('boards');
   say('Получено 4 доски.');
   paintInventory();
  };
@@ -1454,7 +1475,7 @@ function enterCoalMine(){
  activeMine=dugMines.reduce((best,m)=>!best||Math.hypot(m.x-p.x,m.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?m:best,null);
  if(!activeMine)return;
  activeMine.tiles??={[mineKey(0,0,0)]:'floor'};
- activeMine.cx=0;activeMine.cy=0;activeMine.cz=0;mineAngle=0;mineZoom=1;mineOpen=true;keys={};
+ activeMine.cx=0;activeMine.cy=0;activeMine.cz=0;mineAngle=0;mineZoom=1;mineOpen=true;awardMission('mine');keys={};
  mineToolbar.hidden=true;mineToggleButton.hidden=false;mineToggleButton.textContent='⚒ Управление';updateMineInfo();
 }
 function leaveCoalMine(){
@@ -1841,6 +1862,8 @@ mapDraw=function(){
   mg.fillStyle='#153a25';mg.beginPath();mg.roundRect(x-100,y-38,96,26,6);mg.fill();
   mg.strokeStyle='#7dff9d';mg.lineWidth=2;mg.stroke();
   mg.fillStyle='#a5ffb6';mg.font='bold 15px system-ui';mg.textAlign='center';mg.fillText('Деревня',x-52,y-20);
+  mg.fillStyle='#ffdc87';mg.fillRect(14902*sx-5,10785*sy-5,10,10);
+  mg.fillText('Школа',14902*sx-28,10785*sy-12);
   mg.strokeStyle='#b8ffbd';mg.lineWidth=3;mg.beginPath();mg.arc(x,y,12,0,Math.PI*2);mg.stroke();
  }
  if(mapWaypoint){
@@ -2466,7 +2489,123 @@ addEventListener('keydown',e=>{
 function setCompanions(bot,local){
  botEnabled=bot;localEnabled=local;botAlly=bot?makeAlly():null;localAlly=local?makeAlly():null;resetBotPlan();allyHeld.clear();
 }
+// The host owns the room. Send geometry only, never inventory or chest contents.
+// One outstanding guest batch is retried until the host acknowledges its number.
+function newBuildSync(){
+ return {base:null,flight:null,serial:0,version:0,acks:new Map(),stamp:null,host:null};
+}
+let builds=newBuildSync();
+function buildingRows(){
+ const rows=new Map();
+ for(const b of tileMap.values())rows.set('t'+lotKey(b.i,b.j),[b.i,b.j,!!b.floor,!!b.roof,b.part||'',!!b.vertical,!!b.open]);
+ for(const a of stationsPlaced)if(isFurniture(a.type)&&!a.z){
+  const i=cellOf(a.x),j=cellOf(a.y);
+  rows.set('f'+lotKey(i,j),[i,j,a.type,!!a.vertical,!!nonemptyChest(a)||!!a.roomLocked]);
+ }
+ return rows;
+}
+function rowKey(r){
+ if(!Array.isArray(r))return;
+ const [i,j,k]=r;
+ if(!Number.isInteger(i)||!Number.isInteger(j)||i<0||j<0||i>284||j>213)return;
+ if(r.length===5&&isFurniture(k)&&typeof r[3]==='boolean'&&typeof r[4]==='boolean')return 'f'+lotKey(i,j);
+ if(r.length===7&&['','wall','glass','door'].includes(r[4])&&[k,r[3],r[5],r[6]].every(v=>typeof v==='boolean')&&(k||r[3]||r[4]))return 't'+lotKey(i,j);
+}
+const sameRow=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function buildDelta(before,after){
+ const delta=[];
+ for(const key of new Set([...before.keys(),...after.keys()])){
+  const a=before.get(key)||null,b=after.get(key)||null;
+  if(!sameRow(a,b))delta.push([a,b]);
+ }
+ return delta;
+}
+function applyBuildings(rows){
+ const current=buildingRows();
+ for(const [old,r] of buildDelta(current,rows)){
+  const [i,j]=r||old;
+  if((r||old).length===7){
+   const key=lotKey(i,j),b=tileMap.get(key)||{i,j};
+   if(r){
+    Object.assign(b,{floor:r[2],roof:r[3],part:r[4],vertical:r[5],open:r[4]==='door'&&r[6]});
+    tileMap.set(key,b);
+   }else{tileMap.delete(key);delete b.part}
+   updateWall(b);
+  }else{
+   const a=stationsPlaced.find(v=>!v.z&&cellOf(v.x)===i&&cellOf(v.y)===j&&isFurniture(v.type));
+   if(a){
+    if(a===activeChest){activeChest=null;closeInventory()}
+    stationsPlaced.splice(stationsPlaced.indexOf(a),1);
+   }
+   if(r)stationsPlaced.push({x:midCell(i),y:midCell(j),z:0,type:r[2],vertical:r[3],roomLocked:r[4]});
+  }
+ }
+ if(siteDialog.open){refreshTools();paintLot()}
+}
+function guestBuildMessage(msg){
+ if(!builds.base)return;
+ if(!builds.flight){
+  const now=buildingRows(),changes=buildDelta(builds.base,now);
+  if(changes.length)builds.flight={now,changes,seq:++builds.serial};
+ }
+ msg.buildVersion=builds.version;
+ if(builds.flight){msg.changes=builds.flight.changes;msg.seq=builds.flight.seq}
+}
+function acceptBuilds(msg){
+ if(!Number.isSafeInteger(msg.seq)||msg.seq!==(builds.acks.get(msg.id)||0)+1||!Array.isArray(msg.changes)||msg.changes.length>4096)return;
+ const rows=buildingRows();
+ for(const pair of msg.changes){
+  if(!Array.isArray(pair)||pair.length!==2)continue;
+  const [old,r]=pair,key=rowKey(r||old);
+  if(!key||(old&&rowKey(old)!==key)||!sameRow(rows.get(key)||null,old))continue;
+  if(key[0]==='f'&&(old?.[4]||r?.[4]))continue;
+  if(r)rows.set(key,r);else rows.delete(key);
+ }
+ // Disallow overlapping furniture and walls, including the second half of a bed.
+ const occupied=new Set();
+ let valid=true;
+ for(const r of rows.values())if(r.length===5){
+  for(const [i,j] of cellsFor(r[0],r[1],r[2],r[3])){
+   const key=lotKey(i,j);
+   if(i>284||j>213||occupied.has(key)||rows.get('t'+key)?.[4])valid=false;
+   occupied.add(key);
+  }
+ }
+ if(valid)applyBuildings(rows);
+ builds.acks.set(msg.id,msg.seq);
+ builds.stamp=null;
+}
+function hostBuildMessage(msg){
+ const rows=[...buildingRows().values()],stamp=JSON.stringify(rows);
+ if(stamp!==builds.stamp){builds.version++;builds.stamp=stamp;builds.send=true}
+ msg.buildVersion=builds.version;
+ if(roomForceCuts||builds.send){
+  msg.buildings=rows;msg.buildAcks=Object.fromEntries(builds.acks);builds.send=false;
+ }
+}
+function receiveBuildings(msg){
+ if(!Number.isSafeInteger(msg.buildVersion)||msg.buildVersion<=builds.version||!Array.isArray(msg.buildings))return;
+ if(builds.host&&builds.host!==msg.host)return;
+ const flight=builds.flight;
+ if(flight&&msg.buildAcks?.[roomId]!==flight.seq)return;
+ const rows=new Map();
+ for(const row of msg.buildings){
+  const key=rowKey(row);
+  if(!key)return;
+  rows.set(key,row);
+ }
+ const local=builds.base?buildDelta(flight?.now||builds.base,buildingRows()):[];
+ builds.host=msg.host;builds.base=new Map(rows);builds.version=msg.buildVersion;builds.flight=null;
+ for(const [old,r] of local){
+  const key=rowKey(r||old);
+  if(r)rows.set(key,r);else rows.delete(key);
+ }
+ applyBuildings(rows);
+}
+
 function closeRoom(){
+ if(roomRole==='guest'&&roomJoined){activeChest=null;restoreForestRun();paintInventory();paintTrades()}
+ builds=newBuildSync();
  clearInterval(roomJoinRetry);roomJoinRetry=0;
  const ws=roomSocket;roomSocket=null;
  clearInterval(roomHeartbeat);roomHeartbeat=0;
@@ -2512,6 +2651,8 @@ function roomReceive(msg){
   if(msg.type==='hello'){roomForceCuts=true;syncAllies();return}
   if(msg.type==='position'&&typeof msg.id==='string'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
    const figure={id:msg.id,x:Math.max(0,Math.min(16000,msg.x)),y:Math.max(0,Math.min(12000,msg.y)),z:Math.max(0,Math.min(180,msg.z||0)),heading:msg.heading||0,hp:msg.hp,hitSerial:msg.hitSerial};
+   if(msg.buildVersion!==builds.version)builds.send=true;
+   acceptBuilds(msg);
    roomPeers.set(msg.id,{seen:Date.now(),figure:receivedFigure(figure,roomPeers.get(msg.id)?.figure)});
    if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
   }
@@ -2519,6 +2660,9 @@ function roomReceive(msg){
   const host=msg.players.find(v=>v.id===msg.host);
   if(!host||!Number.isFinite(host.x)||!Number.isFinite(host.y))return;
   roomLastWorld=Date.now();
+  if(!roomJoined&&!Array.isArray(msg.buildings))return;
+  receiveBuildings(msg);
+  if(!builds.base)return;
   if(!roomJoined){
    roomJoined=true;clearInterval(roomJoinRetry);roomJoinRetry=0;placeAtSharedHome(host);
    setCompanions(false,false);hideStartMenu();startStatus('');
@@ -2534,6 +2678,7 @@ function connectRoom(code,role){
  return new Promise((resolve,reject)=>{
   const a=window.RayanRoomConfig;
   if(!a){reject(Error('config'));return}
+  if(role==='guest'&&!saveForestRun()){reject(Error('save'));return}
   roomCode=code;roomRole=role;roomId=crypto.randomUUID();roomReady=false;roomJoined=false;
   const url='wss://'+a.host+'/realtime/v1/websocket?apikey='+encodeURIComponent(a.key)+'&vsn=1.0.0';
   const ws=new WebSocket(url);roomSocket=ws;
@@ -2541,6 +2686,7 @@ function connectRoom(code,role){
   const timeout=setTimeout(()=>{if(!roomReady){ws.close();reject(Error('timeout'))}},12000);
   ws.onopen=()=>ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{self:false,ack:true},presence:{key:''}}},ref:'1',join_ref:'1'}));
   ws.onmessage=e=>{
+   if(ws!==roomSocket)return;
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(m.event==='phx_reply'&&m.ref==='1'){
     clearTimeout(timeout);
@@ -2591,7 +2737,7 @@ syncAllies=function(){
  const cuts=[];for(let i=0;i<trees.length;i++)if(trees[i].cut&&!trees[i].garden)cuts.push(i);
  const stamp=cuts.join(',');
  if(roomRole==='guest'){
-  const msg={type:'position',...roomPosition()};
+  const msg={type:'position',...roomPosition()};guestBuildMessage(msg);
   if(stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp}
   roomSend(msg);
   if(roomJoined&&Date.now()-roomLastWorld>45000){closeRoom();showStartMenu();startStatus('Организатор отключился.')}
@@ -2606,6 +2752,7 @@ syncAllies=function(){
  if(localAlly)players.push({...localAlly,id:'local-'+roomId});
  const packMob=v=>({mobId:v.mobId??=++roomMobSerial,x:v.x,y:v.y,heading:v.heading,kind:v.kind,skeleton:v.skeleton,hp:v.hp??30,hitSerial:v.hitSerial||0});
  const msg={type:'world',id:roomId,host:roomId,players,visitors:visitors.map(packMob),spiders:spiders.map(packMob)};
+ hostBuildMessage(msg);
  if(roomForceCuts||stamp!==roomCutStamp){msg.cuts=cuts;roomCutStamp=stamp;roomForceCuts=false}
  roomSend(msg);
 };
@@ -3092,7 +3239,7 @@ drawVillage=function(face,box){
  const woods=['#9d7045','#80563a','#b48755','#91613e','#a7774d','#765035'];
  const roofs=['#744733','#67513d','#80513a','#5e543c','#89583c','#68503d'];
  for(const h of villageHomes){
-  const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),wood=woods[h.style%woods.length],roof=roofs[h.style%roofs.length],doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
+  const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),wood=woods[h.style%woods.length],roof=h.style===6?'#397fa5':roofs[h.style%roofs.length],doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
   box(x,y,-4,X,Y,0,wood);
   villageWallBox(face,x,y,0,X,y+10,wallTop,wood);villageWallBox(face,x,y+10,0,x+10,Y,wallTop,wood);villageWallBox(face,X-10,y+10,0,X,Y,wallTop,wood);
   villageWallBox(face,x+10,Y-10,0,door0,Y,wallTop,wood);villageWallBox(face,door1,Y-10,0,X-10,Y,wallTop,wood);
@@ -3142,7 +3289,7 @@ drawVillageTop=function(){
  if(!inVillage(p.x,p.y)&&Math.hypot(p.x-15200,p.y-11100)>1300)return;
  for(const h of villageHomes){
   const x=h.x,y=h.y,w=villageW(h),d=villageH(h),roof=['#6b4432','#61523e','#754a36','#5c503a'][h.style%4];
-  rect(x,y,w,d,roof);rect(x+5,y+5,w-10,d-10,h.floors===2?'#8f6041':'#a57348');
+  rect(x,y,w,d,h.style===6?'#397fa5':roof);rect(x+5,y+5,w-10,d-10,h.floors===2?'#8f6041':'#a57348');
   rect(x+18,y+22,44,52,'#b65549');rect(x+21,y+25,38,14,'#e1d7bc');
   if(h.floors===2){rect(x+w-56,y+20,38,35,'#744a32');rect(x+w-53,y+23,32,28,'#98c9d0');rect(x+8,y+Math.floor(d/2),w-16,5,'#d6b37d')}
   if(h.open)rect(villageCX(h)-30,y+d-53,6,53,'#76482b');else rect(villageCX(h)-30,y+d-8,60,8,'#76482b');
@@ -3901,7 +4048,7 @@ for(const [key,[title]] of Object.entries(planTools)){
 el('rotateDoor').onclick=()=>{verticalDoor=verticalDoor===null?true:verticalDoor?false:null;selectPart('door')};
 el('cutLog').onclick=()=>{
  if(s.wood<1)return;
- s.wood--;farm.planks+=4;refreshTools();siteMessage('Получилось 4 доски. Выбери клетку для стройки.');
+ s.wood--;farm.planks+=4;awardMission('boards');refreshTools();siteMessage('Получилось 4 доски. Выбери клетку для стройки.');
 };
 const planOpen=document.createElement('button');planOpen.id='planOpen';planOpen.textContent='Построить · N';
 document.querySelector('.controls').prepend(planOpen);
@@ -3930,7 +4077,7 @@ function plotTerrain(i,j){
  if(fields.some(a=>Math.abs(a.x-x)<44&&Math.abs(a.y-y)<44))return 'field';
  return '';
 }
-function nonemptyChest(a){return a.type==='chest'&&a.store&&Object.values(a.store).some(n=>n>0)}
+function nonemptyChest(a){return a.roomLocked||a.type==='chest'&&a.store&&Object.values(a.store).some(n=>n>0)}
 function takePart(i,j,b,item){
  spiderMap=null;
  let k;
@@ -4157,6 +4304,7 @@ function useHouseThing({kind,a}){
  }else if(kind==='bed'){
   t=(Math.floor(t/180)+1)*180;s.hp=100;say('Ты поспал. Утро наступило!');
  }else if(kind==='chest'){
+  if(roomRole==='guest')return say('Содержимое сундука доступно хозяину комнаты.');
   activeChest=a;openInventory('chest');
  }else openInventory(kind);
 }
@@ -4458,10 +4606,54 @@ setInterval(()=>{
  for(const a of trees)if(!a.cut&&a.grownAt!=null){a.grownAt-=elapsed;growing=true}
  if(growing){growPines();refreshGarden();paintLot()}
 },500);
+const missions=[
+ ['tree','Сруби дерево','Выйди из дома. Подойди к дереву и нажми «Действие» (E).'],
+ ['boards','Сделай доски','Открой инвентарь → Личный крафт → Дом → Стройка. Преврати бревно в четыре доски.'],
+ ['bench','Сделай верстак','В личном крафте положи четыре доски квадратом и нажми «Скрафтить».'],
+ ['shelter','Укройся в своём доме','В «Стройке» окружи пол стенами, оставь дверь и покрой пол крышей. Войди и закрой дверь.'],
+ ['dawn','Встреть утро','Доживи до второго дня или поспи в кровати.'],
+ ['friend','Приручи зверя','Возьми угощение и нажми «Действие» рядом со зверем.'],
+ ['mine','Спустись в шахту','Сделай кирку, выкопай вход вдали от дома и нажми «Действие» у входа.'],
+ ['village','Найди деревню','Иди на юго-восток, к дальнему краю карты.']
+];
+function awardMission(id){
+ const done=s.missions??={};
+ if(done[id])return;
+ done[id]=true;
+ s.coins++;
+}
+function checkMissions(){
+ if(s.hp<=0)return;
+ if(t>=180)awardMission('dawn');
+ if(pet)awardMission('friend');
+ if(chapter>=2)awardMission('village');
+ if(!s.missions?.shelter&&atTile(cellOf(p.x),cellOf(p.y))?.roof){
+  const area=spiderRoutes();
+  if(!area.breach&&area.enclosed)awardMission('shelter');
+ }
+ const next=missions.find(([key])=>!s.missions?.[key]);
+ const label=next?'📜 '+next[1]:'✓ Все задания выполнены';
+ if(el('objective').textContent!==label)el('objective').textContent=label;
+ el('objective').hidden=false;
+}
+el('objective').onclick=()=>{
+ const list=el('missions');
+ list.replaceChildren();
+ for(const [id,title,hint] of missions){
+  const done=s.missions?.[id],row=document.createElement('p');
+  const heading=document.createElement('strong');
+  heading.textContent=(done?'✓ ':'○ ')+title;
+  heading.style.color=done?'#91e5af':'#ffd78b';
+  row.append(heading,document.createElement('br'),done?'Получено +1 🪙':hint);
+  list.append(row);
+ }
+ keys={};
+ el('journal').showModal();
+};
 function chopTree(a){
  if(a.grownAt>t)return say('Ёлка растёт. Ещё '+Math.ceil(a.grownAt-t)+' с.');
  const n=(s.trade==='logger'?5:3)+(crafted.axe?1:0);
- a.cut=true;s.wood+=n;seedCount++;say('Брёвна +'+n+' · семя +1. Посадить ёлку можно в меню стройки.');
+ a.cut=true;awardMission('tree');s.wood+=n;seedCount++;say('Брёвна +'+n+' · семя +1. Посадить ёлку можно в меню стройки.');
 }
 Object.assign(labelsProgress,{seed:'Семена',thread:'Нить',feather:'Перо',flint:'Кремень',bow:'Лук',arrows:'Стрелы',spear:'Железное копьё',axe:'Топор'});
 Object.assign(iconsProgress,{seed:'🌱',thread:'🕸️',feather:'🪶',flint:'🪨',bow:'🏹',arrows:'➶',spear:'🔱',axe:'🪓'});
@@ -4515,7 +4707,7 @@ function spiderRoutes(){
    seen.set(key,cell);queue.push(cell);
   }
  }
- return spiderMap={i,j,seen,breach:!exit&&structure?breach:null,until:t+.8};
+ return spiderMap={i,j,seen,enclosed:!exit&&structure,breach:!exit&&structure?breach:null,until:t+.8};
 }
 function moveSpider(a,dt){
  if(a.stunUntil>t)return;
@@ -4646,10 +4838,87 @@ reset=function(){
 };
 
 // Keep the full forest run in this browser so a page refresh can resume it.
+let schoolHint=false;
+const school=villageHomes.find(h=>h.style===6);
+const subjects=['Математика','Русский язык','Биология','Химия'];
+// One introductory lesson per subject and grade. The first choice is correct before shuffling.
+const lessons=[
+ ['На ветке 3 совы. Прилетели ещё 2. Сколько стало?','5','4','6','Считай от трёх ещё два шага.'],
+ ['С какой буквы начинается слово «лес»?','Л','Е','С','Произнеси первый звук медленно.'],
+ ['Из чего может вырасти сосна?','Из семени','Из камня','Из пера','В шишке прячутся семена.'],
+ ['Что получится, если лёд растает?','Вода','Соль','Песок','Лёд — это замёрзшая вода.'],
+ ['Из 24 досок взяли 8. Сколько осталось?','16','14','18','Сначала вычти 4, потом ещё 4.'],
+ ['Как правильно написать?','Шишка','Шышка','Шишко','ЖИ и ШИ пишутся с И.'],
+ ['Чем дерево впитывает воду из почвы?','Корнями','Цветами','Плодами','Ищи часть растения под землёй.'],
+ ['Что растворится в стакане воды?','Щепотка соли','Камешек','Песок','При растворении крупинки перестают быть видны.'],
+ ['В 6 корзинах по 7 яблок. Сколько всего?','42','36','48','Сложи семь шестёрок.'],
+ ['Какое слово обозначает действие?','Бежит','Ручей','Быстрый','Задай вопрос «Что делает?».'],
+ ['Кто из этих животных кормит детёнышей молоком?','Летучая мышь','Сова','Ящерица','Найди млекопитающее.'],
+ ['Как разделить смесь песка и воды?','Фильтрованием','Перемешиванием','Встряхиванием','Бумажный фильтр задерживает песчинки.'],
+ ['У грядки длина 8 м и ширина 3 м. Какова площадь?','24 м²','22 м²','11 м²','Умножь длину на ширину.'],
+ ['Какой падеж в сочетании «к реке»?','Дательный','Родительный','Творительный','К кому? К чему?'],
+ ['Какой газ выделяют зелёные листья при фотосинтезе?','Кислород','Азот','Водород','Этот газ нужен нам для дыхания.'],
+ ['Что здесь является смесью разных газов?','Воздух','Чистый кислород','Чистый азот','Вокруг нас одновременно есть и азот, и кислород.'],
+ ['Сколько составляют три четверти от 60?','45','15','40','Раздели 60 на 4 и умножь на 3.'],
+ ['В каком слове корень «лес»?','Лесник','Лестница','Лесть','Подбери слово, связанное с лесом по смыслу.'],
+ ['Какая часть клетки растения содержит хлорофилл?','Хлоропласт','Ядро','Вакуоль','Название связано с зелёной окраской.'],
+ ['Сколько атомов всего в одной молекуле H₂O?','3','2','1','Два атома водорода и один кислорода.']
+];
+el('schoolRoute').onclick=()=>{
+ worldMapView=true;setMapWaypoint(villageCX(school),villageFront(school)+40);
+ say('Школа с синей крышей. Войди и нажми «Действие» в центре класса.');
+};
+function lessonMenu(note=''){
+ const done=s.lessons??=[];
+ const grade=Math.floor(done.length/4);
+ const body=el('lessonBody');
+ body.replaceChildren();
+ el('report').textContent=grade===5?'Диплом лесной школы · 20 из 20':(grade+1)+' класс · '+done.length%4+' из 4';
+ el('feedback').textContent=note||(grade===5?'Все пять классов окончены!':'За урок получишь монету, за класс — аптечку.');
+ if(grade===5)return;
+ subjects.forEach((name,n)=>{
+  const id=grade*4+n,btn=document.createElement('button');
+  btn.disabled=done.includes(id);
+  btn.textContent=(btn.disabled?'✓ ':'')+name;
+  btn.onclick=()=>lessonQuestion(id);
+  body.append(btn);
+ });
+}
+function lessonQuestion(id){
+ const body=el('lessonBody'),[q,right,b,c,hint]=lessons[id];
+ body.replaceChildren();el('feedback').textContent=q;
+ const options=[right,b,c];
+ for(let i=2;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [options[i],options[j]]=[options[j],options[i]];
+ }
+ for(const answer of options){
+  const btn=document.createElement('button');btn.textContent=answer;
+  btn.onclick=()=>{
+   if(s.lessons.includes(id))return;
+   if(answer!==right){btn.disabled=true;el('feedback').textContent=q+' Подсказка: '+hint;return}
+   s.lessons.push(id);s.coins++;
+   const passed=s.lessons.length%4===0;
+   if(passed)s.med++;
+   lessonMenu(passed?'Класс окончен! +1 монета и аптечка.':'Верно! +1 монета.');
+   saveForestRun();
+  };
+  body.append(btn);
+ }
+}
+const actOutsideSchool=act;
+act=function(){
+ if(s.hp>0&&playerVillageHouse()===school&&p.y<villageFront(school)-55){
+  keys={};lessonMenu();el('classroom').showModal();return;
+ }
+ return actOutsideSchool();
+};
+
 const forestSaveKey='rayan-forest-house-save-v1';
 let lastForestSave=0,loadedForestSave=false;
 function copySave(value){return JSON.parse(JSON.stringify(value))}
 function saveForestRun(){
+ if(roomRole==='guest')return;
  try{
   const save={version:1,savedAt:Date.now(),p,s,t,chapter,upstairs,angle,worldZoom,firstPerson:window.firstPerson,walkAngle:window.walkAngle,viewPitch:window.viewPitch||0,
    trees,animals,petIndex:animals.indexOf(pet),shadows,supplies,farm,inv,resources,canes,stationsPlaced,crafted,mobDrops,bones,rotten,eyes,webs,
@@ -4657,7 +4926,7 @@ function saveForestRun(){
    fields,playerHouse,blueprint:{parts:blueprint,x:planOrigin?.i,y:planOrigin?.j},buildingTiles:[...tileMap.values()],villageHomes:villageHomes.map(h=>({x:h.x,y:h.y,open:h.open,manualUntil:h.manualUntil||0,playerWasInside:!!h.playerWasInside,playerDoorHold:!!h.playerDoorHold})),
    residents:villageResidents.map(v=>({x:v.x,y:v.y,heading:v.heading,phase:v.phase,mode:v.mode,resting:v.resting,hp:v.hp,recoverAt:v.recoverAt,homeX:v.home.x,homeY:v.home.y})),
    doorOpen,doorSwing,mainDoorManualUntil,botEnabled,localEnabled,botAlly,localAlly,mapWaypoint,destination,routeOn,worldMapView,cameraAngles,cameraZoom};
-  localStorage.setItem(forestSaveKey,JSON.stringify(save));lastForestSave=performance.now();
+  localStorage.setItem(forestSaveKey,JSON.stringify(save));lastForestSave=performance.now();return true;
  }catch(error){console.warn('Сохранить игру не получилось.',error)}
 }
 function restoreForestRun(){
@@ -4696,7 +4965,7 @@ if(restoreForestRun()){
  paintTrades();refreshRoomBar();paintHunger();paintInventory();mapDraw();
 }
 const resetBeforeForestSave=reset;
-reset=function(){try{localStorage.removeItem(forestSaveKey)}catch{}resetBeforeForestSave();loadedForestSave=false;saveForestRun()};
+reset=function(){if(roomRole){say('Сначала выйди из комнаты.');return}try{localStorage.removeItem(forestSaveKey)}catch{}resetBeforeForestSave();loadedForestSave=false;saveForestRun()};
 const frameBeforeForestSave=frame;
 frame=function(now){frameBeforeForestSave(now);if(now-lastForestSave>700)saveForestRun()};
 addEventListener('pagehide',saveForestRun);
