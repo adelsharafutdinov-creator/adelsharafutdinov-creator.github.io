@@ -978,6 +978,8 @@ paintInventory=function(){
  button(invBody,'Назад',()=>openInventory('bag'));
  if(personal){
   const home=button(invBody,'Дом',()=>openLot('wall','intro'));home.id='craftHouse';
+  button(invBody,'Сад и огород',openGarden);
+  button(invBody,'Профессии',()=>tradeOpen.click());
   const hint=document.createElement('small');hint.textContent='Сначала чертёж, потом стройка';invBody.append(hint);
  }
  let input=document.createElement('input');input.placeholder='Найти любой рецепт';input.value=progressQuery;input.style.cssText='display:block;width:100%;padding:10px;margin:10px 0';invBody.append(input);
@@ -2170,7 +2172,7 @@ function takeSurvivalHit(source,damage=10){
 }
 function updateSurvival(dt){
  if(s.hp<=0){paintHunger();return}
- for(const a of trees)if(a.grownAt&&!a.cut){a.height=26+104*Math.min(1,1-(a.grownAt-t)/35);if(t>=a.grownAt)delete a.grownAt}
+ growPines();
  hungerClock+=dt;
  if(hungerClock>=35){hungerClock-=35;hunger=Math.max(0,hunger-1)}
  if(hunger===10&&s.hp<100){
@@ -2185,8 +2187,7 @@ act=function(){
  const f=nearbyField();
  if(f&&s.hp>0){
   if(f.planted&&t>=f.readyAt){
-   f.planted=false;const n=s.trade==='farmer'?3:2;
-   s.fruit=(s.fruit||0)+n;seedCount+=2;say('Собрано плодов: '+n+' · семян: 2. Поесть — J.');return;
+   say(harvestFields([f]));return;
   }
   if(f.planted){say('Урожай ещё растёт.');return}
   if(seedCount>0){seedCount--;sowField(f);say('Грядка посажена.');return}
@@ -3320,11 +3321,53 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
  #worksite #lot{max-height:52vh;width:auto}
 }
 </style>
+<style>
+#quickPlay{display:flex;align-items:stretch;gap:7px;justify-content:center}
+#quickPlay button{font-size:15px;min-height:44px;padding:6px 16px;display:flex;align-items:center;justify-content:center;gap:9px;line-height:1.2;border:1px solid #ffffff26}
+#quickPlay span{font-size:21px}
+#quickPlay strong{display:block}
+#quickPlay small{display:block;font-size:12px;font-weight:500;margin-top:3px}
+#tradeOpen{background:#ffda94;color:#362716}
+#gardenOpen{background:#b8e9ae;color:#193728}
+#quickPlay #planOpen{background:#31544c;color:#fff2d9}
+#worksite #gardenTab[aria-pressed=true],#gardenTools button[aria-pressed=true]{background:#b8e9ae;color:#183526}
+#worksite[data-mode=garden] #lotBar,#worksite[data-mode=garden] #playBuild,#worksite[data-mode=garden] #houseHelp{display:none}
+#gardenTools{display:grid;gap:12px}
+.gardenStock,.gardenSelect{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.gardenStock{font-size:14px;color:#e1f3cd}
+.gardenStock span{background:#102721;border-radius:9px;padding:9px 6px;text-align:center}
+.gardenStock b{color:#ffdf96}
+#gardenTools .gardenSelect button{font-weight:700;padding:12px 4px}
+#gardenTools .gardenSelect span{display:block;font-size:31px;margin-bottom:5px}
+#gardenTools #harvestAll{min-height:46px;background:#ffd087;font-weight:bold;color:#302916}
+#gardenClock{font-size:14px;color:#c4edbd;line-height:1.4}
+#gardenTools small{margin:0}
+#worksite[data-mode=garden] #lotHelp{min-height:2.6em}
+@media(max-width:760px){
+ #quickPlay{width:100%;gap:4px;order:3}
+ #quickPlay button{padding:6px 2px;font-size:13px;flex:1;gap:0;min-width:0}
+ #quickPlay span{display:none}
+ #quickPlay small{font-size:11px}
+}
+@media(max-width:730px){
+ #worksite .planNav button{padding:8px 2px;font-size:12px}
+ #gardenTools{gap:6px}
+ #gardenTools .gardenSelect span{display:inline;font-size:17px;margin-right:3px}
+ #gardenTools .gardenSelect button{padding:10px 0;font-size:13px}
+ #gardenTools small{font-size:12px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #worksite[data-mode=garden] #siteBody{grid-template-columns:minmax(0,1fr) 240px}
+ #gardenTools{gap:6px}
+ #gardenTools small{display:none}
+ #gardenTools .gardenSelect span{display:none}
+}
+</style>
 <dialog id="worksite" aria-labelledby="planTitle">
  <header>
   <h2 id="planTitle">Дом</h2>
   <div class="planNav" role="group" aria-label="Как строить">
-   <button id="directTab">Стройка</button><button id="sketchTab">Прототип</button><button id="guideTab">По плану</button>
+   <button id="directTab">Стройка</button><button id="sketchTab">Прототип</button><button id="guideTab">По плану</button><button id="gardenTab">Сад</button>
   </div>
   <button id="planDone">Готово</button>
  </header>
@@ -3335,6 +3378,16 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
   </div>
   <aside>
    <div id="modelBar" hidden><button id="modelToggle">Вид 3D</button><button id="spinModel" hidden>Повернуть</button><button id="cutModel" hidden>Целиком</button></div>
+   <section id="gardenTools" hidden aria-label="Уход за садом">
+    <div class="gardenStock"><span>🌱 Семена <b id="gardenSeeds"></b></span><span>🍎 Плоды <b id="gardenFruit"></b></span></div>
+    <div class="gardenSelect">
+     <button id="gardenPine" data-plant="pine"><span>🌲</span>Посадить ёлку</button>
+     <button id="gardenCrop" data-plant="crop"><span>🌱</span>Сделать грядку</button>
+    </div>
+    <button id="harvestAll">Собрать урожай</button>
+    <div id="gardenClock"></div>
+    <small>Одна посадка стоит одно семя. Плоды можно съесть кнопкой «Поесть». Фермер получает дополнительный плод.</small>
+   </section>
    <div id="materialRack"></div>
    <div id="lotBar">
     <button id="cutLog"></button><button id="rotateDoor">↻ Дверь</button><button id="rotateBed">↻ Кровать →</button>
@@ -3482,10 +3535,15 @@ function summaryPlan(){
 }
 function refreshPlanPanel(){
  const draft=siteMode==='draft',guided=siteMode==='guide';
+ const garden=siteMode==='garden';
+ el('planTitle').textContent=garden?'Сад и огород':'Дом';
+ el('gardenTab').setAttribute('aria-pressed',String(garden));
+ el('gardenTools').hidden=!garden;
+ if(garden)refreshGarden();
  siteDialog.dataset.mode=siteMode;
  el('modelBar').hidden=!draft;el('modelToggle').disabled=!blueprint.length;
  for(const [id,chosen] of [['directTab',siteMode==='direct'],['sketchTab',draft],['guideTab',guided]])el(id).setAttribute('aria-pressed',String(chosen));
- el('materialRack').hidden=guided;el('rotateDoor').hidden=guided;el('rotateBed').hidden=guided;
+ el('materialRack').hidden=guided||garden;el('rotateDoor').hidden=guided;el('rotateBed').hidden=guided;
  el('rotateBed').textContent='↻ Кровать '+(bedVertical?'↓':'→');
  el('moveSketch').hidden=!guided;el('cutLog').hidden=draft;el('undoSketch').hidden=!draft;
  el('undoSketch').disabled=historySteps.length===0;
@@ -3505,17 +3563,24 @@ function switchSite(mode,k='wall'){
  if(mode==='guide'&&!planOrigin)planOrigin=here;
  lotX=mode==='draft'?0:mode==='guide'?planOrigin.i:here.i;
  lotY=mode==='draft'?0:mode==='guide'?planOrigin.j:here.j;
+ if(mode==='garden'){
+  // The default 11 × 9 view is all floor at spawn. Show the real clearing south of the door.
+  if(nearHouse()){lotX=7;lotY=9}
+  gardenTick=performance.now();
+ }
  selectPart(k);siteDialog.scrollTop=0;
  if(mode==='draft')siteMessage('Это чертёж. Расставляй детали бесплатно и пробуй разные варианты.');
  if(mode==='guide')siteMessage(!pendingParts().length?'Все детали на месте!':plotTerrain(cellOf(p.x),cellOf(p.y))==='home'?'Выйди на поляну, открой «По плану» и нажми «Привязать ко мне».':'Нажми на голубой блок. За одно нажатие ставится одна деталь.');
 }
 el('directTab').onclick=()=>switchSite('direct');
+el('gardenTab').onclick=()=>switchSite('garden','crop');
 el('sketchTab').onclick=()=>switchSite('draft');
 el('guideTab').onclick=el('buildNow').onclick=()=>switchSite('guide');
 el('undoSketch').onclick=()=>{if(historySteps.length){blueprint=historySteps.pop();refreshTools();paintLot();siteMessage('Последний шаг отменён.')}};
 el('moveSketch').onclick=()=>{planOrigin=null;switchSite('guide')};
 el('rotateBed').onclick=()=>{bedVertical=!bedVertical;selectPart('bed')};
 function clickPlan(i,j){
+ if(siteMode==='garden')return gardenAction(i,j);
  if(siteMode==='draft')return designTile(i,j);
  if(siteMode==='direct')return buildTile(i,j);
  const b=pendingParts().find(part=>covers(part,i,j));
@@ -3823,6 +3888,10 @@ function refreshTools(){
 }
 function selectPart(k){
  selectedPart=k;refreshTools();
+ if(siteMode==='garden'){
+  siteMessage(k==='pine'?'Нажми на «+», чтобы посадить ёлку. Она вырастет за 35 секунд.':'Нажми на «+», чтобы сделать грядку. Красные плоды уже можно собирать.');
+  paintLot();return;
+ }
  siteMessage(siteMode==='draft'?(k==='bed'?'Выбери две свободные клетки рядом. ↻ меняет направление кровати.':k==='remove'?'Нажми на деталь, чтобы убрать её с чертежа.':'Выбери клетку. '+planTools[k][0]+' на чертеже ничего не стоит.'):toolsNote(k));paintLot();
 }
 for(const [key,[title]] of Object.entries(planTools)){
@@ -3841,7 +3910,7 @@ function openLot(k='wall',mode='direct'){
  if(startMenuOpen||gamePaused||mineOpen||s.hp<=0||siteDialog.open)return;
  if((p.z||0)>10){say('Для стройки спустись на землю.');return}
  stopField();closeInventory();keys={};drag=null;lotHover=null;
- siteDialog.showModal();switchSite(mode==='intro'&&blueprint.length?'guide':'direct',k);
+ siteDialog.showModal();switchSite(mode==='garden'?'garden':mode==='intro'&&blueprint.length?'guide':'direct',k);
  if(mode==='intro'&&!blueprint.length)siteMessage('Начни с «Прототипа». Расставь пол, стены, дверь и мебель. Чертёж не расходует материалы.');
  else if(k==='wall'&&mode!=='intro'&&plotTerrain(cellOf(p.x),cellOf(p.y))==='home')siteMessage('Для стройки выйди на поляну. Здесь можно нарисовать «Прототип».');
 }
@@ -4029,7 +4098,9 @@ function paintLot(){
    else{ctx.fillStyle='#9ae2ef44';ctx.fillRect(x+45,y+49,10,2);ctx.fillRect(x+49,y+45,2,10)}
   }else{
    const item=furnitureAt(i,j);
-   tileArt(ctx,x,y,100,atTile(i,j),item?.type==='bed'?bedShape(item,i,j):item,plotTerrain(i,j),true);
+   const ground=plotTerrain(i,j);
+   tileArt(ctx,x,y,100,atTile(i,j),item?.type==='bed'?bedShape(item,i,j):item,ground,true);
+   if(siteMode==='garden')drawGardenCell(ctx,i,j,x,y,ground);
    const parts=ghost.filter(b=>covers(b,i,j));if(parts.length)planArt(ctx,i,j,parts,true);
   }
  }
@@ -4242,7 +4313,14 @@ const trades=document.createElement('dialog'),tradeOpen=document.createElement('
 trades.id='trades';tradeOpen.id='tradeOpen';
 trades.innerHTML='<header><h2>Профессии</h2><button id="tradeDone">Готово</button></header><div id="tradeList"></div><button id="breed">Вырастить детёныша · 2 плода</button><p id="tradeHint"></p>';
 document.body.append(trades);
-planOpen.after(tradeOpen);
+const quickPlay=document.createElement('nav'),gardenOpen=document.createElement('button');
+quickPlay.id='quickPlay';quickPlay.setAttribute('aria-label','Занятия');
+gardenOpen.id='gardenOpen';gardenOpen.onclick=openGarden;
+gardenOpen.innerHTML='<span aria-hidden="true">🌱</span><div><strong>Сад и огород</strong><small>Ёлки и грядки</small></div>';
+tradeOpen.innerHTML='<span aria-hidden="true">🧭</span><div><strong>Профессии</strong><small id="tradeName"></small></div>';
+planOpen.innerHTML='<span aria-hidden="true">🏠</span><div><strong>Построить</strong><small>Дом и план · N</small></div>';
+quickPlay.append(tradeOpen,gardenOpen,planOpen);
+document.querySelector('main > header').insertBefore(quickPlay,el('clock'));
 for(const [id,[icon,name,hint]] of Object.entries(professions)){
  const b=document.createElement('button');b.className='trade';b.dataset.trade=id;
  b.innerHTML='<span>'+icon+'</span><b>'+name+'</b><small>'+hint+'</small>';
@@ -4251,7 +4329,7 @@ for(const [id,[icon,name,hint]] of Object.entries(professions)){
 }
 function paintTrades(){
  const chosen=professions[s.trade];
- tradeOpen.textContent=chosen?chosen[0]+' '+chosen[1]+' · профессии':'Профессии';
+ el('tradeName').textContent=chosen?chosen[1]:'Выбрать роль';
  for(const b of el('tradeList').children)b.setAttribute('aria-pressed',String(b.dataset.trade===s.trade));
  el('breed').hidden=s.trade!=='farmer';
  el('tradeHint').textContent=s.trade==='farmer'?'Подойди к паре взрослых животных одного вида. Подойдут овцы, коровы, курицы или кролики. Плодов: '+(s.fruit||0):'Выбери профессию. Её можно сменить в любой момент.';
@@ -4287,6 +4365,99 @@ function mineYield(type,report){
 function sowField(f){
  f.planted=true;f.duration=s.trade==='farmer'?25:45;f.readyAt=t+f.duration;
 }
+function growPines(){
+ for(const a of trees)if(a.grownAt!=null&&!a.cut){
+  a.height=26+104*Math.min(1,1-(a.grownAt-t)/35);
+  if(t>=a.grownAt)delete a.grownAt;
+ }
+}
+function openGarden(){openLot('crop','garden')}
+function harvestFields(patches){
+ let n=0;
+ for(const f of patches)if(f.planted&&t>=f.readyAt){f.planted=false;n++}
+ if(!n)return 'Пока нет спелых плодов.';
+ const fruit=n*(s.trade==='farmer'?3:2);
+ s.fruit=(s.fruit||0)+fruit;seedCount+=2*n;
+ return 'Урожай собран! Плоды +'+fruit+' · Семена +'+2*n+'.';
+}
+const onPlot=a=>cellOf(a.x)>=lotX&&cellOf(a.x)<lotX+11&&cellOf(a.y)>=lotY&&cellOf(a.y)<lotY+9;
+const inCell=(a,i,j)=>cellOf(a.x)===i&&cellOf(a.y)===j;
+const patchAt=(i,j)=>fields.find(f=>inCell(f,i,j)&&f.planted&&t>=f.readyAt)||fields.find(f=>inCell(f,i,j));
+function refreshGarden(){
+ const planted=fields.filter(f=>onPlot(f)&&f.planted);
+ const ripe=planted.filter(f=>t>=f.readyAt).length;
+ const wait=Math.min(...planted.filter(f=>t<f.readyAt).map(f=>Math.ceil(f.readyAt-t)));
+ el('gardenSeeds').textContent=seedCount;
+ el('gardenFruit').textContent=s.fruit||0;
+ el('harvestAll').disabled=!ripe;
+ el('harvestAll').textContent='Собрать урожай'+(ripe?' · '+ripe:'');
+ el('gardenClock').textContent=ripe?'Созрело грядок на участке: '+ripe:
+  Number.isFinite(wait)?'Следующий урожай через '+wait+' с.':'Грядка созреет за '+(s.trade==='farmer'?25:45)+' с.';
+ for(const b of el('gardenTools').querySelectorAll('[data-plant]'))b.setAttribute('aria-pressed',String(b.dataset.plant===selectedPart));
+}
+function gardenResult(message){
+ siteMessage(message);refreshGarden();paintLot();saveForestRun();
+}
+function gardenAction(i,j){
+ const f=patchAt(i,j);
+ if(f?.planted){
+  if(t>=f.readyAt)return gardenResult(harvestFields([f]));
+  return siteMessage('Грядка растёт. Осталось '+Math.ceil(f.readyAt-t)+' с.');
+ }
+ if(f&&selectedPart==='pine')return siteMessage('Здесь грядка. Выбери свободное место со знаком «+».');
+ if(!seedCount)return siteMessage('Нет семян. Собери спелый урожай или сруби взрослое дерево.');
+ if(f){seedCount--;sowField(f)}
+ else{
+  const before=seedCount;
+  buildTile(i,j,selectedPart);
+  if(seedCount===before)return;
+ }
+ gardenResult(selectedPart==='pine'?'Ёлка посажена. Через 35 секунд она вырастет.':'Грядка посажена. Когда появятся плоды, нажми «Собрать урожай».');
+}
+function drawGardenCell(ctx,i,j,x,y,ground){
+ const f=patchAt(i,j);
+ const pine=ground==='tree'&&trees.find(a=>a.garden&&!a.cut&&inCell(a,i,j));
+ const remaining=f?.planted?f.readyAt-t:pine?.grownAt-t;
+ const ripe=f?.planted&&remaining<=0;
+ ctx.save();ctx.translate(x,y);
+ if(f||ground==='field'){
+  ctx.fillStyle='#426343';ctx.fillRect(2,2,96,96);
+  if(f){
+   ctx.fillStyle='#633f27';ctx.fillRect(6,6,88,88);
+   for(const v of [13,42,71]){
+    ctx.fillStyle='#a46c40';ctx.fillRect(9,v,82,17);
+    if(f.planted)for(const u of [23,50,77]){
+     ctx.fillStyle='#88c95c';ctx.fillRect(u-10,v-3,9,8);ctx.fillRect(u+2,v-7,9,10);
+     ctx.fillStyle=ripe?'#ff7042':'#3e8337';ctx.fillRect(u-8,v+2,16,16);
+     if(ripe){ctx.fillStyle='#ffcb71';ctx.fillRect(u-6,v+4,6,5)}
+    }
+   }
+   if(ripe){ctx.strokeStyle='#ffdc80';ctx.lineWidth=5;ctx.strokeRect(4,4,92,92)}
+  }
+ }
+ if(remaining>0){
+  ctx.fillStyle='#102a23ed';ctx.fillRect(5,31,90,39);
+  ctx.textAlign='center';ctx.fillStyle='#fff3cc';ctx.font='bold 30px system-ui';
+  ctx.fillText(Math.ceil(remaining)+'с',50,61);
+ }else if((f&&!f.planted&&selectedPart==='crop')||(!ground&&!atTile(i,j)&&!validSite(i,j,selectedPart))){
+  ctx.fillStyle='#d2f6aa';ctx.fillRect(34,46,32,8);ctx.fillRect(46,34,8,32);
+ }
+ ctx.restore();
+}
+el('gardenPine').onclick=()=>selectPart('pine');
+el('gardenCrop').onclick=()=>selectPart('crop');
+el('harvestAll').onclick=()=>gardenResult(harvestFields(fields.filter(onPlot)));
+// Let plants grow while tending the garden. Time, hunger and combat stay paused.
+let gardenTick=0;
+setInterval(()=>{
+ if(!siteDialog.open||siteMode!=='garden'||document.hidden)return;
+ const now=performance.now(),elapsed=Math.min(1,(now-gardenTick)/1000);
+ gardenTick=now;
+ let growing=false;
+ for(const f of fields)if(f.planted&&f.readyAt>t){f.readyAt=Math.max(t,f.readyAt-elapsed);growing=true}
+ for(const a of trees)if(!a.cut&&a.grownAt!=null){a.grownAt-=elapsed;growing=true}
+ if(growing){growPines();refreshGarden();paintLot()}
+},500);
 function chopTree(a){
  if(a.grownAt>t)return say('Ёлка растёт. Ещё '+Math.ceil(a.grownAt-t)+' с.');
  const n=(s.trade==='logger'?5:3)+(crafted.axe?1:0);
@@ -4385,7 +4556,7 @@ function moveSpider(a,dt){
 
 let shots=[],nextShot=0,nextWeb=0,nextBrood=0;
 const shootButton=document.createElement('button');
-shootButton.id='shoot';shootButton.hidden=true;tradeOpen.after(shootButton);
+shootButton.id='shoot';shootButton.hidden=true;document.querySelector('.controls').prepend(shootButton);
 function shoot(source,target,enemy){
  const d=dist(source,target)||1;
  shots.push({x:source.x,y:source.y,dx:(target.x-source.x)/d,dy:(target.y-source.y)/d,
