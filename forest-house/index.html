@@ -46,7 +46,7 @@ addEventListener('keydown',e=>{
  if(document.getElementById('fieldGuide')?.open||e.target.closest?.('.guideEntry,.guideAsk,#lessonStrip')&&['Space','Enter'].includes(e.code)){
   e.stopImmediatePropagation();return;
  }
- if(document.getElementById('easel')?.open||el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
+ if(document.getElementById('easel')?.open||el('wallPicker')?.open||el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
  if(document.getElementById('trades')?.open){e.stopImmediatePropagation();return}
  if(document.getElementById('worksite')?.open){
   e.stopImmediatePropagation();
@@ -72,7 +72,7 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(el('fieldGuide')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
+ if(el('fieldGuide')?.open||el('wallPicker')?.open||el('easel')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{
   checkMissions();frame(now);
@@ -312,7 +312,7 @@ function face(pts,color,plane){
  const z=plane?cam(plane)[2]:a.reduce((s,v)=>s+v[2],0)/a.length;
  list.push({z,draw(){g.fillStyle=color;g.beginPath();xy.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}});
 }
-function box(x,y,z,X,Y,Z,colors){let [a,b,d]=colors;face([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],a);face([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],a);face([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],b);face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],b);face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],d)}
+function box(x,y,z,X,Y,Z,colors,draw=face){let [a,b,d]=colors;draw([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],a);draw([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],a);draw([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],b);draw([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],b);draw([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],d)}
 let wood=['#92603c','#70472e','#b68554'];
 function windowPane(axis,fixed,start,z){
  const point=(u,h)=>axis==='x'?[u,fixed,z+h]:[fixed,u,z+h];
@@ -325,6 +325,7 @@ function windowPane(axis,fixed,start,z){
  panel(start+5,start+69,45,49,'#b78250');
  panel(start+5,start+69,27,67,night?'rgba(130,170,210,.13)':'rgba(155,215,230,.12)');
 }
+const starterFace=muralFace(face,muralBuildings[0]);
 function openWall(axis,fixed,thickness,lo,hi,z,windows,door=false){
  const holes=windows.map(u=>[u+5,u+69,27,67]);
  if(door)holes.push([440,520,0,65]);
@@ -333,8 +334,8 @@ function openWall(axis,fixed,thickness,lo,hi,z,windows,door=false){
  for(let i=1;i<us.length;i++)for(let j=1;j<hs.length;j++){
   const u=(us[i-1]+us[i])/2,h=(hs[j-1]+hs[j])/2;
   if(holes.some(v=>u>v[0]&&u<v[1]&&h>v[2]&&h<v[3]))continue;
-  if(axis==='x')box(us[i-1],fixed,z+hs[j-1],us[i],fixed+thickness,z+hs[j],wood);
-  else box(fixed,us[i-1],z+hs[j-1],fixed+thickness,us[i],z+hs[j],wood);
+  if(axis==='x')box(us[i-1],fixed,z+hs[j-1],us[i],fixed+thickness,z+hs[j],wood,starterFace);
+  else box(fixed,us[i-1],z+hs[j-1],fixed+thickness,us[i],z+hs[j],wood,starterFace);
  }
  for(const u of windows){
   windowPane(axis,fixed-.2,u,z);
@@ -2995,7 +2996,15 @@ function loadPlayer(w){
  upstairs=p.z>=85;
 }
 async function worldRequest(w,op,changes,leaving=false){
- const body=JSON.stringify({op,player:w.player,code:w.code,version:w.version,changes});
+ // Solo art uses 'home'. Room creation assigns the verified room author on the server.
+ if(op==='new')changes=changes.map(([old,row])=>{
+  const index=row[2]==='mural'?3:7;
+  if(!row[index])return [old,row];
+  const clone=row.slice();
+  clone[index]=[row[index][0],'0'.repeat(36),row[index][2]];
+  return [old,clone];
+ });
+ const body=JSON.stringify({op,player:w.player,code:w.code,version:w.version,changes,fixedArt:true});
  const url=hostedRooms?'https://'+hostedRooms.host+'/functions/v1/forest-world':forestOrigin+'/api/forest-world';
  const headers={'Content-Type':'application/json'};
  if(hostedRooms)headers.apikey=hostedRooms.key;
@@ -3009,12 +3018,14 @@ async function worldRequest(w,op,changes,leaving=false){
  return {...data,conflict:res.status===409};
 }
 function cellKey(r){
+ if(r[2]==='mural')return 'm'+lotKey(r[0],r[1]);
  if(r[2]==='cut')return 'c'+r[0];
  if(r[2]==='pine'||r[2]==='crop')return 'g'+lotKey(r[0],r[1]);
  return rowKey(r);
 }
 function worldRows(){
  const rows=buildingRows();
+ for(const row of fixedRows())if(row[0]!==11)rows.set(cellKey(row),row);
  // Only the empty chest model is copied out of a private save.
  for(const r of rows.values())if(r[2]==='chest')r[4]=false;
  function plant(a,type,seconds){
@@ -3035,6 +3046,11 @@ function applyWorld(rows){
  applyBuildings(buildings);
  for(const [old,r] of buildDelta(worldRows(),rows)){
   const [i,j,kind,ready]=r||old;
+  if(kind==='mural'){
+   const wall=muralBuildings[i]?.slots[j];
+   if(wall){if(r&&validMural(ready))wall.art=ready;else delete wall.art}
+   continue;
+  }
   if(kind==='cut'){if(trees[i]&&!trees[i].garden)trees[i].cut=!!r;continue}
   if(kind!=='pine'&&kind!=='crop')continue;
   const here=a=>a.garden&&inCell(a,i,j);
@@ -3052,6 +3068,7 @@ function applyWorld(rows){
   }
  }
  growPines();
+ if(wallPicker.open)showWallChoices();
  if(siteDialog.open){refreshTools();paintLot()}
 }
 function readCells(data){return new Map(data.cells.map(r=>[cellKey(r),r]))}
@@ -3385,7 +3402,7 @@ async function enterWorld(code){
   if(!player){player=crypto.randomUUID();localStorage.setItem('forest-device-v1',player)}
   const w={code,player,version:0,wanted:0,checkAt:Date.now()+30000,retryAt:0};
   const data=await worldRequest(w,code?'read':'new',code?undefined:buildDelta(new Map(),worldRows()));
-  Object.assign(w,{channel:data.channel,author:data.author,code:code||data.code,version:data.version});
+  Object.assign(w,{channel:data.channel,fixedArt:data.fixedArt===true,author:data.author,code:code||data.code,version:data.version});
   recentRooms(w.code);
   await connectRoom(w.channel,'resident',w);
   if(!roomReady)throw Error('connection');
@@ -3536,6 +3553,7 @@ function connectRoom(code,role,credentials){
    roomReady=false;endRadio('',false);roomBar.hidden=true;
    if(world){
     if(easel.open)easel.close();
+    if(wallPicker.open)wallPicker.close();
     if(siteDialog.open)siteDialog.close();
     roomJoined=false;roomPeers.clear();remoteFigures=[];remoteMode=false;
     world.recheck={};world.checkAt=0;
@@ -3953,6 +3971,7 @@ drawVolume=function(face,a,type,heading){
 function drawBuiltHouse(face){
  if(!playerHouse||Math.hypot(playerHouse.x+110-p.x,playerHouse.y+90-p.y)>1300)return;
  const x=playerHouse.x,y=playerHouse.y,W=playerHouseWidth,H=playerHouseHeight,inside=houseContains(p.x,p.y,8);
+ face=muralFace(face,muralBuildings[11]);
  function box(a,b,z,A,B,Z,col){
   face([[a,b,z],[A,b,z],[A,b,Z],[a,b,Z]],col);face([[A,B,z],[a,B,z],[a,B,Z],[A,B,Z]],col);
   face([[a,B,z],[a,b,z],[a,b,Z],[a,B,Z]],col);face([[A,b,z],[A,B,z],[A,B,Z],[A,b,Z]],col);
@@ -4084,8 +4103,9 @@ drawVillage=function(face,box){
  for(const h of villageHomes){
   const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),wood=woods[h.style%woods.length],roof=h.style===6?'#397fa5':roofs[h.style%roofs.length],doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
   box(x,y,-4,X,Y,0,wood);
-  villageWallBox(face,x,y,0,X,y+10,wallTop,wood);villageWallBox(face,x,y+10,0,x+10,Y,wallTop,wood);villageWallBox(face,X-10,y+10,0,X,Y,wallTop,wood);
-  villageWallBox(face,x+10,Y-10,0,door0,Y,wallTop,wood);villageWallBox(face,door1,Y-10,0,X-10,Y,wallTop,wood);
+  const wallFace=muralFace(face,muralBuildings[h.style+1]);
+  villageWallBox(wallFace,x,y,0,X,y+10,wallTop,wood);villageWallBox(wallFace,x,y+10,0,x+10,Y,wallTop,wood);villageWallBox(wallFace,X-10,y+10,0,X,Y,wallTop,wood);
+  villageWallBox(wallFace,x+10,Y-10,0,door0,Y,wallTop,wood);villageWallBox(wallFace,door1,Y-10,0,X-10,Y,wallTop,wood);
   if(h.open){
    const doorX=door0,doorY=Y-58;box(doorX,doorY,0,doorX+7,Y,68,['#8d5934','#70452b','#aa7549'][h.style%3]);
   }else{
@@ -4402,6 +4422,42 @@ reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnima
  #easel h2{font-size:18px}
 }
 </style>
+<style>
+#quickPlay #wallPaintOpen{background:#ffbb9b;color:#42251f}
+#wallPicker{box-sizing:border-box;width:min(510px,96vw);max-width:96vw;max-height:94dvh;padding:16px;border:1px solid #638e82;border-radius:20px;background:#102e2d;color:#fff4d7;font:15px system-ui;overflow:auto}
+#wallPicker::backdrop{background:#031717d9}
+#wallPicker .pickHead,#wallPicker .pickOptions,#wallChoices>div{display:flex;align-items:center;gap:6px}
+#wallPicker h2{margin:0 auto 0 0;font-size:20px}
+#wallPicker button,#wallPicker select{font:600 14px system-ui;border:1px solid #55786d;border-radius:10px;background:#254b45;color:#ecf7ef;padding:8px;min-height:42px;cursor:pointer}
+#wallPicker .pickOptions{margin:14px 0}
+#wallPicker select{min-width:0;flex:1}
+#wallPicker [aria-pressed=true]{background:#ffcf80;color:#302614}
+#wallChoices>div{margin:8px 0}
+#wallChoices strong{width:62px;font-size:14px}
+#wallChoices button{position:relative;display:grid;place-items:center;flex:1;max-width:58px;min-width:0;height:68px;border:2px solid #edba79;color:#ffe0ac;background:repeating-linear-gradient(#a56a45 0 14px,#935935 14px 16px);padding:2px;font-size:24px}
+#wallChoices button:hover,#wallChoices button:focus-visible{border-color:white;background-color:#ae774e}
+#wallChoices canvas{width:100%;max-width:45px;height:auto;image-rendering:pixelated;background:none;border:0;border-radius:0}
+#wallChoices i{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;background:#16332f;border-radius:6px}
+#wallChoices i::before,#wallChoices i::after{content:"";position:absolute}
+#wallChoices i::before{left:6px;top:3px;width:5px;height:7px;border:2px solid #ffdc9f;border-radius:5px}
+#wallChoices i::after{left:4px;top:9px;width:13px;height:8px;background:#ffdc9f;border-radius:2px}
+#wallPicker #pickerStatus{color:#ffdc9f;min-height:2.7em;margin:12px 0}
+#wallPicker #pickPlot{width:100%}
+@media(max-width:440px){
+ #wallPicker{padding:12px}
+ #wallChoices>div{gap:4px}
+ #wallChoices strong{width:52px;font-size:13px}
+ #wallChoices button{height:56px}
+ #quickPlay button{font-size:12px}
+}
+</style>
+<dialog id="wallPicker" aria-labelledby="pickTitle">
+ <div class="pickHead"><h2 id="pickTitle">Выбери стену</h2><button id="leavePicker">Назад</button></div>
+ <div class="pickOptions"><select id="pickHouse" aria-label="Здание рядом"></select><button id="pickLow">1 этаж</button><button id="pickHigh">2 этаж</button></div>
+ <div id="wallChoices"></div>
+ <p id="pickerStatus" role="status"></p>
+ <button id="pickPlot">Стены на стройке →</button>
+</dialog>
 <dialog id="easel" aria-labelledby="studioName">
  <div class="studioHead"><h2 id="studioName">Роспись стены</h2><button id="albumToggle">Альбом</button><button id="leaveArt">Назад</button></div>
  <div class="studioBody">
@@ -4925,6 +4981,81 @@ function restoreTiles(saved){
 // Artwork is a fixed 12 × 16 string. Zero leaves the timber visible.
 const wallColors=['','#fff2c9','#ffd154','#ff8939','#e74242','#852d4c','#f990a8','#a77dea','#5559be','#338ad8','#66e4ed','#45c887','#247455','#8d583f','#182332','#ffffff'];
 const artBlank='0'.repeat(192);
+// Stable mural keys are (building, slot), independent of the construction grid.
+// Each floor starts at the entrance, then left, right and back (viewed from outside).
+function makeMuralBuilding(id,x,y,w,h,floors,name){
+ const house={id,x,y,w,h,floors,name,slots:[]},X=x+w,Y=y+h;
+ for(let level=1;level<=floors;level++){
+  const height=id===0?90:floors===2?75:88;
+  function side(label,axis,outside,inside,spans){
+   for(const [a,b,count] of spans)for(let k=0;k<count;k++){
+    const width=(b-a)/count;
+    house.slots.push({part:'wall',building:id,slot:house.slots.length,level,label,axis,outside,inside,
+     mid:a+width*(k+.5),size:Math.min(4,(width-4)/12),center:(level-.5)*height});
+   }
+  }
+  if(id===0){
+   // The window frames and the entrance stay clear.
+   side('Фасад','x',570,558,[[202,250,1],[324,440,2],[520,610,2],[684,738,1]]);
+   for(const left of [true,false])side(left?'Слева':'Справа','y',left?190:750,left?202:738,[[162,290,2],[364,435,1],[509,558,1]]);
+   side('Сзади','x',150,161,[[202,265,1],[339,575,4],[649,738,1]]);
+  }else{
+   const edge=id===11?18:10,door=w===180?56:60;
+   side('Фасад','x',Y,Y-edge,[[x+edge,x+(w-door)/2,1],[x+(w+door)/2,X-edge,1]]);
+   side('Слева','y',x,x+edge,[[y+edge,Y-edge,2]]);
+   side('Справа','y',X,X-edge,[[y+edge,Y-edge,2]]);
+   side('Сзади','x',y,y+edge,[[x+edge,X-edge,3]]);
+  }
+ }
+ return house;
+}
+const muralBuildings=[makeMuralBuilding(0,190,150,560,420,2,'Лесной дом')];
+for(const h of villageHomes)muralBuildings[h.style+1]=makeMuralBuilding(h.style+1,h.x,h.y,h.w,h.h,h.floors,h.style===6?'Школа':'Дом №'+(h.style+1));
+function fixedRows(){
+ const rows=[];
+ for(const house of muralBuildings)for(const wall of house.slots){
+  if(wall.art)rows.push([house.id,wall.slot,'mural',wall.art]);
+ }
+ return rows;
+}
+function restoreMurals(rows){
+ // The old single-piece cabin only exists in older personal saves.
+ muralBuildings.length=11;
+ if(playerHouse)muralBuildings.push(makeMuralBuilding(11,playerHouse.x,playerHouse.y,playerHouseWidth,playerHouseHeight,1,'Сруб'));
+ for(const house of muralBuildings)for(const wall of house.slots)delete wall.art;
+ if(Array.isArray(rows))for(const r of rows){
+  if(!Array.isArray(r)||!Number.isInteger(r[0])||!Number.isInteger(r[1]))continue;
+  const wall=muralBuildings[r[0]]?.slots[r[1]];
+  if(wall&&r[2]==='mural'&&validMural(r[3]))wall.art=r[3];
+ }
+}
+// Paint only the visible side of the actual wall quads. Split strokes at seams
+// and use the exact same sort depth as the wood, including at a steep angle.
+function muralFace(face,house){
+ if(roomRole&&(!world?.fixedArt||house?.id===11))return face;
+ const painted=house?.slots.filter(w=>w.art);
+ if(!painted?.length)return face;
+ return (pts,color)=>{
+  face(pts,color);
+  const [x,y,z]=pts[0],[X,Y,Z]=pts[2];
+  if(z===Z)return;
+  const axis=x===X?'y':'x',fixed=x===X?x:y,a=x===X?y:x,b=x===X?Y:X;
+  const viewer=axis==='x'?p.y:p.x,plane=[(x+X)/2,(y+Y)/2,(z+Z)/2];
+  const point=(u,h)=>axis==='x'?[u,fixed,h]:[fixed,u,h];
+  for(const w of painted){
+   if(w.axis!==axis||w.center+32<=z||w.center-32>=Z||w.mid+24<=Math.min(a,b)||w.mid-24>=Math.max(a,b))continue;
+   const visible=(viewer-w.outside)*(w.outside-w.inside)>0?w.outside:w.inside;
+   if(fixed!==visible)continue;
+   const step=w.size*(viewer>fixed?1:-1)*(axis==='x'?1:-1);
+   inkRuns(w.art[0],(u,v,n,ink)=>{
+    const start=w.mid+(u-6)*step,end=start+n*step,top=w.center+(8-v)*w.size;
+    const lo=Math.max(Math.min(a,b),Math.min(start,end)),hi=Math.min(Math.max(a,b),Math.max(start,end));
+    const bottom=Math.max(z,top-w.size),ceiling=Math.min(Z,top);
+    if(hi>lo&&ceiling>bottom)face([point(lo,bottom),point(hi,bottom),point(hi,ceiling),point(lo,ceiling)],ink,plane);
+   });
+  }
+ };
+}
 const muralPatterns={
  fox:['3000000003','3300000033','3d333333d3','3333333333','3333333333','31e1331e13','1111331111','0111ee1110','0011111100','0001111000'],
  pine:['0000220000','0002222000','0000bb0000','000bccb000','00bb2cbb00','000bccb000','00b4bccb00','0bbbb2cbb0','00bcbbcb00','0b2bbb4cb0','bbbbbbbbbb','0000dd0000','0000dd0000'],
@@ -5031,10 +5162,64 @@ el('addArt').onclick=()=>{
  const album=readAlbum();
  if(album.length<6&&!album.includes(studio.pixels)&&studio.pixels!==artBlank)changeAlbum([studio.pixels,...album]);
 };
-function openStudio(i,j){
- const wall=atTile(i,j);
+const wallPicker=el('wallPicker'),pickHouse=el('pickHouse');
+let pickLevel=1;
+function showWallChoices(level=pickLevel){
+ const house=muralBuildings[pickHouse.value];
+ pickLevel=Math.min(level,house.floors);
+ el('pickLow').setAttribute('aria-pressed',String(pickLevel===1));
+ el('pickHigh').setAttribute('aria-pressed',String(pickLevel===2));
+ el('pickHigh').hidden=house.floors===1;
+ const choices=el('wallChoices');
+ choices.replaceChildren();
+ let row,section;
+ for(const wall of house.slots){
+  if(wall.level!==pickLevel)continue;
+  if(section!==wall.label){
+   section=wall.label;
+   row=document.createElement('div');
+   const label=document.createElement('strong');label.textContent=section;
+   row.append(label);choices.append(row);
+  }
+  const button=document.createElement('button'),locked=!canRepaint(wall.art);
+  button.dataset.slot=wall.slot;
+  button.setAttribute('aria-label',section+' · участок '+row.childElementCount+(locked?' · рисунок защищён':wall.art?' · рисунок':' · свободно'));
+  if(wall.art){
+   const thumb=document.createElement('canvas');thumb.width=48;thumb.height=64;
+   drawInk(thumb.getContext('2d'),wall.art[0],0,0,48,64);button.append(thumb);
+   if(locked){const icon=document.createElement('i');icon.setAttribute('aria-hidden','true');button.append(icon)}
+  }else button.textContent='+';
+  button.onclick=()=>beginMural(wall);
+  row.append(button);
+ }
+}
+function chooseWall(){
+ if(startMenuOpen||gamePaused||mineOpen||s.hp<=0)return;
+ const distance=h=>Math.hypot(Math.max(0,h.x-p.x,p.x-h.x-h.w),Math.max(0,h.y-p.y,p.y-h.y-h.h));
+ const nearby=muralBuildings.filter(h=>distance(h)<=240&&(!roomRole||h.id!==11)).sort((a,b)=>distance(a)-distance(b));
+ if(!nearby.length||(roomRole&&!world?.fixedArt)){
+  if(!siteDialog.open)openLot('paint');
+  if(nearby.length)siteMessage('В этой версии комнаты доступны только стены игроков.');
+  return;
+ }
+ stopField();closeInventory();keys={};drag=null;
+ pickHouse.replaceChildren(...nearby.map(h=>new Option(h.name,h.id)));
+ el('pickPlot').hidden=(p.z||0)>10;
+ showWallChoices(p.z>60?2:1);
+ el('pickerStatus').textContent='Представь, что стоишь перед входом. Нажми «+» или выбери рисунок, чтобы его изменить.';
+ wallPicker.showModal();wallPicker.scrollTop=0;
+}
+pickHouse.onchange=()=>showWallChoices(1);
+el('pickLow').onclick=()=>showWallChoices(1);
+el('pickHigh').onclick=()=>showWallChoices(2);
+el('leavePicker').onclick=()=>wallPicker.close();
+el('pickPlot').onclick=()=>{wallPicker.close();if(!siteDialog.open)openLot('paint')};
+wallPicker.onclose=()=>{keys={};last=performance.now();if(world)flushWorld()};
+function openStudio(i,j){beginMural(atTile(i,j))}
+function beginMural(wall){
  if(wall?.part!=='wall')return siteMessage('Выбери деревянную стену. Её можно расписать даже под крышей.');
  if(!canRepaint(wall.art))return siteMessage('Автор закрыл рисунок. Попроси его разрешить друзьям дорисовать.');
+ el('studioName').textContent=wall.label?wall.label+' · '+wall.level+' этаж':'Роспись стены';
  studio={wall,original:wall.art,pixels:wall.art?.[0]||artBlank,undo:[]};
  previewArt=false;stroke=null;brush='pencil';
  el('shareArt').hidden=!!(roomRole&&wall.art&&wall.art[1]!==muralOwner());
@@ -5046,14 +5231,19 @@ el('leaveArt').onclick=()=>easel.close();
 easel.onclose=()=>{studio=null;stroke=null};
 el('muralSave').onclick=()=>{
  const {wall,original,pixels}=studio;
- if(wall!==atTile(wall.i,wall.j)||wall.part!=='wall'||!sameRow(wall.art,original)||!canRepaint(wall.art)){
+ const current=wall.building===undefined?atTile(wall.i,wall.j):muralBuildings[wall.building]?.slots[wall.slot];
+ if(wall!==current||wall.part!=='wall'||!sameRow(wall.art,original)||!canRepaint(wall.art)){
   artHint('Стена изменилась. Открой её заново, чтобы увидеть изменения друга.');return;
  }
  if(pixels===artBlank)delete wall.art;
  else wall.art=[pixels,roomRole&&original?original[1]:muralOwner(),el('allowArt').checked];
  const first=!s.firstArt&&wall.art&&pixels!==original?.[0];
  if(first){s.firstArt=true;s.coins++}
- easel.close();paintLot();
+ easel.close();
+ if(wallPicker.open)showWallChoices();
+ if(siteDialog.open)paintLot();
+ markWorldEdit();
+ if(world)flushWorld();
  const saved=roomRole==='guest'||saveForestRun();
  siteMessage(!saved?'Рисунок виден, но сохранить мир не удалось.':first?'Первая роспись! Получена монета.':wall.art?'Рисунок на стене.':'Краска снята.');
  if(roomJoined||roomRole==='host')syncAllies();
@@ -5110,8 +5300,8 @@ paper.onpointerdown=e=>{
 paper.onpointermove=paintStroke;
 paper.onpointerup=paper.onpointercancel=paper.onlostpointercapture=e=>{if(stroke?.id===e.pointerId)stroke=null};
 
-el('paintTool').onclick=()=>selectPart('paint');
-function siteMessage(message){if(siteDialog.open)el('lotHelp').textContent=message;else say(message)}
+el('paintTool').onclick=()=>{selectPart('paint');chooseWall()};
+function siteMessage(message){if(wallPicker.open)el('pickerStatus').textContent=message;else if(siteDialog.open)el('lotHelp').textContent=message;else say(message)}
 function toolsNote(k){
  const labels={
  paint:'Нажми на деревянную стену с золотой рамкой. Если её ещё нет, сначала поставь стену.',
@@ -5741,7 +5931,10 @@ gardenOpen.id='gardenOpen';gardenOpen.onclick=openGarden;
 gardenOpen.innerHTML='<span aria-hidden="true">🌱</span><div><strong>Сад и огород</strong><small>Ёлки и грядки</small></div>';
 tradeOpen.innerHTML='<span aria-hidden="true">🧭</span><div><strong>Профессии</strong><small id="tradeName"></small></div>';
 planOpen.innerHTML='<span aria-hidden="true">🏠</span><div><strong>Построить</strong><small>Дом и план · N</small></div>';
-quickPlay.append(tradeOpen,gardenOpen,planOpen);
+const wallPaintOpen=document.createElement('button');
+wallPaintOpen.id='wallPaintOpen';wallPaintOpen.onclick=chooseWall;
+wallPaintOpen.innerHTML='<span aria-hidden="true">🎨</span><div><strong>Роспись</strong><small>Стены</small></div>';
+quickPlay.append(tradeOpen,gardenOpen,planOpen,wallPaintOpen);
 document.querySelector('main > header').insertBefore(quickPlay,el('clock'));
 for(const [id,[icon,name,hint]] of Object.entries(professions)){
  const b=document.createElement('button');b.className='trade';b.dataset.trade=id;
@@ -6109,7 +6302,7 @@ function drawShots(face){
 const beforeSiteReset=reset;
 reset=function(){
  restorePlan(null);stopField();
- restoreTiles([]);beforeSiteReset();prepareMaterials();activeChest=null;equipKit();shots=[];nextShot=0;nextWeb=0;nextBrood=0;paintTrades();closeInventory();
+ restoreTiles([]);beforeSiteReset();restoreMurals([]);prepareMaterials();activeChest=null;equipKit();shots=[];nextShot=0;nextWeb=0;nextBrood=0;paintTrades();closeInventory();
 };
 
 // Keep the full forest run in this browser so a page refresh can resume it.
@@ -6256,7 +6449,7 @@ function saveForestRun(){
   const save={version:1,savedAt:Date.now(),p,s,t,chapter,upstairs,angle,worldZoom,firstPerson:window.firstPerson,walkAngle:window.walkAngle,viewPitch:window.viewPitch||0,
    trees,animals,petIndex:animals.indexOf(pet),shadows,supplies,farm,inv,resources,canes,stationsPlaced,crafted,mobDrops,bones,rotten,eyes,webs,
    dugMines,activeMineIndex:dugMines.indexOf(activeMine),mineOpen,mineAngle,mineZoom,placedTorches,hunger,hungerClock,regenClock,lastSurvivalHit,seedCount,
-   fields,playerHouse,blueprint:{parts:blueprint,x:planOrigin?.i,y:planOrigin?.j},buildingTiles:[...tileMap.values()],villageHomes:villageHomes.map(h=>({x:h.x,y:h.y,open:h.open,manualUntil:h.manualUntil||0,playerWasInside:!!h.playerWasInside,playerDoorHold:!!h.playerDoorHold})),
+   fields,playerHouse,fixedArt:fixedRows(),blueprint:{parts:blueprint,x:planOrigin?.i,y:planOrigin?.j},buildingTiles:[...tileMap.values()],villageHomes:villageHomes.map(h=>({x:h.x,y:h.y,open:h.open,manualUntil:h.manualUntil||0,playerWasInside:!!h.playerWasInside,playerDoorHold:!!h.playerDoorHold})),
    residents:villageResidents.map(v=>({x:v.x,y:v.y,heading:v.heading,phase:v.phase,mode:v.mode,resting:v.resting,hp:v.hp,recoverAt:v.recoverAt,homeX:v.home.x,homeY:v.home.y})),
    doorOpen,doorSwing,mainDoorManualUntil,botEnabled,localEnabled,botAlly,localAlly,mapWaypoint,destination,routeOn,worldMapView,cameraAngles,cameraZoom};
   localStorage.setItem(forestSaveKey,JSON.stringify(save));lastForestSave=performance.now();return true;
@@ -6275,7 +6468,7 @@ function restoreForestRun(){
   mineAngle=Number(save.mineAngle)||0;mineZoom=Number(save.mineZoom)||1;placedTorches=Array.isArray(save.placedTorches)?save.placedTorches:placedTorches;
   hunger=Number.isFinite(save.hunger)?save.hunger:10;hungerClock=Number(save.hungerClock)||0;regenClock=Number(save.regenClock)||0;lastSurvivalHit=Number(save.lastSurvivalHit)||-100;seedCount=Number.isFinite(save.seedCount)?save.seedCount:3;
   if(Array.isArray(save.fields)){fields.splice(0,fields.length,...save.fields)}
-  playerHouse=save.playerHouse||null;
+  playerHouse=save.playerHouse||null;restoreMurals(save.fixedArt);
   restoreTiles(save.buildingTiles);addSand();
   if(playerHouse&&Array.isArray(playerHouse.walls)){for(const wall of [...playerHouse.walls,playerHouse.doorWall])if(wall&&!walls.includes(wall))walls.push(wall);if(playerHouse.open){const i=walls.indexOf(playerHouse.doorWall);if(i>=0)walls.splice(i,1)}}
   for(const h of villageHomes){const state=save.villageHomes?.find(v=>v.x===h.x&&v.y===h.y);if(!state)continue;h.open=!!state.open;h.manualUntil=Number(state.manualUntil)||0;h.playerWasInside=!!state.playerWasInside;h.playerDoorHold=!!state.playerDoorHold;const i=walls.indexOf(h.doorWall);if(h.open){if(i>=0)walls.splice(i,1)}else if(i<0)walls.push(h.doorWall)}
@@ -6492,8 +6685,8 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Сделай кирку на верстаке. Отойди от дома и нажми «Выкопать вход» (X). Для спуска подойди к входу и нажми «Действие».',
    'В шахте открой «Управление». Копай перед собой (E), вниз (C) или вверх (V). Поворачивайся стрелками на панели.',
    'Нажми «Выйти» или Esc, чтобы вернуться на поверхность. Алмаз можно обменять на пять монет в магазине.'],
-  paint:['art','Как разукрасить стену','рисовать краска раскрасить покрасить дом рисунок роспись стену кисть узор заливка','planOpen',
-   'Поставь деревянную стену. В «Построить» → «Стройка» нажми «Роспись стены» и выбери стену с золотой рамкой.',
+  paint:['art','Как разукрасить стену','рисовать краска раскрасить покрасить дом рисунок роспись стену кисть узор заливка фасад','wallPaintOpen',
+   'Подойди к дому или школе и нажми «Роспись». Выбери здание, этаж и «+» на стене. Для своей постройки выбери «Стены на стройке» или сразу нажми на стену в золотой рамке.',
    'Выбери цвет и рисуй кистью. Попробуй заливку или начни с узора «Лиса». Ошибку можно отменить.',
    'Нажми «Примерить», затем «На стену». В комнате другие увидят рисунок. Отметь «Друзья могут дорисовать», только если хочешь разрешить правки.'],
   album:['art','Как перенести узор на другой дом','альбом рисунки копировать сохранить шаблон','planOpen',
@@ -6744,7 +6937,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
  }
  const siteHelp=()=>siteMode==='garden'?'garden':siteMode==='direct'?'build':'plan';
  const bagHelp=()=>({exchange:'trade',chest:'chest',bench:'tools',furnace:'furniture'})[invPage]||'bench';
- ask('#worksite header',siteHelp);ask('#easel .studioHead',()=>el('albumPanel').hidden?'paint':'album');
+ ask('#wallPicker .pickHead',()=> 'paint');ask('#worksite header',siteHelp);ask('#easel .studioHead',()=>el('albumPanel').hidden?'paint':'album');
  ask('#trades header',()=> 'jobs');ask('#inventoryCard header',bagHelp);ask('#mapCard header',()=> 'map');
  ask('#classroom h2',()=>el('lessonBody').classList.contains('diary')?'diary':'lessons');
  ask('#radioLine',()=> 'radio');
@@ -6752,7 +6945,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
  window.forestHelp=()=>{
   if(book.open)return book.close();
   if(el('journal').open)return openBook('tour');
-  const panel=el('easel').open?el('easel'):document.querySelector('#worksite[open],#classroom[open],#trades[open],#inventoryPanel:not([hidden]),#mapPanel:not([hidden])');
+  const panel=el('easel').open?el('easel'):wallPicker.open?wallPicker:document.querySelector('#worksite[open],#classroom[open],#trades[open],#inventoryPanel:not([hidden]),#mapPanel:not([hidden])');
   if(panel)panel.querySelector('.guideAsk').click();else openBook(mineOpen?'mine':'home');
  };
 })();
