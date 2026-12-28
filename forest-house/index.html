@@ -1166,6 +1166,7 @@ for(const tree of trees){
  const forward=dx*cs+dy*sn,side=dy*cs-dx*sn;
  if(forward < -radius||Math.abs(side)>radius+(Math.max(0,forward)+radius+ht+camera.eye)*500/focal)continue;
  if(tree.cut){
+  if(tree.clearedForHouse||atTile(cellOf(x),cellOf(y))?.floor)continue;
   box(x-6,y-6,0,x+6,y+6,10,['#785232','#67462e','#b68a54']);continue;
  }
  const distance=Math.sqrt(d2),tones=pineColors[+night][Math.round(Math.max(0,distance-430)/30)];
@@ -3544,6 +3545,8 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 #startMenu{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:linear-gradient(145deg,#172b20f5,#304b35f5);padding:12px}
 #startCard{width:min(510px,96vw);max-height:94vh;overflow:auto;background:#263d30;border:2px solid #80916b;border-radius:18px;padding:20px;color:#ffedc8}
 #startCard h2{color:#ffcf80;margin:0 0 8px}
+#startOptions #gardenHomeStart,#quickPlay #gardenHomeMenu{background:#b4e8bd;color:#193e34}
+#startOptions #gardenHomeStart[hidden],#quickPlay #gardenHomeMenu[hidden]{display:none}
 #startOptions{display:grid;gap:8px;margin:12px 0}
 #savedRooms{display:grid;gap:7px}
 #savedRooms .entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
@@ -3660,6 +3663,7 @@ function startStatus(s){
  if(s)roomLabel.textContent=s;
 }
 function showStartMenu(){
+ window.refreshGardenHouseButtons?.();
  endRadio();
  startMenuOpen=true;el('startMenu').hidden=false;el('resumeGame').hidden=false;keys={};allyHeld.clear();
  startStatus(roomCode?'Комната '+roomCode:'');
@@ -5942,7 +5946,7 @@ reset=function(){resetBeforeExpandedVillage();clearVillageSquares();resetResiden
    <p id="lotHelp" role="status"></p>
   </div>
   <aside>
-   <div id="modelBar" hidden><button id="modelToggle">Вид 3D</button><button id="spinModel" hidden>Повернуть</button><button id="cutModel" hidden>Целиком</button></div>
+   <div id="modelBar" hidden><button id="gardenHomeDraft">Дом Раяна</button><button id="modelToggle">Вид 3D</button><button id="spinModel" hidden>Повернуть</button><button id="cutModel" hidden>Целиком</button></div>
    <section id="gardenTools" hidden aria-label="Уход за садом">
     <div class="gardenStock"><span>🌱 Семена <b id="gardenSeeds"></b></span><span>🍎 Плоды <b id="gardenFruit"></b></span></div>
     <div class="gardenSelect">
@@ -6108,7 +6112,7 @@ function refreshPlanPanel(){
  el('gardenTools').hidden=!garden;
  if(garden)refreshGarden();
  siteDialog.dataset.mode=siteMode;
- el('modelBar').hidden=!draft;el('modelToggle').disabled=!blueprint.length;
+ el('modelBar').hidden=!draft;el('gardenHomeDraft').hidden=modelOn;el('modelToggle').disabled=!blueprint.length;
  for(const [id,chosen] of [['directTab',siteMode==='direct'],['sketchTab',draft],['guideTab',guided]])el(id).setAttribute('aria-pressed',String(chosen));
  el('paintTool').hidden=siteMode!=='direct';
  el('paintTool').setAttribute('aria-pressed',String(selectedPart==='paint'));
@@ -6279,6 +6283,7 @@ function fieldGhosts(face){
 // The preview is rendered from draft coordinates only. The world and inventory are untouched.
 let modelOn=false,modelCut=true,modelAngle=Math.PI/4,modelDrag=null;
 function showModel(on){
+ el('gardenHomeDraft').hidden=on;
  modelOn=on;modelDrag=null;siteDialog.dataset.model=on?'yes':'no';
  el('modelToggle').textContent=on?'Чертёж':'Вид 3D';
  el('spinModel').hidden=el('cutModel').hidden=!on;
@@ -7292,7 +7297,7 @@ function drawTileMap(){
 
 function drawCustomHouse(face){
  // Render only exposed wall faces. Transparent panes use a timber frame.
- const quad=(x,y,X,Y,z,Z,color,plane)=>face([[x,y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]],color,plane);
+ const quad=(x,y,X,Y,z,Z,color,plane)=>face([[x,y,z],[X,Y,z],[X,Y,Z],[x,y,Z]],color,plane);
  const flat=(x,y,X,Y,z,color)=>face([[x,y,z],[X,y,z],[X,Y,z],[x,Y,z]],color);
  function solid(x,y,z,X,Y,Z,color,top){
   quad(x,y,X,y,z,Z,color);quad(X,Y,x,Y,z,Z,color);
@@ -7341,7 +7346,10 @@ function drawCustomHouse(face){
     piece(12,-8,39,18,8,46,'#ffcf58');
    }
   }
-  if(b.roof)solid(x-28,y-28,96,x+28,y+28,104,'#884432','#c76944');
+  if(b.roof){
+   solid(x-28,y-28,96,x+28,y+28,104,'#884432','#c76944');
+   flat(x-28,y-28,x+28,y+28,96,'#a16a42');
+  }
  }
  for(const a of stationsPlaced){
   if(dist(p,a)>900)continue;
@@ -8952,6 +8960,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   plan:['house','Как нарисовать чертёж и посмотреть дом в 3D','план прототип проект макет 3д обзор повернуть контур','planOpen',
    'Нажми «Построить» → «Прототип». Размести детали на чертеже 11 × 9. Материалы пока не тратятся.',
    'Добавь хотя бы одну деталь и нажми «Вид 3D». Поверни модель, затем вернись к чертежу. Сверь список материалов.',
+   'Кнопка «Дом Раяна» открывает образец с садом. Если хочешь сразу получить готовый дом, в одиночной игре нажми «Меню» → «Поставить дом Раяна». Позже кнопка «К дому с садом» вернёт тебя к двери.',
    'Нажми «Строить по прототипу». В разделе «По плану» нажимай на голубые детали по очереди. «Привязать ко мне» перемещает только чертёж.'],
   furniture:['house','Как поставить дверь, окно и кровать','стекло песок мебель сон кровать 1×2 шерсть дверь поворот','planOpen',
    'На верстаке сделай дверь из шести досок. Для стекла собери песок за домом и переплавь его с углём в печке.',
@@ -10536,6 +10545,122 @@ function trailAsk(subject){
   button.lang=en&&q.from?'en':'ru';
  }
 }
+</script>
+<script>
+// Rayan's drawing, in its original position on the 11 × 9 drafting grid.
+// B is the pillow end of a vertical bed, b its second cell. The garden is open.
+function gardenHousePlan(){
+ const rows=[
+  '####D####',
+  '#.....PC#',
+  '#.....CP#',
+  '#BB.....W',
+  'WbbTFSS.#',
+  '##W######'
+ ];
+ const types={'#':'wall',D:'door',W:'glass',B:'bed',T:'bench',F:'furnace',S:'chest',P:'pine',C:'crop'};
+ const parts=[];
+ rows.forEach((row,y)=>[...row].forEach((symbol,x)=>{
+  const i=x+1,j=y+2,k=types[symbol];
+  if(!['#','D','W','P','C'].includes(symbol))parts.push({i,j,k:'floor',v:null});
+  if(k)parts.push({i,j,k,v:k==='bed'?true:k==='door'?false:null});
+  if(symbol!=='P'&&symbol!=='C')parts.push({i,j,k:'roof',v:null});
+ }));
+ return parts;
+}
+function gardenHouseSite(){
+ // Search south of the starter house. Leave the player's builds, garden,
+ // animals, resources and approach to the entrance untouched.
+ const objects=[...stationsPlaced,...fields,...dugMines,...animals,...visitors,...spiders,...supplies,...mobDrops,...placedTorches,
+  ...resources.filter(a=>a.left),...canes.filter(a=>!a.cut),...trees.filter(a=>a.garden&&!a.cut)];
+ for(let j=17;j<50;j+=2)for(const i of [3,6,9,12,16,20,24,28,32,36]){
+  const x=i*lotSize,y=j*lotSize,area=[x,y-220,x+11*lotSize,y+9*lotSize];
+  if(objects.some(a=>overlaps(a.x,a.y,60,area)))continue;
+  if(walls.some(([l,u,r,d])=>r>area[0]&&l<area[2]&&d>area[1]&&u<area[3]))continue;
+  if([...tileMap.values()].some(b=>overlaps(midCell(b.i),midCell(b.j),40,area)))continue;
+  if(playerHouse&&playerHouse.x+220>area[0]&&playerHouse.x<area[2]&&playerHouse.y+180>area[1]&&playerHouse.y<area[3])continue;
+  return {i,j,area};
+ }
+}
+function placeGardenHouse(site){
+ const plan=gardenHousePlan();
+ // Keep the indices of wild trees stable for multiplayer saves.
+ for(const a of trees)if(!a.garden&&overlaps(a.x,a.y,32,site.area)){a.cut=true;a.clearedForHouse=true}
+ for(const part of plan){
+  const i=site.i+part.i,j=site.j+part.j,x=midCell(i),y=midCell(j),k=part.k;
+  if(k==='pine'){
+   trees.push({x,y,height:130,seed:i*173+j*7919,cut:false,garden:true});
+  }else if(k==='crop'){
+   const f={x,y,garden:true};sowField(f);fields.push(f);
+  }else if(isFurniture(k)){
+   stationsPlaced.push({x,y,z:0,type:k,vertical:!!part.v});
+  }else{
+   const b=atTile(i,j)||{i,j};
+   if(k==='roof'||k==='floor')b[k]=true;
+   else{b.part=k;b.vertical=false;b.open=false;updateWall(b)}
+   tileMap.set(lotKey(i,j),b);
+  }
+ }
+ s.gardenHouse={i:site.i,j:site.j};
+ if(!blueprint.length){
+  blueprint=plan;planOrigin={...s.gardenHouse};historySteps=[];
+ }
+}
+// The solo shortcut lives in the player's save. Other players can find
+// the house by its entrance, perimeter and windows, even after harvest.
+function gardenHouseAddress(){
+ if(!world)return roomRole?null:s.gardenHouse;
+ const shell=gardenHousePlan().filter(b=>['wall','door','glass'].includes(b.k));
+ for(const b of tileMap.values()){
+  if(b.part!=='door'||b.vertical)continue;
+  const i=b.i-5,j=b.j-2;
+  if(shell.every(a=>atTile(i+a.i,j+a.j)?.part===a.k))return {i,j};
+ }
+}
+function visitGardenHouse(){
+ if(joiningWorld||mineOpen||gamePaused||s.hp<=0)return;
+ const address=gardenHouseAddress();
+ if((world||roomRole)&&!address)return;
+ const fail=msg=>startMenuOpen?startStatus(msg):say(msg);
+ const fresh=!address;
+ if(fresh){
+  const site=gardenHouseSite();
+  if(!site)return fail('Нет свободной поляны. Твои постройки остались на месте.');
+  placeGardenHouse(site);
+ }
+ const {i,j}=address||s.gardenHouse;
+ const x=midCell(i+5),y=midCell(j+2);
+ const landing=[280,220,165,110,56].find(d=>
+  !walls.some(b=>overlaps(x,y-d,15,b))&&!trees.some(a=>!a.cut&&Math.hypot(x-a.x,y-d-a.y)<30)
+  &&!furnitureAt(cellOf(x),cellOf(y-d)));
+ if(!landing)return fail('Подход занят. Найди дом на карте.');
+ if(startMenuOpen)hideStartMenu();
+ stopField();closeInventory();keys={};drag=null;upstairs=false;jumpHeight=jumpSpeed=0;
+ Object.assign(p,{x,y:y-landing,z:0});
+ routeOn=false;mapWaypoint=null;followedFriend=null;el('mapPanel').hidden=true;
+ angle=window.walkAngle=Math.PI/2;window.viewPitch=.05;worldZoom=.67;setForestView('first');
+ paintRoute();refreshVisit();refreshGardenHouseButtons();
+ const saved=saveForestRun();
+ say(!saved?'Не удалось сохранить дом. Не закрывай игру.':fresh?'Твой дом с садом готов! Подойди к двери.':'Ты снова у своего дома.');
+}
+function refreshGardenHouseButtons(){
+ const address=gardenHouseAddress();
+ for(const id of ['gardenHomeStart','gardenHomeMenu']){
+  const b=el(id);
+  b.hidden=!!((world||roomRole)&&!address||joiningWorld||mineOpen||gamePaused||s.hp<=0);
+  b.textContent=address?'К дому с садом':'Поставить дом Раяна · 9 × 6';
+ }
+}
+for(const [parent,id] of [['startOptions','gardenHomeStart'],['quickPlay','gardenHomeMenu']]){
+ const b=document.createElement('button');b.id=id;b.onclick=visitGardenHouse;
+ el(parent).append(b);
+}
+el('playMenu').addEventListener('click',refreshGardenHouseButtons);
+refreshGardenHouseButtons();
+el('gardenHomeDraft').onclick=()=>{
+ rememberDesign();blueprint=gardenHousePlan();switchSite('draft');
+ siteMessage('Дом Раяна · 9 × 6. «Отменить ход» вернёт прежний чертёж.');
+};
 </script>
 </html>
 
