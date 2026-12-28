@@ -76,6 +76,9 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
+ if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey){
+  e.stopImmediatePropagation();return;
+ }
  if(e.code==='F1'&&window.forestHelp){
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)window.forestHelp();return;
  }
@@ -99,6 +102,9 @@ addEventListener('keydown',e=>{
  }
  if(e.target?.id==='roomJoinBarInput'){
   if(e.key==='Enter'){e.preventDefault();joinFromBar()}
+  e.stopImmediatePropagation();return;
+ }
+ if(e.code!=='Escape'&&e.target.closest?.('input,textarea,select,[contenteditable=true]')){
   e.stopImmediatePropagation();return;
  }
  if(mineOpen){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown"].includes(e.code))handleMineKey(e.code);return}
@@ -172,8 +178,16 @@ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let k=b.datase
 el('exchangeDiamond').onclick=()=>{if(!inv.diamond)return say('Нужен алмаз из шахты.');inv.diamond--;s.coins+=5;say('Шахтный алмаз обменян на 5 монет.');paintInventory()};
 el('close').onclick=()=>el('market').hidden=true;el('act').onclick=act;el('heal').onclick=heal;el('build').onclick=repair;el('shop').onclick=shop;el('reset').onclick=()=>{if(confirm('Начать заново?'))reset()};
 const dirs={w:'up',s:'down',a:'left',d:'right'};
-addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;k=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyH:'h',KeyR:'r',KeyB:'b',KeyC:'c',KeyF:'f'})[e.code]||k;if(dirs[k]){keys[dirs[k]]=true;e.preventDefault()}if(e.repeat)return;if(k==='e')act();if(k==='h')heal();if(k==='r')repair();if(k==='b')shop();if(k==='c')computer();if(k==='f')cook()});
-addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;k=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d'})[e.code]||k;if(dirs[k])keys[dirs[k]]=false});addEventListener('blur',()=>keys={});
+function gameKey(e){return /^Key[A-Z]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase()}
+addEventListener('keydown',e=>{
+ const k=gameKey(e);
+ if(dirs[k])e.preventDefault();
+ // After a blur or a menu, wait for a fresh press before walking again.
+ if(e.repeat)return;
+ if(dirs[k])keys[dirs[k]]=true;
+ if(k==='e')act();if(k==='h')heal();if(k==='r')repair();if(k==='b')shop();if(k==='c')computer();if(k==='f')cook();
+});
+addEventListener('keyup',e=>{const dir=dirs[gameKey(e)];if(dir)keys[dir]=false});
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.dir]=true};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.dir]=false});
 function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
 function circle(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
@@ -263,20 +277,60 @@ window.viewPitch=0;
 function turn(v){angle+=v;window.walkAngle=angle}
 function lookPitch(v){window.viewPitch=Math.max(-.72,Math.min(.72,(window.viewPitch||0)+v))}
 window.walkAngle=angle;
-addEventListener('keydown',e=>{let k=({KeyQ:'q',KeyZ:'z'})[e.code]||e.key.toLowerCase();if(k==='q')turn(-.16);if(k==='z')turn(.16);});
+addEventListener('keydown',e=>{const k=gameKey(e);if(k==='q')turn(-.16);if(k==='z')turn(.16);});
 function toggle(){window.firstPerson=!window.firstPerson;el('view').textContent=window.firstPerson?'Вид сверху · V':'От первого лица · V'}
 
-c.addEventListener('pointerdown',e=>{drag=e.clientX;dragY=e.clientY;c.setPointerCapture(e.pointerId)});
-c.addEventListener('pointermove',e=>{if(drag!==null&&window.firstPerson){turn((e.clientX-drag)*.008);lookPitch((dragY-e.clientY)*.008);dragY=e.clientY;drag=e.clientX}});
-c.addEventListener('pointerup',()=>drag=null);c.addEventListener('pointercancel',()=>drag=null);
-function shade(i){return ['#657d45','#426641','#527849','#34593a'][i%4]}
+// A browser may emit a click after a captured drag, even if it ended back at the starting point.
+let canvasPress=null,ignoreCanvasClick=false;
+c.addEventListener('pointerdown',e=>{
+ if(canvasPress||e.button!==0){ignoreCanvasClick=true;return}
+ canvasPress={id:e.pointerId,x:e.clientX,y:e.clientY};
+ const [x,y]=gamePixel(e);
+ ignoreCanvasClick=x<0||x>c.width||y<0||y>c.height;
+},true);
+function checkCanvasPress(e){
+ if(!canvasPress||canvasPress.id!==e.pointerId)return;
+ if(Math.hypot(e.clientX-canvasPress.x,e.clientY-canvasPress.y)>6)ignoreCanvasClick=true;
+ if(e.type==='pointerup')canvasPress=null;
+}
+c.addEventListener('pointermove',checkCanvasPress,true);
+c.addEventListener('pointerup',checkCanvasPress,true);
+for(const name of ['pointercancel','lostpointercapture'])c.addEventListener(name,e=>{
+ if(canvasPress?.id!==e.pointerId)return;
+ canvasPress=null;ignoreCanvasClick=true;drag=mineDrag=null;
+},true);
+c.addEventListener('click',e=>{
+ if(ignoreCanvasClick){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+c.addEventListener('pointerdown',e=>{
+ if(canvasPress?.id!==e.pointerId)return;
+ drag=e.clientX;dragY=e.clientY;c.setPointerCapture(e.pointerId);
+});
+c.addEventListener('pointermove',e=>{
+ if(drag===null||canvasPress?.id!==e.pointerId||!window.firstPerson)return;
+ turn((e.clientX-drag)*.008);lookPitch((dragY-e.clientY)*.008);dragY=e.clientY;drag=e.clientX;
+});
+c.addEventListener('pointerup',()=>drag=null);
 // Pitch rotates the entire world around the eye. The vanishing line moves,
 // while the optical centre used to project every vertex stays fixed.
 function forestCamera(){
  const pitch=window.viewPitch||0,cp=Math.cos(pitch),sp=Math.sin(pitch);
  const cs=Math.cos(angle),sn=Math.sin(angle),focal=570*worldZoom,centre=245;
- const inHouse=villageHomes.find(h=>h.floors===2&&p.x>h.x&&p.x<h.x+h.w&&p.y>h.y&&p.y<h.y+h.h);
- const eye=(p.z||0)+47+Math.min(jumpHeight,inHouse?16:nearHouse()?28:Infinity);
+ // Let the eye clear a lintel gradually. Switching the jump limit on the
+ // exact threshold used to jerk the view vertically when crossing a door.
+ let rise=jumpHeight;
+ if(rise>0){
+  if(nearHouse()){
+   rise=Math.min(rise,28);
+   if(!p.z)rise=Math.min(rise,15+Math.max(0,Math.abs(p.x-480)-40,Math.abs(p.y-564)-6)*.6);
+  }
+  for(const h of villageHomes){
+   const gap=Math.max(0,h.x-p.x,p.x-h.x-h.w,h.y-p.y,p.y-h.y-h.h);
+   if(h.floors===2)rise=Math.min(rise,16+gap*.6);
+   else if(gap<30)rise=Math.min(rise,16+Math.max(0,Math.abs(p.x-villageCX(h))-30,Math.abs(p.y-villageFront(h)+5)-5)*.6);
+  }
+ }
+ const eye=(p.z||0)+47+rise;
  function cam([x,y,z]){
   const dx=x-p.x,dy=y-p.y,up=z-eye,forward=dx*cs+dy*sn;
   return [dy*cs-dx*sn,up*cp-forward*sp,up*sp+forward*cp];
@@ -291,11 +345,16 @@ function forestCamera(){
   const near=depth?1:8,out=[];
   for(let i=0;i<vertices.length;i++){
    const a=vertices[i],b=vertices[(i+1)%vertices.length];
-   if(a[2]>=near)out.push(depth?[...proj(a),1/a[2]]:proj(a));
+   if(a[2]>=near){
+    const point=proj(a);
+    if(depth)point.push(1/a[2]);
+    out.push(point);
+   }
    if((a[2]>=near)!==(b[2]>=near)){
     const k=(near-a[2])/(b[2]-a[2]);
     const point=proj([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),near]);
-    out.push(depth?[...point,1/near]:point);
+    if(depth)point.push(1/near);
+    out.push(point);
    }
   }
   return out;
@@ -364,13 +423,12 @@ function forestBackdrop(camera,night){
   g.globalAlpha=1;
  }
 }
-// Indoor polygons overlap at very different distances. Compare inverse camera
-// depth per pixel instead of sorting a whole wall by its midpoint.
-const interiorPixels=(()=>{
+// One depth buffer for every scene. Switching back to midpoint sorting in
+// the forest used to hide distant windows and make roofs jump in and out.
+const worldPixels=(()=>{
  const layer=document.createElement('canvas'),swatch=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
- const width=layer.width=1000,height=layer.height=580;
- const ctx=layer.getContext('2d'),image=ctx.createImageData(width,height);
- const pixels=new Uint32Array(image.data.buffer),depth=new Float32Array(pixels.length),colors=new Map();
+ const ctx=layer.getContext('2d'),colors=new Map();
+ let width,height,image,pixels,depth;
  function pigment(color){
   if(!colors.has(color)){
    swatch.clearRect(0,0,1,1);swatch.fillStyle=color;swatch.fillRect(0,0,1,1);
@@ -395,10 +453,15 @@ const interiorPixels=(()=>{
    if(right<=left)continue;
    const start=Math.max(0,Math.ceil(left-.5)),stop=Math.min(width,Math.ceil(right-.5)),dz=(far-near)/(right-left);
    let z=near+(start+.5-left)*dz;
-   for(let i=y*width+start,limit=y*width+stop;i<limit;i++,z+=dz){
+   let i=y*width+start;
+   const limit=y*width+stop;
+   if(alpha===255){
+    for(;i<limit;i++,z+=dz)if(z+1e-8>=depth[i]){pixels[i]=rgba;depth[i]=z}
+    continue;
+   }
+   for(;i<limit;i++,z+=dz){
     if(z+1e-8<depth[i])continue;
-    if(alpha===255){pixels[i]=rgba;depth[i]=z}
-    else if(!pixels[i])pixels[i]=rgba;
+    if(!pixels[i])pixels[i]=rgba;
     else{
      const offset=i*4;
      for(let c=0;c<3;c++)image.data[offset+c]+=(data[c]-image.data[offset+c])*alpha/255;
@@ -407,35 +470,47 @@ const interiorPixels=(()=>{
   }
  }
  return list=>{
+  // Keep the 1000 × 580 camera and HUD coordinates. Narrow screens need
+  // only as many depth samples as the physical display can show.
+  const scale=Math.min(1,Math.max(.5,Math.ceil(innerWidth*devicePixelRatio/100)/10));
+  if(width!==Math.round(1000*scale)){
+   width=layer.width=Math.round(1000*scale);height=layer.height=Math.round(580*scale);
+   image=ctx.createImageData(width,height);
+   pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(pixels.length);
+  }
   depth.fill(0);pixels.fill(0);
   const transparent=[];
   for(const item of list){
-   if(!item.xy){item.draw();continue}
+   if(scale!==1)for(const v of item.xy){v[0]*=scale;v[1]*=scale}
    const paint=pigment(item.color);
    if(paint.data[3]<255)transparent.push(item);else fill(item.xy,paint);
   }
+  transparent.sort((a,b)=>b.z-a.z);
   for(const item of transparent)fill(item.xy,pigment(item.color));
-  ctx.putImageData(image,0,0);g.drawImage(layer,0,0);
+  ctx.putImageData(image,0,0);g.drawImage(layer,0,0,c.width,c.height);
  };
 })();
-function nearIndoorFaces(){
- if(Math.hypot(p.x-470,p.y-360)<850||Math.hypot(p.x-15200,p.y-11100)<1750||houseContains(p.x,p.y,-200))return true;
- if(tileMap.size){
-  for(let i=cellOf(p.x)-2;i<=cellOf(p.x)+2;i++)for(let j=cellOf(p.y)-2;j<=cellOf(p.y)+2;j++)if(atTile(i,j))return true;
- }
- return towns.some(v=>dist(v,p)<850);
-}
+// Fixed world-space facets, lit from one direction. Reuse the same colours
+// for every tree at a given distance, including the haze at the forest edge.
+const pineDirections=Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
+const pineColors=[false,true].map(night=>Array.from({length:25},(_,d)=>{
+ const haze=night?[57,70,88]:[152,182,156],mix=d/30;
+ return Array.from({length:6},(_,i)=>Array.from({length:3},(_,layer)=>{
+  const k=[.85,.92,1.08,1.15,.98,.79][i]*(1-layer*.1);
+  const leaf=night?[49,80,74]:[87,136,82];
+  const rgb=leaf.map((v,j)=>Math.round(v*k*(1-mix)+haze[j]*mix));
+  return 'rgb('+rgb.join(',')+')';
+ }));
+}));
 window.renderForest=function(){
 const camera=forestCamera(),{cam,proj,polygon,focal,cs,sn}=camera,night=t%180>60;
 forestBackdrop(camera,night);
-const indoor=nearIndoorFaces();
 let list=[];
 function face(pts,color,plane){
- const a=pts.map(cam),xy=polygon(a,indoor);
+ const a=pts.map(cam),xy=polygon(a,true);
  if(xy.length<3||xy.every(q=>q[0]<0)||xy.every(q=>q[0]>1000)||xy.every(q=>q[1]<0)||xy.every(q=>q[1]>580))return;
- const z=plane?cam(plane)[2]:a.reduce((s,v)=>s+v[2],0)/a.length;
- if(indoor){list.push({z,xy,color});return}
- list.push({z,draw(){g.fillStyle=color;g.beginPath();xy.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}});
+ const z=plane?cam(plane)[2]:a[0][2];
+ list.push({z,xy,color});
 }
 function box(x,y,z,X,Y,Z,colors,draw=face){let [a,b,d]=typeof colors==='string'?[colors,colors,colors]:colors;draw([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],a);draw([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],a);draw([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],b);draw([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],b);draw([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],d)}
 let wood=['#92603c','#70472e','#b68554'];
@@ -497,33 +572,38 @@ face([[190,150,180],[750,150,180],[470,350,240]],'#66442f');
 face([[750,150,180],[750,570,180],[470,350,240]],'#825639');
 face([[750,570,180],[190,570,180],[470,350,240]],'#775037');
 face([[190,570,180],[190,150,180],[470,350,240]],'#593d2e');} 
-function sprite(x,y,height,fn){let v=cam([x,y,0]);if(v[2]<12||v[2]>1150)return;let [sx,sy]=proj(v),scale=focal/v[2];if(sx<-height*scale||sx>1000+height*scale)return;list.push({z:v[2],draw(){fn(sx,sy,scale)}})}
-function ellipse(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,7);g.fill()}
-for(let tree of trees){
- let x=tree.x,y=tree.y,ht=tree.height,seed=tree.seed;
- if(Math.hypot(x-p.x,y-p.y)>1150)continue;
+for(const tree of trees){
+ const {x,y,height:ht}=tree,dx=x-p.x,dy=y-p.y,d2=dx*dx+dy*dy;
+ if(d2>1150*1150)continue;
+ const size=Math.min(1,ht/110),radius=44*size;
+ const forward=dx*cs+dy*sn,side=dy*cs-dx*sn;
+ if(forward < -radius||Math.abs(side)>radius+(Math.max(0,forward)+radius+ht+camera.eye)*500/focal)continue;
  if(tree.cut){
   box(x-6,y-6,0,x+6,y+6,10,['#785232','#67462e','#b68a54']);continue;
  }
- // Project the whole pine, including its crown when the base is below the screen.
- const size=Math.min(1,ht/110),radius=44*size;
- const forward=(x-p.x)*cs+(y-p.y)*sn,side=(y-p.y)*cs-(x-p.x)*sn;
- if(forward < -radius||Math.abs(side)>radius+(Math.max(0,forward)+radius+ht+camera.eye)*500/focal)continue;
- const base=[x,y,0],sort=[x,y,ht*.45];
- const shadow=Array.from({length:8},(_,i)=>[x+size*(10+33*Math.cos(i*Math.PI/4)),y+size*22*Math.sin(i*Math.PI/4),.15]);
- face(shadow,night?'#202f2b':'#405e38',sort);
- const point=(u,h)=>[x-sn*u,y+cs*u,h];
- face([point(-6*size,0),point(6*size,0),point(6*size,ht*.48),point(-6*size,ht*.48)],'#67442c',sort);
- face([point(-6*size,0),base,point(0,ht*.48),point(-6*size,ht*.48)],'#905f38',sort);
+ const distance=Math.sqrt(d2),tones=pineColors[+night][Math.round(Math.max(0,distance-430)/30)];
+ const shadow=pineDirections.map(([u,v])=>[x+size*(10+33*u),y+size*22*v,.15]);
+ face(shadow,night?'#202f2b':'#405e38');
+ const w=5*size,frontY=dy>0?y-w:y+w,frontX=dx>0?x-w:x+w;
+ if(Math.abs(dy)>w)face([[x-w,frontY,0],[x+w,frontY,0],[x+w,frontY,ht*.48],[x-w,frontY,ht*.48]],'#905f38');
+ if(Math.abs(dx)>w)face([[frontX,y-w,0],[frontX,y+w,0],[frontX,y+w,ht*.48],[frontX,y-w,ht*.48]],'#67442c');
+ // The player can walk through a pine. Pull the nearest branches aside
+ // gradually instead of letting the camera enter a solid green triangle.
+ const clearance=Math.max(0,Math.min(1,(distance-12)/64));
+ if(!clearance)continue;
  for(let n=2;n>=0;n--){
-  const top=ht*(1-n*.22),bottom=top-ht*.42,r=(25+n*8)*size;
-  const tip=point(0,top),mid=point(0,bottom-.045*ht);
-  face([tip,point(-r,bottom),mid],night?'#2d4939':shade((Math.abs(seed)+n)%4),sort);
-  face([tip,mid,point(r,bottom)],night?'#20382f':['#385535','#244930','#345b36','#284934'][(Math.abs(seed)+n)%4],sort);
+  const top=ht*(1-n*.19),bottom=top-ht*.39,r=(25+n*8)*size*clearance;
+  const tip=[x,y,top];
+  const ring=pineDirections.map(([u,v])=>[x+r*u,y+r*v,bottom]);
+  if(camera.eye<bottom)face(ring,tones[5][n]);
+  // Only the slopes facing the eye can be visible on a closed cone.
+  for(let i=0;i<6;i++){
+   const a=ring[i],b=ring[(i+1)%6];
+   if(((a[0]+b[0]-2*x)*dx+(a[1]+b[1]-2*y)*dy)*(top-bottom)<1.5*r*r*(camera.eye-top))
+    face([tip,a,b],tones[i][n]);
+  }
  }
-
 }
-function creature(a,color){sprite(a.x,a.y,65,(x,y,k)=>{ellipse(x,y,23*k,6*k,'#293b2b');ellipse(x,y-25*k,18*k,25*k,color);ellipse(x,y-49*k,22*k,19*k,color);ellipse(x-8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x+8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x-7*k,y-50*k,2.4*k,4*k,'#25272a');ellipse(x+9*k,y-50*k,2.4*k,4*k,'#25272a')})}
 drawVillage(face,box);drawTownSquares(face,box);drawFields(face,box);
 if(typeof dawnFlares!=='undefined')for(let v of dawnFlares){
  if(Math.hypot(v.x-p.x,v.y-p.y)>1050)continue;
@@ -538,7 +618,14 @@ if(typeof dawnFlares!=='undefined')for(let v of dawnFlares){
 if(typeof visitors!=='undefined')for(let v of visitors)if(Math.hypot(v.x-p.x,v.y-p.y)<1050)drawVolume(face,v,'zombie',v.heading);
 drawShots(face);
 for(let a of animals)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(a.youngUntil>t?(pts,color)=>face(pts.map(([x,y,z])=>[a.x+(x-a.x)*.65,a.y+(y-a.y)*.65,z*.65]),color):face,a,a.type,a.heading);
-supplies.filter(a=>!a.taken).forEach(a=>sprite(a.x,a.y,30,(x,y,k)=>{g.font=(30*k)+'px system-ui';g.textAlign='center';g.fillText('📦',x,y)}));
+// A parcel stands on the path and can be seen in front of it at any pitch.
+for(const a of supplies){
+ if(a.taken||dist(a,p)>1150)continue;
+ const {x,y}=a;
+ box(x-12,y-12,0,x+12,y+12,23,['#b27043','#9b572f','#edb675']);
+ box(x-3,y-12.1,0,x+3,y+12.1,23.2,['#7b4430','#885034','#b57342']);
+ box(x-12.1,y-3,0,x+12.1,y+3,23.4,['#885034','#7b4430','#b57342']);
+}
 if(Math.hypot(p.x-15200,p.y-11100)<11000){
  const x=15160,y=11100;
  box(x-12,y-12,0,x+12,y+12,430,['#876d48','#6c5539','#aa895d']);
@@ -551,7 +638,7 @@ if(Math.hypot(p.x-15200,p.y-11100)<11000){
  const outer=ring(47,.8),inner=ring(34,1);
  for(let i=0;i<20;i++){let j=(i+1)%20;face([outer[i],outer[j],inner[j],inner[i]],i%2?'#76684d':'#88775b')}
  face(inner,'#242821');
-}drawAllAllies(face);list.sort((a,b)=>b.z-a.z);if(indoor)interiorPixels(list);else for(let a of list)a.draw();
+}drawAllAllies(face);worldPixels(list);
 if(night){g.fillStyle='rgba(20,25,55,.15)';g.fillRect(0,0,1000,580)}
 drawHeldBow();
 // A small block-shaped avatar portrait without text.
@@ -570,8 +657,14 @@ if(Math.abs(delta)>1.05){g.fillStyle='#ffda8b';g.beginPath();let d=Math.sign(del
 let touches=new Map(),pinchBase=null,pinched=false,pinchLast=null;
 c.addEventListener('pointerdown',e=>{if(mineOpen||e.pointerType!=='touch')return;e.stopImmediatePropagation();c.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()];pinchBase=pinchLast=Math.hypot(a.x-b.x,a.y-b.y);pinched=false}},true);
 c.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;e.stopImmediatePropagation();let old=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchBase!==null&&!pinched&&Math.abs(d-pinchBase)>28){window.firstPerson=d>pinchBase;pinched=true;pinchLast=d}else if(pinched&&pinchLast>0&&d>0){worldZoom=clampZoom(worldZoom*d/pinchLast);pinchLast=d}}else if(window.firstPerson&&!pinched){turn((e.clientX-old.x)*.008);lookPitch((old.y-e.clientY)*.008)}},true);
-function release(e){if(e.pointerType!=='touch')return;e.stopImmediatePropagation();touches.delete(e.pointerId);if(touches.size<2)pinchBase=pinchLast=null;if(!touches.size)pinched=false}
-c.addEventListener('pointerup',release,true);c.addEventListener('pointercancel',release,true);
+function release(e){
+ // Mine gestures belong to the mine, which has its own pointerup handler.
+ if(!touches.delete(e.pointerId))return;
+ e.stopImmediatePropagation();
+ if(touches.size<2)pinchBase=pinchLast=null;
+ if(!touches.size)pinched=false;
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(name,release,true);
 window.drawHomeMap=()=>{let x=470-Math.max(0,Math.min(15000,p.x-500)),y=360-Math.max(0,Math.min(11420,p.y-290));if(x>=0&&x<=1000&&y>=0&&y<=580)return;g.fillStyle='#ffda8b';g.beginPath();g.moveTo(500,13);g.lineTo(484,28);g.lineTo(516,28);g.fill();g.fillRect(489,28,22,15)};
 
 </script><script>
@@ -675,7 +768,7 @@ function chooseStation(i){
  trail=base;
  mapDraw();
 }
-function mapToggle(){mapPanel.hidden=!mapPanel.hidden;if(!mapPanel.hidden){keys={};paintRoute();mapDraw()}}
+function mapToggle(){mapPanel.hidden=!mapPanel.hidden;if(!mapPanel.hidden){releaseWorldInput();paintRoute();mapDraw()}}
 el('mapBtn').onclick=mapToggle;el('mapClose').onclick=mapToggle;
 el('clearRoute').onclick=()=>chooseStation(0);
 
@@ -686,11 +779,6 @@ addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyM')mapToggle()});
 setInterval(()=>{if(!mapPanel.hidden)mapDraw()},500);
 window.drawContext=()=>{let m='';if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75)m=doorOpen?'E · Закрыть дверь':'E · Открыть дверь';else if(nearbyHomeBed())m='E · Спать';if(m){g.font='600 17px system-ui';let w=g.measureText(m).width+28;g.fillStyle='rgba(20,35,27,.85)';g.beginPath();g.roundRect(500-w/2,522,w,34,8);g.fill();g.fillStyle='#ffdf9f';g.textAlign='center';g.fillText(m,500,545)}};
 
-
-// A short click uses the nearby object. Dragging turns the view.
-let clickStart=null;
-c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')clickStart=[e.clientX,e.clientY]});
-c.addEventListener('pointerup',()=>{clickStart=null});
 
 function petMove(a,X,Y){
  if(walls.some(b=>overlaps(X,Y,7,b))||segmentDistance(X,Y,...doorSegment())<8)return false;
@@ -821,8 +909,11 @@ const resetInventoryBase=reset;
 reset=function(){resetInventoryBase();inv={stone:0,ore:0,coal:0,ingot:0,diamond:0,pick:0};resources.forEach(r=>r.left=8)};
 const invPanel=document.getElementById('inventoryPanel'),invGrid=document.getElementById('inventoryGrid'),invBody=document.getElementById('inventoryBody');
 let invPage='bag';
-function openInventory(page='bag'){if(invPage!==page)progressQuery='';invPage=page;el('inventoryCard').scrollTop=0;invPanel.hidden=false;keys={};paintInventory()}
-function closeInventory(){invPanel.hidden=true;keys={}}
+function openInventory(page='bag'){if(invPage!==page)progressQuery='';invPage=page;el('inventoryCard').scrollTop=0;invPanel.hidden=false;releaseWorldInput();paintInventory()}
+function closeInventory(){
+ if(invPanel.contains(document.activeElement))c.focus({preventScroll:true});
+ invPanel.hidden=true;keys={};
+}
 function paintInventory(){
  document.getElementById('invTitle').textContent=({bag:'Инвентарь',pets:'Рюкзак спутников',bench:'Верстак',furnace:'Печка'})[invPage];
  invGrid.innerHTML='';invBody.innerHTML='';
@@ -1542,7 +1633,7 @@ el('worldMapBtn').onclick=()=>{
 const pauseButton=el('pauseBtn');
 function toggleGamePause(){
  gamePaused=!gamePaused;
- keys={};
+ releaseWorldInput();
  el('pauseScreen').hidden=!gamePaused;
  pauseButton.textContent=gamePaused?'▶ Продолжить · P':'Ⅱ Пауза · P';
  pauseButton.setAttribute('aria-pressed',String(gamePaused));
@@ -1770,19 +1861,21 @@ function renderMine(){
  }
  const shade=g.createRadialGradient(500,270,120,500,270,600);shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,'rgba(0,0,0,.4)');g.fillStyle=shade;g.fillRect(0,0,W,H);
 }
-let mineDrag=null,mineDragged=false,mineDragDistance=0;
+let mineDrag=null;
 c.addEventListener('pointerdown',e=>{
  if(!mineOpen)return;e.preventDefault();e.stopImmediatePropagation();
- mineDrag=e.clientX;mineDragged=false;mineDragDistance=0;c.setPointerCapture(e.pointerId);
+ if(canvasPress?.id!==e.pointerId)return;
+ mineDrag=e.clientX;c.setPointerCapture(e.pointerId);
 },true);
 c.addEventListener('pointermove',e=>{
  if(!mineOpen)return;e.stopImmediatePropagation();
- if(mineDrag!==null){const dx=e.clientX-mineDrag;mineDragDistance+=Math.abs(dx);if(mineDragDistance>5)mineDragged=true;mineAngle+=dx*.008;mineDrag=e.clientX}
+ if(mineDrag!==null&&canvasPress?.id===e.pointerId){mineAngle+=(e.clientX-mineDrag)*.008;mineDrag=e.clientX}
 },true);
 c.addEventListener('pointerup',e=>{
- if(!mineOpen)return;e.stopImmediatePropagation();if(mineDrag!==null&&!mineDragged)digMineWall();mineDrag=null;
+ if(!mineOpen)return;e.stopImmediatePropagation();
+ if(mineDrag!==null&&!ignoreCanvasClick)digMineWall();
+ mineDrag=null;
 },true);
-c.addEventListener('pointercancel',()=>{mineDrag=null},true);
 c.addEventListener('click',e=>{if(mineOpen){e.preventDefault();e.stopImmediatePropagation()}},true);
 </script><script>
 const actBeforeMine=act;
@@ -2035,7 +2128,7 @@ const cameraZoom=[1,1,1];
 function clampZoom(value){return Math.max(.65,Math.min(24,value))}
 function zoomStep(value,delta){return clampZoom(value*Math.exp(-Math.sign(delta)*.25))}
 c.addEventListener('wheel',e=>{
- if(gamePaused)return;
+ if(gamePaused||e.ctrlKey||e.metaKey)return;
  e.preventDefault();if(mineOpen)mineZoom=zoomStep(mineZoom,e.deltaY);else worldZoom=zoomStep(worldZoom,e.deltaY);
 },{passive:false});
 el('feed').addEventListener('wheel',e=>{
@@ -2051,7 +2144,7 @@ el('feed').addEventListener('pointermove',e=>{
  if(cameraDrag===null)return;
  cameraAngles[cam]+=(e.clientX-cameraDrag)*.008;cameraDrag=e.clientX;drawFeed();
 });
-for(const type of ['pointerup','pointercancel'])el('feed').addEventListener(type,e=>{cameraTouches.delete(e.pointerId);cameraDrag=null;cameraPinch=null});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])el('feed').addEventListener(type,e=>{cameraTouches.delete(e.pointerId);cameraDrag=null;cameraPinch=null});
 </script><script>
 const updateBeforeCameraGathering=window.updateVisitors;
 const cameraVisits=points.map(()=>({next:0,visitor:null,phase:'',until:0}));
@@ -2300,11 +2393,10 @@ const localKeys={Numpad8:[0,-1],Numpad2:[0,1],Numpad5:[0,1],Numpad4:[-1,0],Numpa
 const allyHeld=new Set();
 addEventListener('keydown',e=>{
  if(localEnabled&&localKeys[e.code]&&el('allyPanel').hidden&&!gamePaused&&!mineOpen){
-  e.preventDefault();e.stopImmediatePropagation();allyHeld.add(e.code);
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)allyHeld.add(e.code);
  }
 },true);
 addEventListener('keyup',e=>allyHeld.delete(e.code),true);
-addEventListener('blur',()=>allyHeld.clear());
 function updateAllies(dt){
  if(botEnabled&&botAlly)updateAutonomousBot(dt);
  if(localEnabled&&localAlly&&characterCanMove(localAlly,100)&&!(localAlly.nudgedUntil>t)){
@@ -2318,7 +2410,9 @@ function allyFigures(){
 }
 function drawAllAllies(face){
  for(const a of allyFigures()){
-  if(Math.hypot(a.x-p.x,a.y-p.y)>950)continue;
+  const distance=Math.hypot(a.x-p.x,a.y-p.y);
+  // Never draw the inside of a teammate's head around the camera.
+  if(distance>950||distance<19&&Math.abs((a.z||0)-(p.z||0))<65)continue;
   const z=a.z||0,x=a.x,y=a.y;
  const cs=Math.cos(a.heading||0),sn=Math.sin(a.heading||0);
  function avatarFace(pts,col){face(pts.map(([X,Y,Z])=>[x+(X-x)*cs-(Y-y)*sn,y+(X-x)*sn+(Y-y)*cs,Z]),a.flashUntil>performance.now()?'#f05248':col)}
@@ -2872,7 +2966,6 @@ roomBar.append(joinBarInput);
 const joinBarButton=document.createElement('button');joinBarButton.textContent='Войти по коду';roomBar.append(joinBarButton);
 function joinFromBar(){el('roomInput').value=joinBarInput.value;el('startJoin').click()}
 joinBarButton.onclick=joinFromBar;
-joinBarInput.addEventListener('focus',()=>{keys={}});
 const copyCodeButton=document.createElement('button');copyCodeButton.textContent='Скопировать код';roomBar.append(copyCodeButton);
 copyCodeButton.onclick=async()=>{
  try{await navigator.clipboard.writeText(roomCode);copyCodeButton.textContent='Код скопирован'}
@@ -2882,6 +2975,7 @@ roomLabel.tabIndex=0;
 const shareRoom=document.createElement('button');shareRoom.textContent='Скопировать ссылку';roomBar.append(shareRoom);
 const roomMenu=document.createElement('button');roomMenu.id='roomMenu';roomMenu.textContent='Меню';roomBar.append(roomMenu);
 function refreshRoomBar(){
+ roomBar.scrollLeft=0;
  drawRadio();updateRoster();
  roomBar.hidden=false;
  roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?(world?.number?'Комната №'+world.number+(localRoomName(roomCode)?' · '+localRoomName(roomCode):''):'Код комнаты · '+roomCode):'Игра без комнаты';
@@ -2889,6 +2983,7 @@ function refreshRoomBar(){
  joinBarInput.hidden=!!roomReady;joinBarButton.hidden=!!roomReady;
  copyCodeButton.hidden=!roomReady;copyCodeButton.textContent='Скопировать код';
  shareRoom.hidden=!roomReady;leaveWorld.hidden=!world;
+ window.fitForestControls?.();
 }
 function startStatus(s){
  el('startStatus').textContent=s;
@@ -3290,6 +3385,7 @@ function loadPlayer(w){
  p=data.p;s=data.s;angle=data.angle;chapter=data.chapter;inv=data.inv;farm=data.farm;crafted=data.crafted;
  seedCount=data.seedCount;hunger=data.hunger;bones=data.bones;eyes=data.eyes;webs=data.webs;rotten=data.rotten;t=data.t;
  upstairs=p.z>=70;
+ return true;
 }
 async function worldRequest(w,op,changes,leaving=false){
  // Solo art uses 'home'. Room creation assigns the verified room author on the server.
@@ -3669,12 +3765,23 @@ function worldPeer(msg){
   remoteSpiders=msg.spiders.slice(0,20).map(v=>receivedFigure(v,remoteSpiders.find(a=>a.mobId===v.mobId)));
  }
 }
+// The roster arrives after the room snapshot. Only adjust a fresh spawn
+// while still at its original position, never a returning player's save.
+function separateArrival(w){
+ const start=w.arrival;
+ if(!start)return;
+ if(performance.now()>start.until||p.x!==start.x||p.y!==start.y||p.z){delete w.arrival;return}
+ const occupied=x=>remoteFigures.some(a=>(a.z||0)<65&&Math.hypot(x-a.x,p.y-a.y)<36);
+ if(!occupied(p.x))return;
+ const x=[420,540,365,595,310,650].find(x=>!occupied(x)&&!walls.some(b=>overlaps(x,p.y,12,b)));
+ if(x!==undefined){p.x=x;delete w.arrival;savePlayer(w)}
+}
 function residentTick(){
  if(!world?.base)return;
  for(const [id,v] of roomPeers)if(Date.now()-v.seen>5000)roomPeers.delete(id);
  if(radio&&!roomPeers.has(radio.peer))endRadio('Связь с другом потеряна.',false);
  if(!radioPanel.hidden&&!radio)drawRadio();
- remoteFigures=[...roomPeers.values()].map(v=>v.figure);updateRoster();updateFriends();refreshExchange();
+ remoteFigures=[...roomPeers.values()].map(v=>v.figure);separateArrival(world);updateRoster();updateFriends();refreshExchange();
  // One active peer animates enemies. No player controls persistence.
  remoteMode=remoteFigures.some(v=>v.id<roomId);
  const msg={type:'resident',...roomPosition(),version:world.version,author:world.author};
@@ -3720,7 +3827,8 @@ async function enterWorld(code){
   if(!roomReady)throw Error('connection');
   world=w;roomCode=w.code;roomJoined=true;
   if(code){
-   resetBeforeForestSave();loadPlayer(w);
+   resetBeforeForestSave();
+   if(!loadPlayer(w))w.arrival={x:p.x,y:p.y,until:performance.now()+3500};
    for(let i=fields.length-1;i>=0;i--)if(fields[i].garden)fields.splice(i,1);
   }
   w.base=readCells(data);recoverWorld(w);receiveCargo(w,data.cargo);
@@ -4743,7 +4851,7 @@ reset=function(){resetBeforeExpandedVillage();clearVillageSquares();resetResiden
 <style>
 #quickPlay{display:flex;align-items:stretch;gap:7px;justify-content:center}
 #quickPlay button{font-size:15px;min-height:44px;padding:6px 16px;display:flex;align-items:center;justify-content:center;gap:9px;line-height:1.2;border:1px solid #ffffff26}
-#quickPlay span{font-size:21px}
+#quickPlay span svg{width:26px;height:26px;display:block}
 #quickPlay strong{display:block}
 #quickPlay small{display:block;font-size:12px;font-weight:500;margin-top:3px}
 #tradeOpen{background:#ffda94;color:#362716}
@@ -6328,12 +6436,12 @@ const quickPlay=document.createElement('nav'),gardenOpen=document.createElement(
 quickPlay.id='quickPlay';quickPlay.setAttribute('aria-label','Занятия');
 gardenOpen.id='gardenOpen';gardenOpen.onclick=openGarden;
 gardenOpen.setAttribute('aria-label','Сад и огород · Ёлки и грядки');
-gardenOpen.innerHTML='<span aria-hidden="true">🌱</span><div><strong>Сад и огород</strong><small>Ёлки и грядки</small></div>';
-tradeOpen.innerHTML='<span aria-hidden="true">🧭</span><div><strong>Профессии</strong><small id="tradeName"></small></div>';
-planOpen.innerHTML='<span aria-hidden="true">🏠</span><div><strong>Построить</strong><small>Дом и план · N</small></div>';
+gardenOpen.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#438347" d="M11 18v-6Q1 12 1 4q10-1 11 8Q13 1 23 2q0 10-10 11v5z"/><path fill="#92553b" d="M2 22q10-13 20 0Z"/></svg></span><div><strong>Сад и огород</strong><small>Ёлки и грядки</small></div>';
+tradeOpen.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#754732"/><circle cx="12" cy="12" r="9" fill="#fff2cb"/><path fill="#cb4e3e" d="M17 5l-2 9-6-4Z"/><path fill="#32797d" d="m7 19 2-9 6 4Z"/></svg></span><div><strong>Профессии</strong><small id="tradeName"></small></div>';
+planOpen.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffe5ae" d="M4 10h16v12H4Z"/><path fill="#ec765b" d="M0 10 12 1l12 9-2 3-10-8-10 8Z"/><path fill="#945c41" d="M10 14h5v8h-5Z"/></svg></span><div><strong>Построить</strong><small>Дом и план · N</small></div>';
 const wallPaintOpen=document.createElement('button');
 wallPaintOpen.id='wallPaintOpen';wallPaintOpen.onclick=chooseWall;
-wallPaintOpen.innerHTML='<span aria-hidden="true">🎨</span><div><strong>Роспись</strong><small>Стены</small></div>';
+wallPaintOpen.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#fff4e0" stroke="#884a46" stroke-width="1.5" d="M22 10c0 8-10 1-8 8q2 6-5 4C-5 18 2 0 12 2q9 0 10 8Z"/><circle cx="7" cy="10" r="2" fill="#427da9"/><circle cx="12" cy="6" r="2" fill="#dd554e"/><circle cx="17" cy="9" r="2" fill="#dea230"/><circle cx="7" cy="16" r="2" fill="#428f63"/></svg></span><div><strong>Роспись</strong><small>Стены</small></div>';
 quickPlay.append(tradeOpen,gardenOpen,planOpen,wallPaintOpen);
 document.querySelector('main > header').insertBefore(quickPlay,el('clock'));
 for(const [id,[icon,name,hint]] of Object.entries(professions)){
@@ -7215,14 +7323,42 @@ setInterval(()=>{if(!startMenuOpen&&performance.now()-lastForestSave>700)saveFor
 #moveKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#f1d49a99;border:2px solid #fff0c9;box-shadow:0 2px 8px #0007;pointer-events:none}
 #mapCanvas{touch-action:pan-y}
 #hungerHud span{width:88px;height:7px;border-radius:4px;background:linear-gradient(to right,#f7bd60 var(--fed),#152923 var(--fed))}
-.controls button{min-height:38px;touch-action:manipulation}
-.controls #act{background:#ffda8b}
-.controls #reset{background:#355247;color:#f6e8cb}
+.controls button{min-height:38px;touch-action:manipulation;background:#28453c;color:#fff4db;border:1px solid #426459}
+.controls #act{background:#ffda8b;color:#352415;border-color:#ffc362}
+.controls #pauseBtn,.controls #mapBtn{background:#b3dfc5;color:#103729;border-color:#a6d9bb}
+.controls #pauseBtn[aria-pressed=true]{background:#ffd082;color:#372711}
+.controls #reset{background:transparent;color:#ffc6b4;border-color:#875950}
 #mapBtn,#pauseBtn{order:-1}
 #act{order:-2}
-@media(pointer:fine) and (min-width:901px){
- #game{max-height:clamp(240px,100dvh - 232px,70vh)}
- #townVisit:not([hidden])~#stage #game{max-height:clamp(240px,100dvh - 282px,70vh)}
+#roomDock{display:flex;align-items:center;background:#304b35;border-radius:10px;gap:4px;padding:4px;margin-bottom:4px}
+#roomDock:has(#roomBar[hidden]){display:none}
+#roomDock #roomBar{flex:1;min-width:0;margin:0;padding:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#roomBar>*{flex:none}
+#roomDock #roomBar>span{max-width:22vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#roomMore{flex:none;width:44px;height:44px;padding:0 0 3px;color:#ffdc99;background:#19382e;font-size:26px;line-height:1}
+#roomBar #radioButton,#roomBar #itemExchange{background:#a4e7ca;color:#173c31}
+#roomStatus,#roomRoster{margin:0 0 4px;padding:4px 8px;line-height:1.25}
+#roomRoster span{padding:2px 6px}
+#stage,.controls{min-width:0}
+.controls button:focus-visible,#roomDock :focus-visible,#quickPlay :focus-visible{outline:3px solid #fff9d6;outline-offset:-3px}
+.controls button:active,#quickPlay button:active,#roomDock button:active{filter:brightness(.85)}
+@media(hover:hover){
+ .controls button:hover,#quickPlay button:hover,#roomDock button:hover{filter:brightness(1.09)}
+}
+@media(min-width:901px){
+ #roomBar #roomMenu{order:-1}
+ #roomBar #guideOpen{margin-left:0}
+ main>header{gap:6px}
+ #quickPlay{flex-wrap:nowrap;min-width:0}
+ #quickPlay button{min-height:44px;padding:6px 12px}
+ .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .controls button{padding:6px 4px;line-height:1.25;overflow-wrap:anywhere}
+}
+@media(min-width:901px) and (max-width:1100px){
+ #quickPlay button{padding:6px;font-size:14px}
+ #quickPlay span svg{width:20px;height:20px}
+ main h1{font-size:19px}
+ #clock{font-size:14px}
 }
 @media(pointer:fine) and (min-width:901px) and (max-width:1180px){
  #roomBar{gap:5px;font-size:14px}
@@ -7241,11 +7377,15 @@ setInterval(()=>{if(!startMenuOpen&&performance.now()-lastForestSave>700)saveFor
  #roomBar,.hud{flex-wrap:nowrap;overflow-x:auto;gap:7px;align-items:center;padding:4px 6px;margin:0 0 4px;scroll-padding-inline:6px}
  #roomBar>*,.hud>*{flex:none}
  #roomBar{font-size:14px}
- #roomBar button{font-size:14px;min-height:40px;padding:7px 10px}
+ #roomBar button{font-size:14px;min-height:44px;padding:7px 10px}
  #roomBar>span{max-width:33vw;font-size:14px!important}
  #roomBar #guideOpen{margin-left:0}
  #roomBar #roomMenu{order:-1}
- #roomBar:not([hidden])>span{text-align:center;min-width:clamp(72px,100% - 216px,176px)}
+ #roomDock #roomBar>span{text-align:center;width:clamp(65px,100% - 209px,160px);max-width:40vw;white-space:normal;max-height:42px}
+ #roomBar #guideOpen{font-size:13px;padding:5px 8px}
+ #roomBar #roomMenu{padding-inline:7px}
+ #roomBar #radioButton,#roomBar #itemExchange{order:0}
+ #roomBar #roomJoinBarInput~button:not(#roomMenu,#radioButton,#itemExchange){order:1}
  main>header{gap:4px;font-size:13px;margin:0 0 4px}
  main h1{font-size:17px}
  #quickPlay{width:100%;order:3;gap:4px}
@@ -7264,7 +7404,9 @@ setInterval(()=>{if(!startMenuOpen&&performance.now()-lastForestSave>700)saveFor
  .hud{flex-wrap:wrap;gap:6px 12px}
 }
 @media(max-width:360px){
- #roomBar{gap:4px;padding-inline:3px}
+ #roomBar{gap:4px}
+ #roomBar #guideOpen svg{display:none}
+ #roomDock #roomBar>span{width:calc(100% - 165px);font-size:12px!important;white-space:normal}
  #roomBar #guideOpen{font-size:13px;padding:5px}
  .controls button{font-size:12px}
 }
@@ -7274,32 +7416,47 @@ setInterval(()=>{if(!startMenuOpen&&performance.now()-lastForestSave>700)saveFor
  #moveKnob{width:42%;height:42%;margin:-21% 0 0 -21%}
  #stage:not(.fieldActive) #msg{left:auto;right:8px;bottom:8px;transform:none;max-width:calc(100% - var(--stick) - 26px);font-size:13px;line-height:1.25;padding:7px}
 }
-@media(max-height:520px) and (orientation:landscape){
- main{display:grid;grid-template-columns:minmax(0,1fr) clamp(155px,35vw,360px);column-gap:6px}
+@media(min-width:901px),(min-width:660px) and (orientation:landscape),(max-height:520px) and (orientation:landscape){
+ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(180px,30vw,345px);column-gap:8px}
  main>*{grid-column:1/-1}
  #lessonStrip{grid-row:9}
  main>details{grid-row:10}
  #monitor{grid-row:11}
  #market{grid-row:12}
- #roomBar{grid-row:1}
+ #roomDock{grid-row:1}
  #radioPanel{grid-row:2}
  #roomStatus{grid-row:3}
  #roomRoster{grid-row:4}
  main>header{grid-row:5;flex-wrap:nowrap}
- main h1{display:none}
  #clock{flex:none}
  .hud{grid-row:6}
  #stage{grid-row:7/9;grid-column:1;align-self:start}
- #game{max-height:max(172px,calc(100dvh - 152px));object-fit:contain}
- #townVisit{grid-row:7;grid-column:2;font-size:13px;padding:6px;min-height:44px}
- .controls{grid-row:8;grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;align-content:start;max-height:max(172px,calc(100dvh - 152px));overflow:auto}
+ #game{max-height:var(--play-height,65dvh);object-fit:contain}
+ #townVisit{grid-row:7;grid-column:2;font-size:14px;padding:6px;min-height:44px;align-self:start}
+ .controls{grid-row:8;grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;align-content:start;align-self:start;max-height:calc(var(--play-height,65dvh) - var(--visit-height,0px));overflow:auto;scrollbar-width:thin}
  #townVisit[hidden]~.controls{grid-row:7/9}
- #townVisit:not([hidden])~.controls{max-height:max(123px,calc(100dvh - 201px))}
  #mapCard{max-height:90dvh}
+}
+@media(max-height:520px) and (orientation:landscape){
+ main{grid-template-columns:minmax(0,1fr) clamp(180px,35vw,360px);column-gap:6px}
+ main h1{display:none}
+ #quickPlay{width:auto;flex:1}
+ #roomStatus{grid-column:1;grid-row:3}
+ #roomRoster{grid-column:2;grid-row:3}
+ #roomRoster,#roomStatus{font-size:12px;padding:3px 4px;gap:3px;max-height:50px;overflow:auto}
+ #roomRoster span{padding:2px 3px}
+ #roomRoster strong{margin:0}
+ #stage{--stick:clamp(76px,24dvh,100px)}
+ #townVisit{font-size:13px}
 }
 @media(max-height:520px) and (orientation:landscape) and (max-width:660px){
  .controls{grid-template-columns:minmax(0,1fr)}
  #quickPlay button{font-size:11px}
+ #clock{display:none}
+ #stage{--stick:80px}
+ #roomRoster strong{font-size:11px}
+ #roomBar{gap:5px}
+ #stage:not(.fieldActive) #msg{font-size:12px}
 }
 </style><script>
 // Some touch browsers omit click on the first tap after a camera swipe.
@@ -7337,7 +7494,18 @@ moveJoystick.addEventListener('pointerdown',e=>{if(joystickPointer!==null||gameP
 moveJoystick.addEventListener('pointermove',e=>{if(e.pointerId!==joystickPointer)return;e.preventDefault();setJoystick(e)});
 moveJoystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer){e.preventDefault();releaseJoystick()}});
 for(const name of ['pointercancel','lostpointercapture'])moveJoystick.addEventListener(name,e=>{if(e.pointerId===joystickPointer)releaseJoystick()});
-addEventListener('blur',releaseJoystick);
+function releaseWorldInput(){
+ keys={};allyHeld.clear();releaseJoystick();
+ canvasPress=null;ignoreCanvasClick=true;drag=mineDrag=null;
+ touches.clear();pinchBase=pinchLast=null;pinched=false;
+ cameraTouches.clear();cameraDrag=cameraPinch=null;
+ modelDrag=stroke=null;
+}
+for(const name of ['blur','pagehide'])addEventListener(name,releaseWorldInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseWorldInput()});
+document.addEventListener('focusin',e=>{
+ if(e.target.closest?.('dialog,#startMenu,input,textarea,select'))releaseWorldInput();
+});
 </script>
 <style>
 /* Путеводитель */
@@ -7743,6 +7911,36 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   b.prepend(icon('M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'));b.title='Как играть · F1';return b;
  }
  roomLabel.after(entry('guideOpen'));el('startCard').querySelector('h2').append(entry('guideMenu'));
+ // Keep the room actions discoverable when a long title or a small screen
+ // pushes the radio, exchange or leave controls beyond the first row.
+ const dock=document.createElement('div'),more=document.createElement('button');
+ dock.id='roomDock';more.id='roomMore';more.hidden=true;
+ roomBar.before(dock);dock.append(roomBar,more);
+ function roomArrow(){
+  const end=roomBar.scrollLeft+roomBar.clientWidth>=roomBar.scrollWidth-2;
+  more.textContent=end?'‹':'›';
+  more.setAttribute('aria-label',end?'К началу панели комнаты':'Ещё кнопки комнаты');
+ }
+ more.onclick=()=>{
+  const edge=roomBar.scrollLeft+roomBar.clientWidth;
+  roomBar.scrollLeft=edge>=roomBar.scrollWidth-2?0:edge-40;
+  roomArrow();
+ };
+ roomBar.addEventListener('scroll',roomArrow,{passive:true});
+ const main=document.querySelector('main');
+ function sizeGame(){
+  const overflow=roomBar.scrollWidth>dock.clientWidth-8+1;
+  more.hidden=!overflow;roomArrow();
+  // Account for the actual status, roster and toolbars, including wrapped names.
+  const top=el('stage').getBoundingClientRect().top+scrollY;
+  main.style.setProperty('--play-height',Math.max(120,Math.floor(innerHeight-top-7))+'px');
+  main.style.setProperty('--visit-height',(townVisit.hidden?0:townVisit.offsetHeight+5)+'px');
+ }
+ const sizeWatcher=new ResizeObserver(sizeGame);
+ for(const node of [dock,...roomBar.children,roomRoster,el('roomStatus'),radioPanel,main.querySelector('header'),main.querySelector('.hud'),townVisit])sizeWatcher.observe(node);
+ window.fitForestControls=sizeGame;
+ addEventListener('resize',sizeGame);
+ sizeGame();
  function ask(selector,getPage){
   const b=button('?',()=>openBook(getPage()),'guideAsk');
   b.setAttribute('aria-label','Как играть · подсказка');b.title='Как играть · F1';
