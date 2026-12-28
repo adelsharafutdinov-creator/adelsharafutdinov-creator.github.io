@@ -12,14 +12,14 @@ body{background:#101d19}main{max-width:1450px;padding:10px}header{margin-bottom:
 
 @media(pointer:fine){main{max-width:1450px}#game{max-height:70vh;object-fit:contain}#stage{background:#18291e;border-radius:14px}}
 details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:max-content}
-</style><main><header><h1>🌲 Лесной дом</h1><span id="clock">День 1</span></header>
-<div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div>🩹 <span id="med">1</span></div><div>🪵 <span id="wood">0</span></div><div>🍲 <span id="food">3</span></div><div title="Плоды">🍎 <span id="fruit">0</span></div><div title="Семена">🌱 <span id="seeds">3</span></div><div>🥩 <span id="meat">0</span></div><div>🪙 <span id="coins">0</span></div><div>💎 Шахта <span id="mineDiamonds">0</span></div><div id="pet">🐾 Нет спутника</div></div>
-<div id="stage"><canvas id="game" width="1000" height="580" tabindex="0"></canvas><div id="pauseScreen" hidden role="status">⏸ Игра на паузе<br><small>Нажми «Продолжить», чтобы вернуться.</small></div><div class="note" id="msg"></div></div>
+</style><main><header><h1><svg class="statIcon" aria-hidden="true" viewBox="0 0 24 24"><path fill="#dca056" d="M10 15h4v8h-4z"/><path fill="#72cd97" d="M12 1 4 11h4L2 19h20l-6-8h4Z"/></svg> Лесной дом</h1><span id="clock">День 1</span></header>
+<div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div><svg class="statIcon" role="img" aria-label="Аптечки" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="16" rx="4" fill="#ec7763"/><path stroke="#fff9e2" stroke-width="3" d="M12 8v10m-5-5h10"/><path stroke="#ec7763" fill="none" stroke-width="2" d="M8 6V3h8v3"/></svg> <span id="med">1</span></div><div><svg class="statIcon" role="img" aria-label="Брёвна" viewBox="0 0 24 24"><path fill="#b46f40" d="M3 11 14 2Q23 1 22 11L11 21Z"/><circle cx="7.5" cy="16" r="6" fill="#ffd896"/><circle cx="7.5" cy="16" r="3" stroke="#bc784b" fill="none"/></svg> <span id="wood">0</span></div><div><svg class="statIcon" role="img" aria-label="Еда" viewBox="0 0 24 24"><path fill="#a2cde1" d="M1 10h22q-2 12-11 12T1 10"/><ellipse cx="12" cy="10" rx="11" ry="3" fill="#ffb751"/><path stroke="#fff4e1" fill="none" stroke-width="2" d="M9 7 8 3m7 4 1-5"/></svg> <span id="food">3</span></div><div title="Плоды"><svg class="statIcon" role="img" aria-label="Плоды" viewBox="0 0 24 24"><path fill="#f97368" d="M12 7C-4 0 2 26 12 21 22 26 28 0 12 7"/><path fill="#a5da79" d="M12 7Q11 0 20 1Q18 7 12 7"/></svg> <span id="fruit">0</span></div><div title="Семена"><svg class="statIcon" role="img" aria-label="Семена" viewBox="0 0 24 24"><path fill="#94d17d" d="M11 20v-6Q1 14 1 4Q11 4 12 11Q12 2 23 2Q23 12 13 12V20Z"/><path fill="#d5aa74" d="M3 22q9-10 18 0Z"/></svg> <span id="seeds">3</span></div><div><svg class="statIcon" role="img" aria-label="Мясо" viewBox="0 0 24 24"><path fill="#e86b60" stroke="#ffd1a5" stroke-width="2" d="M3 12Q8 1 16 3C27 7 20 18 16 17Q-1 27 3 12Z"/><circle cx="15" cy="10" r="3" fill="#ffe9cc"/></svg> <span id="meat">0</span></div><div><svg class="statIcon" role="img" aria-label="Монеты" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc650" stroke="#ffe5a1" stroke-width="2"/><path fill="#c47b14" d="m12 5 5 7-5 7-5-7Z"/></svg> <span id="coins">0</span></div><div><svg aria-hidden="true" class="statIcon" viewBox="0 0 24 24"><path fill="#65c7ff" d="M1 9 6 3H18L23 9 12 22Z"/><path fill="#b2ecff" d="M1 9h22L12 3Z"/><path fill="#4385cd" d="M7 9h10l-5 13Z"/></svg> Шахта <span id="mineDiamonds">0</span></div><div id="pet">Нет спутника</div></div>
+<div id="stage"><canvas id="game" width="1000" height="580" tabindex="0"></canvas><div id="pauseScreen" hidden role="status">Ⅱ Игра на паузе<br><small>Нажми «Продолжить», чтобы вернуться.</small></div><div class="note" id="msg"></div></div>
 <dialog id="journal" style="background:#12333a;color:#fff;border:1px solid #639897;border-radius:16px;width:min(410px,84vw);max-height:76dvh">
 <form method="dialog"><button style="float:right">Назад</button></form>
 <h2>Первые шаги</h2><p>Обживись в лесу и найди деревню. Задания можно выполнять в любом порядке. За каждое получишь одну монету.</p>
 <div id="missions"></div></dialog>
-<div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">⏸ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="levelView">Выровнять вид · 0</button><button id="reset">Новая игра</button></div>
+<div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">Ⅱ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="levelView">Выровнять вид · 0</button><button id="reset">Новая игра</button></div>
 
 <details><summary>Управление</summary><p>W/S — вперёд и назад, A/D — в стороны. Поворачивай обзор мышью. Можно тянуть мышь по игре. E — действие, M — карта. У двери нажми E, наверху у кровати нажми E для сна. Нажми N для строительства. Собери дерево, сделай доски и верстак в личном крафте. Песок лежит за входной дверью на юге. E рядом с мебелью — использовать, G — забрать.</p><p><b>Сад.</b> В меню «Построить» выбери ёлку или грядку. Каждая посадка стоит одно семя. Подойди к созревшей грядке и нажми E для сбора. Нажми E ещё раз для посева. J — съесть плод. Менять профессию можно кнопкой рядом со стройкой.</p><p><b>Ночная защита.</b> Окружи пол стенами, закрой дверь и накрой каждую внутреннюю клетку крышей. Пауки могут залезть через недостроенные места. Лук и стрелы создаются на верстаке. Повернись к монстру и нажми Y или «Стрелять». Выстрел наводится на видимую цель.</p></details>
 <div class="pad"><button data-dir="up">W</button><button data-dir="left">A</button><button data-dir="down">S</button><button data-dir="right">D</button></div>
@@ -35,6 +35,42 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 #diaryToggle{float:right;background:#a6e8cd;color:#173b34}
 #classroom h2{margin-top:5px}
 </style>
+<style>
+#tripList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}
+#tripList button{padding:9px 4px;line-height:1.3;background:#18382f;color:#f8eaca;border:1px solid #61806b;font-size:15px}
+#tripList small{display:block;color:#b8d7bf;font-weight:500;font-size:13px;margin-top:3px}
+#tripList [aria-pressed=true]{border-color:#ffce80;box-shadow:inset 0 0 0 1px #ffce80}
+#tripList strong{display:block}
+#tripList [data-trip=fight] strong{color:#ffae94}
+#tripList [data-trip=study] strong{color:#a7e6ff}
+#tripList [data-trip=trade] strong{color:#ffdb89}
+#tripActions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+#tripActions button{font-size:14px;min-height:42px}
+#ride{flex:1}
+#rideHome{color:#eeffdf;background:#466448}
+#townVisit{width:100%;margin-bottom:5px;border:1px solid #ebc88b;background:#ffdd97;color:#402d1d;font-weight:750}
+#townVisit[hidden]{display:none}
+#townHall{width:min(480px,95vw);max-width:95vw;max-height:92dvh;background:#15352e;color:#ffeccc;border:1px solid #78a897;border-radius:20px;padding:18px;font:16px/1.4 system-ui;overflow:auto}
+#townHall::backdrop{background:#071d19c9}
+#townHall h2{margin:0;font-size:21px}
+#townHall header,#townHall .offer{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#townHall button{min-height:44px;background:#ffcf80;color:#382917;border:0;border-radius:10px;font:700 15px system-ui;padding:9px 12px;cursor:pointer}
+#townHall button:disabled{opacity:.55;cursor:default}
+#townHall .muted{background:#30564b;color:#efffd9}
+#townStatus{background:#0d2824;color:#cff7d3;padding:11px;border-radius:10px}
+#townOptions{display:grid;gap:8px}
+#townOptions .offer{background:#234a3f;border-radius:12px;padding:9px}
+#townOptions .offer strong{flex:1 0 100%}
+#townOptions .offer button{font-size:14px;flex:1;padding:8px}
+#townOptions canvas{width:100%;height:auto;display:block;border:0;border-radius:12px}
+#townOptions .moves{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#townOptions .moves button{padding:8px 4px}
+@media(max-width:540px){#tripList button{font-size:13px}#tripList small{font-size:12px}#townHall{padding:13px}}
+</style>
+<dialog id="townHall" aria-labelledby="townTitle">
+ <header><h2 id="townTitle"></h2><button class="muted" id="leaveTown">Закрыть</button></header>
+ <p id="townStatus" role="status"></p><div id="townOptions"></div>
+</dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
 <div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
@@ -46,7 +82,12 @@ addEventListener('keydown',e=>{
  if(document.getElementById('fieldGuide')?.open||e.target.closest?.('.guideEntry,.guideAsk,#lessonStrip')&&['Space','Enter'].includes(e.code)){
   e.stopImmediatePropagation();return;
  }
- if(document.getElementById('easel')?.open||el('wallPicker')?.open||el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
+ if(startMenuOpen){
+  e.stopImmediatePropagation();
+  if(!joiningWorld&&(!world||roomReady)&&e.code==='Escape'&&!el('resumeGame').hidden){e.preventDefault();hideStartMenu()}
+  return;
+ }
+ if(document.getElementById('easel')?.open||el('wallPicker')?.open||el('townHall')?.open||el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
  if(document.getElementById('trades')?.open){e.stopImmediatePropagation();return}
  if(document.getElementById('worksite')?.open){
   e.stopImmediatePropagation();
@@ -65,17 +106,25 @@ addEventListener('keydown',e=>{
  if(e.code==='Digit0'&&!startMenuOpen&&!gamePaused&&invPanel.hidden&&el('mapPanel').hidden&&el('market').hidden&&el('monitor').hidden&&el('allyPanel').hidden&&e.target?.tagName!=='INPUT'){
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)levelForestView();return;
  }
- if(e.code==='KeyP'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleGamePause();return}
+ // Keep map and menu input out of the game. A hidden pause blocks their close buttons.
+ if(!el('mapPanel').hidden){
+  e.stopImmediatePropagation();
+  if(e.code==='KeyM'||e.code==='Escape'){e.preventDefault();if(!e.repeat)mapToggle()}
+  return;
+ }
+ if(e.code==='KeyP'&&invPanel.hidden&&el('allyPanel').hidden){
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleGamePause();return
+ }
  if(gamePaused){
   e.preventDefault();e.stopImmediatePropagation();
   if(e.target===document.getElementById('pauseBtn')&&(e.code==='Enter'||e.code==='Space')&&!e.repeat)toggleGamePause();
  }
 },true);
 function safeFrame(now){
- if(el('fieldGuide')?.open||el('wallPicker')?.open||el('easel')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
+ if(el('fieldGuide')?.open||el('townHall')?.open||el('wallPicker')?.open||el('easel')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{
-  checkMissions();frame(now);
+  checkMissions();frame(now);refreshVisit();
   const inClass=playerVillageHouse()===school&&p.y<villageFront(school)-55;
   if(inClass&&!schoolHint)say('Школа · нажми «Действие» для урока');
   schoolHint=inClass;
@@ -153,7 +202,11 @@ if(!window.updateVisitors&&night&&!nearHouse()){for(let a of shadows){let d=dist
 if(window.renderForest && window.firstPerson){window.renderForest()}else{let ox=Math.max(0,Math.min(15000,p.x-500)),oy=Math.max(0,Math.min(11420,p.y-290));
 rect(0,0,1000,580,'#3b5936');g.save();g.translate(-ox,-oy);
 for(let i=0;i<1000;i++){let x=rand(i+1200)*16000,y=rand(i+2400)*12000;if(x<ox-10||x>ox+1010||y<oy-10||y>oy+590)continue;rect(x,y,4,2,'#60784a');if(i%9===0)circle(x,y,3,'#d7b76c')}
-if(Math.hypot(p.x-15200,p.y-11100)<1800){rect(14800,10850,1100,1100,'#8a8052');for(let j=0;j<3;j++){rect(14850+j*300,11050,90,90,'#9b633e');g.fillStyle='#653e30';g.beginPath();g.moveTo(14800+j*110,11050);g.lineTo(14995+j*300,10900);g.lineTo(15150+j*300,11050);g.fill()}label('Деревня · Глава 2',15200,10880,22)}for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();drawVillageTop();drawFieldsTop();drawTileMap();for(const m of dugMines){circle(m.x,m.y,47,'#88775b');circle(m.x,m.y,34,'#242821')}for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
+if(Math.hypot(p.x-15200,p.y-11100)<1800){
+ rect(14790,11080,1000,55,'#a58b5e');rect(15180,10860,50,740,'#a58b5e');
+ label('Деревня учёбы',15200,10880,22);
+}
+for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();drawVillageTop();drawTownsTop();drawFieldsTop();drawTileMap();for(const m of dugMines){circle(m.x,m.y,47,'#88775b');circle(m.x,m.y,34,'#242821')}for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
  for(let a of animals){if(a.flashUntil>performance.now())circle(a.x,a.y,22,'#f05248');if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,a.youngUntil>t?22:32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
 if(t%180>60){
  for(const v of visitors)icon(v.skeleton?'💀':'🧟',v.x,v.y,32);
@@ -181,6 +234,8 @@ const walls=[
 ];
 function overlaps(x,y,r,b){let cx=Math.max(b[0],Math.min(x,b[2])),cy=Math.max(b[1],Math.min(y,b[3]));return (x-cx)**2+(y-cy)**2<r*r}
 function nextHeight(x,y,z){
+const floor=villageLevel(x,y,z);
+if(floor!==null)return floor;
 const onStair=x>=stair.left&&x<=stair.right&&y>=stair.top&&y<=stair.bottom;
 if(onStair)return Math.max(0,Math.min(90,(stair.bottom-y)/(stair.bottom-stair.top)*90));
 return z>=78?90:0;
@@ -190,8 +245,11 @@ let z=nextHeight(x,y,p.z||0);
 if(Math.abs(z-(p.z||0))>12)return false;
 if(walls.some(b=>overlaps(x,y,10,b)))return false;
 if((p.z||0)>60&&overlaps(x,y,10,[440,558,520,570]))return false;
+const square=townSquare(x,y);
+if(square&&hitsTown(square,x,y)&&!hitsTown(square,p.x,p.y))return false;
+if(z>60&&villageHomes.some(h=>h.floors===2&&overlaps(x,y,10,h.doorWall)))return false;
 if(x<12||y<12||x>15988||y>11988)return false;
-p.x=x;p.y=y;p.z=z;upstairs=z>=85;return true;
+p.x=x;p.y=y;p.z=z;upstairs=z>=70;return true;
 }
 function movePlayer(dx,dy){
 let count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));
@@ -217,23 +275,27 @@ function shade(i){return ['#657d45','#426641','#527849','#34593a'][i%4]}
 function forestCamera(){
  const pitch=window.viewPitch||0,cp=Math.cos(pitch),sp=Math.sin(pitch);
  const cs=Math.cos(angle),sn=Math.sin(angle),focal=570*worldZoom,centre=245;
- const eye=(p.z||0)+47+jumpHeight;
+ const inHouse=villageHomes.find(h=>h.floors===2&&p.x>h.x&&p.x<h.x+h.w&&p.y>h.y&&p.y<h.y+h.h);
+ const eye=(p.z||0)+47+Math.min(jumpHeight,inHouse?16:nearHouse()?28:Infinity);
  function cam([x,y,z]){
   const dx=x-p.x,dy=y-p.y,up=z-eye,forward=dx*cs+dy*sn;
   return [dy*cs-dx*sn,up*cp-forward*sp,up*sp+forward*cp];
  }
  function proj([side,up,z]){
-  const k=focal/Math.max(8,z);
+  const k=focal/Math.max(1,z);
   return [500+side*k,centre-up*k];
  }
- function polygon(vertices){
-  const out=[];
+ function polygon(vertices,depth=false){
+  // At the edge of the screen a wall ten units away can be less than
+  // eight units ahead of the eye. Keep its paint when looking obliquely.
+  const near=depth?1:8,out=[];
   for(let i=0;i<vertices.length;i++){
    const a=vertices[i],b=vertices[(i+1)%vertices.length];
-   if(a[2]>=8)out.push(proj(a));
-   if((a[2]>=8)!==(b[2]>=8)){
-    const k=(8-a[2])/(b[2]-a[2]);
-    out.push(proj([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),8]));
+   if(a[2]>=near)out.push(depth?[...proj(a),1/a[2]]:proj(a));
+   if((a[2]>=near)!==(b[2]>=near)){
+    const k=(near-a[2])/(b[2]-a[2]);
+    const point=proj([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),near]);
+    out.push(depth?[...point,1/near]:point);
    }
   }
   return out;
@@ -302,17 +364,80 @@ function forestBackdrop(camera,night){
   g.globalAlpha=1;
  }
 }
+// Indoor polygons overlap at very different distances. Compare inverse camera
+// depth per pixel instead of sorting a whole wall by its midpoint.
+const interiorPixels=(()=>{
+ const layer=document.createElement('canvas'),swatch=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+ const width=layer.width=1000,height=layer.height=580;
+ const ctx=layer.getContext('2d'),image=ctx.createImageData(width,height);
+ const pixels=new Uint32Array(image.data.buffer),depth=new Float32Array(pixels.length),colors=new Map();
+ function pigment(color){
+  if(!colors.has(color)){
+   swatch.clearRect(0,0,1,1);swatch.fillStyle=color;swatch.fillRect(0,0,1,1);
+   const data=swatch.getImageData(0,0,1,1).data;
+   colors.set(color,{rgba:new Uint32Array(data.buffer)[0],data});
+  }
+  return colors.get(color);
+ }
+ function fill(points,paint){
+  let low=height,high=0;
+  for(const a of points){low=Math.min(low,a[1]);high=Math.max(high,a[1])}
+  const end=Math.min(height,Math.ceil(high-.5)),{rgba,data}=paint,alpha=data[3];
+  for(let y=Math.max(0,Math.ceil(low-.5));y<end;y++){
+   let left=Infinity,right=-Infinity,near=0,far=0;
+   for(let i=0,j=points.length-1;i<points.length;j=i++){
+    const a=points[j],b=points[i],line=y+.5;
+    if((a[1]>line)===(b[1]>line))continue;
+    const k=(line-a[1])/(b[1]-a[1]),x=a[0]+k*(b[0]-a[0]),z=a[2]+k*(b[2]-a[2]);
+    if(x<left){left=x;near=z}
+    if(x>right){right=x;far=z}
+   }
+   if(right<=left)continue;
+   const start=Math.max(0,Math.ceil(left-.5)),stop=Math.min(width,Math.ceil(right-.5)),dz=(far-near)/(right-left);
+   let z=near+(start+.5-left)*dz;
+   for(let i=y*width+start,limit=y*width+stop;i<limit;i++,z+=dz){
+    if(z+1e-8<depth[i])continue;
+    if(alpha===255){pixels[i]=rgba;depth[i]=z}
+    else if(!pixels[i])pixels[i]=rgba;
+    else{
+     const offset=i*4;
+     for(let c=0;c<3;c++)image.data[offset+c]+=(data[c]-image.data[offset+c])*alpha/255;
+    }
+   }
+  }
+ }
+ return list=>{
+  depth.fill(0);pixels.fill(0);
+  const transparent=[];
+  for(const item of list){
+   if(!item.xy){item.draw();continue}
+   const paint=pigment(item.color);
+   if(paint.data[3]<255)transparent.push(item);else fill(item.xy,paint);
+  }
+  for(const item of transparent)fill(item.xy,pigment(item.color));
+  ctx.putImageData(image,0,0);g.drawImage(layer,0,0);
+ };
+})();
+function nearIndoorFaces(){
+ if(Math.hypot(p.x-470,p.y-360)<850||Math.hypot(p.x-15200,p.y-11100)<1750||houseContains(p.x,p.y,-200))return true;
+ if(tileMap.size){
+  for(let i=cellOf(p.x)-2;i<=cellOf(p.x)+2;i++)for(let j=cellOf(p.y)-2;j<=cellOf(p.y)+2;j++)if(atTile(i,j))return true;
+ }
+ return towns.some(v=>dist(v,p)<850);
+}
 window.renderForest=function(){
 const camera=forestCamera(),{cam,proj,polygon,focal,cs,sn}=camera,night=t%180>60;
 forestBackdrop(camera,night);
+const indoor=nearIndoorFaces();
 let list=[];
 function face(pts,color,plane){
- const a=pts.map(cam),xy=polygon(a);
+ const a=pts.map(cam),xy=polygon(a,indoor);
  if(xy.length<3||xy.every(q=>q[0]<0)||xy.every(q=>q[0]>1000)||xy.every(q=>q[1]<0)||xy.every(q=>q[1]>580))return;
  const z=plane?cam(plane)[2]:a.reduce((s,v)=>s+v[2],0)/a.length;
+ if(indoor){list.push({z,xy,color});return}
  list.push({z,draw(){g.fillStyle=color;g.beginPath();xy.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}});
 }
-function box(x,y,z,X,Y,Z,colors,draw=face){let [a,b,d]=colors;draw([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],a);draw([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],a);draw([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],b);draw([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],b);draw([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],d)}
+function box(x,y,z,X,Y,Z,colors,draw=face){let [a,b,d]=typeof colors==='string'?[colors,colors,colors]:colors;draw([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],a);draw([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],a);draw([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],b);draw([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],b);draw([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],d)}
 let wood=['#92603c','#70472e','#b68554'];
 function windowPane(axis,fixed,start,z){
  const point=(u,h)=>axis==='x'?[u,fixed,z+h]:[fixed,u,z+h];
@@ -399,7 +524,7 @@ for(let tree of trees){
 
 }
 function creature(a,color){sprite(a.x,a.y,65,(x,y,k)=>{ellipse(x,y,23*k,6*k,'#293b2b');ellipse(x,y-25*k,18*k,25*k,color);ellipse(x,y-49*k,22*k,19*k,color);ellipse(x-8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x+8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x-7*k,y-50*k,2.4*k,4*k,'#25272a');ellipse(x+9*k,y-50*k,2.4*k,4*k,'#25272a')})}
-drawVillage(face,box);drawFields(face,box);
+drawVillage(face,box);drawTownSquares(face,box);drawFields(face,box);
 if(typeof dawnFlares!=='undefined')for(let v of dawnFlares){
  if(Math.hypot(v.x-p.x,v.y-p.y)>1050)continue;
  drawVolume(face,v,'zombie',v.heading);
@@ -415,7 +540,7 @@ drawShots(face);
 for(let a of animals)if(Math.hypot(a.x-p.x,a.y-p.y)<850)drawVolume(a.youngUntil>t?(pts,color)=>face(pts.map(([x,y,z])=>[a.x+(x-a.x)*.65,a.y+(y-a.y)*.65,z*.65]),color):face,a,a.type,a.heading);
 supplies.filter(a=>!a.taken).forEach(a=>sprite(a.x,a.y,30,(x,y,k)=>{g.font=(30*k)+'px system-ui';g.textAlign='center';g.fillText('📦',x,y)}));
 if(Math.hypot(p.x-15200,p.y-11100)<11000){
- const x=15200,y=11100;
+ const x=15160,y=11100;
  box(x-12,y-12,0,x+12,y+12,430,['#876d48','#6c5539','#aa895d']);
  const tip=510;
  face([[x-36,y,430],[x+36,y,430],[x,y,tip]],'#a6e9a1');
@@ -426,7 +551,7 @@ if(Math.hypot(p.x-15200,p.y-11100)<11000){
  const outer=ring(47,.8),inner=ring(34,1);
  for(let i=0;i<20;i++){let j=(i+1)%20;face([outer[i],outer[j],inner[j],inner[i]],i%2?'#76684d':'#88775b')}
  face(inner,'#242821');
-}drawAllAllies(face);list.sort((a,b)=>b.z-a.z);for(let a of list)a.draw();
+}drawAllAllies(face);list.sort((a,b)=>b.z-a.z);if(indoor)interiorPixels(list);else for(let a of list)a.draw();
 if(night){g.fillStyle='rgba(20,25,55,.15)';g.fillRect(0,0,1000,580)}
 drawHeldBow();
 // A small block-shaped avatar portrait without text.
@@ -544,20 +669,20 @@ function mapDraw(){
  if(p.x<3200&&p.y<2100){mg.fillStyle='#80ffac';mg.beginPath();mg.arc(p.x*sx,p.y*sy,6,0,7);mg.fill()}
 }
 function chooseStation(i){
- followedFriend=null;
+ followedFriend=null;mapWaypoint=null;paintRoute();
  destination=i;routeOn=i!==0;
  const base=[[480,610],[690,650],[950,430],[1200,580],[1600,850],[1950,1060],[2350,1450]];
  trail=base;
  mapDraw();
 }
-function mapToggle(){mapPanel.hidden=!mapPanel.hidden;if(!mapPanel.hidden){keys={};mapDraw()}}
+function mapToggle(){mapPanel.hidden=!mapPanel.hidden;if(!mapPanel.hidden){keys={};paintRoute();mapDraw()}}
 el('mapBtn').onclick=mapToggle;el('mapClose').onclick=mapToggle;
-el('clearRoute').onclick=()=>{routeOn=false;destination=0;mapDraw()};
+el('clearRoute').onclick=()=>chooseStation(0);
 
 for(let i=1;i<stations.length;i++)el('station'+i).onclick=()=>chooseStation(i);
 mapCanvas.onclick=e=>{let b=mapCanvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*3200,y=(e.clientY-b.top)/b.height*2100;
  let i=stations.findIndex(v=>Math.hypot(x-v.x,y-v.y)<140);if(i>=0)chooseStation(i)};
-addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyM')mapToggle();if(e.key==='Escape'&&!mapPanel.hidden)mapPanel.hidden=true});
+addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyM')mapToggle()});
 setInterval(()=>{if(!mapPanel.hidden)mapDraw()},500);
 window.drawContext=()=>{let m='';if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75)m=doorOpen?'E · Закрыть дверь':'E · Открыть дверь';else if(nearbyHomeBed())m='E · Спать';if(m){g.font='600 17px system-ui';let w=g.measureText(m).width+28;g.fillStyle='rgba(20,35,27,.85)';g.beginPath();g.roundRect(500-w/2,522,w,34,8);g.fill();g.fillStyle='#ffdf9f';g.textAlign='center';g.fillText(m,500,545)}};
 
@@ -668,7 +793,7 @@ window.updateWildlife=dt=>{
  // Start a new game directly inside the game window.
  el('reset').onclick=()=>{
   reset();
-  el('pet').textContent='🐾 Нет спутника';
+  el('pet').textContent='Нет спутника';
   el('monitor').hidden=true;el('mapPanel').hidden=true;
   el('market').hidden=true;
   if(window.walkAngle!==undefined){angle=Math.PI/2;window.walkAngle=angle}
@@ -684,7 +809,7 @@ window.updateWildlife=dt=>{
 #inventoryBody button{margin:4px;padding:8px 12px}
 </style>
 <script>
-document.querySelector('.controls').insertAdjacentHTML('afterbegin','<button id="invOpen">🎒 Инвентарь · I</button>');
+document.querySelector('.controls').insertAdjacentHTML('afterbegin','<button id="invOpen">Инвентарь · I</button>');
 document.body.insertAdjacentHTML('beforeend',`<div id="inventoryPanel" hidden><section id="inventoryCard"><header><b id="invTitle">Инвентарь</b><button id="invClose">Закрыть · I</button></header><div id="inventoryGrid"></div><div id="inventoryBody"></div></section></div>`);
 let inv={stone:0,ore:0,coal:0,ingot:0,diamond:0,pick:0};
 let resources=[
@@ -916,7 +1041,7 @@ function milkCow(cow){
  cow.milkCount=(cow.milkCount||0)+1;
  cow.milkHoldUntil=t+5;
  farm.milk++;
- say('Молоко в рюкзаке: '+farm.milk+'/3. Ведро осталось у тебя.');
+ say('Молока в рюкзаке · '+farm.milk+'. От этой коровы сегодня · '+cow.milkCount+'/3.');
 }
 act=function(){
  if(s.hp<=0)return;
@@ -1384,7 +1509,7 @@ drawVolume=function(face,a,type,heading){
 </script>
 <script>
 let worldMapView=true;
-const villagePoint={x:15200,y:11100};
+const villagePoint={x:15320,y:11265};
 el('mapCard').querySelector('header').insertAdjacentHTML('beforeend','<button id="worldMapBtn">Ближняя карта</button>');
 const drawLocalMap=mapDraw;
 mapDraw=function(){
@@ -1419,7 +1544,7 @@ function toggleGamePause(){
  gamePaused=!gamePaused;
  keys={};
  el('pauseScreen').hidden=!gamePaused;
- pauseButton.textContent=gamePaused?'▶ Продолжить · P':'⏸ Пауза · P';
+ pauseButton.textContent=gamePaused?'▶ Продолжить · P':'Ⅱ Пауза · P';
  pauseButton.setAttribute('aria-pressed',String(gamePaused));
 }
 pauseButton.onclick=toggleGamePause;
@@ -1976,7 +2101,7 @@ function followFriend(id){
  followedFriend=followedFriend===id?null:id;
  if(followedFriend){
   worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';
-  routeOn=false;mapWaypoint=null;
+  routeOn=false;mapWaypoint=null;paintRoute();
  }
  mapDraw();
 }
@@ -2028,26 +2153,20 @@ mapDraw=function(){
  mapBeforeWaypoints();
  const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100;
  if(worldMapView){
-  const x=villagePoint.x*sx,y=villagePoint.y*sy;
-  mg.fillStyle='#153a25';mg.beginPath();mg.roundRect(x-100,y-38,96,26,6);mg.fill();
-  mg.strokeStyle='#7dff9d';mg.lineWidth=2;mg.stroke();
-  mg.fillStyle='#a5ffb6';mg.font='bold 15px system-ui';mg.textAlign='center';mg.fillText('Деревня',x-52,y-20);
-  mg.fillStyle='#ffdc87';mg.fillRect(14902*sx-5,10785*sy-5,10,10);
-  mg.fillText('Школа',14902*sx-28,10785*sy-12);
-  mg.strokeStyle='#b8ffbd';mg.lineWidth=3;mg.beginPath();mg.arc(x,y,12,0,Math.PI*2);mg.stroke();
+  townMarkers(sx,sy);
  }
  if(mapWaypoint){
   const x=mapWaypoint.x*sx,y=mapWaypoint.y*sy;
   if(x>=0&&x<=720&&y>=0&&y<=440){
    mg.strokeStyle='#ffe18a';mg.lineWidth=4;mg.beginPath();mg.arc(x,y,11,0,Math.PI*2);mg.stroke();
-   mg.fillStyle='#fff0a8';mg.font='bold 13px system-ui';mg.textAlign='center';mg.fillText('Метка',Math.max(28,Math.min(690,x)),Math.max(16,y-16));
+   mg.fillStyle='#fff0a8';mg.font='bold 13px system-ui';mg.textAlign='center';if(!routeTown())mg.fillText('Метка',Math.max(28,Math.min(690,x)),Math.max(16,y-16));
   }
  }
 };
 function setMapWaypoint(x,y){
  followedFriend=null;
  mapWaypoint={x:Math.max(0,Math.min(16000,x)),y:Math.max(0,Math.min(12000,y))};
- routeOn=false;mapDraw();
+ routeOn=false;paintRoute();mapDraw();
 }
 mapCanvas.onclick=e=>{
  const b=mapCanvas.getBoundingClientRect();
@@ -2055,33 +2174,90 @@ mapCanvas.onclick=e=>{
  const y=(e.clientY-b.top)/b.height*(worldMapView?12000:2100);
  if(!worldMapView){
   const i=stations.findIndex(v=>Math.hypot(x-v.x,y-v.y)<100);
-  if(i>=0){mapWaypoint=null;chooseStation(i);return}
+  if(i>=0){chooseStation(i);return}
  }
- setMapWaypoint(x,y);
+ const town=worldMapView&&towns.find(v=>{
+  const dx=(x-v.x)*720/16000,dy=(y-v.y)*440/12000;
+  const left=townLabelLeft(v.x*720/16000);
+  return Math.hypot(dx,dy)<28||(dy>=-46&&dy<=-18&&x*720/16000>=left&&x*720/16000<=left+162);
+ });
+ if(town)chooseTown(town);else setMapWaypoint(x,y);
 };
-const villageMapButton=document.createElement('button');villageMapButton.textContent='🟢 К деревне';
-villageMapButton.onclick=()=>{worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';setMapWaypoint(villagePoint.x,villagePoint.y)};
-el('mapCard').append(villageMapButton);
-el('clearRoute').addEventListener('click',()=>{followedFriend=null;mapWaypoint=null;mapDraw()});
-const contextBeforeWaypoint=window.drawContext;
-window.drawContext=()=>{
- contextBeforeWaypoint();
- if(!mapWaypoint)return;
- const direction=Math.atan2(mapWaypoint.y-p.y,mapWaypoint.x-p.x)-angle;
- g.save();g.translate(950,38);g.rotate(direction);g.fillStyle='#ffda8b';
- g.beginPath();g.moveTo(15,0);g.lineTo(-8,-9);g.lineTo(-3,0);g.lineTo(-8,9);g.closePath();g.fill();g.restore();
-};
-</script><script>
+const towns=[
+ {id:'fight',name:'Деревня боёв',short:'Арена',x:5700,y:3040,color:'#ffa48b',activity:'Поединки',land:205},
+ {id:'study',name:'Деревня учёбы',short:'Учёба',x:15320,y:11265,color:'#9edaff',activity:'Школа и вузы',land:0},
+ {id:'trade',name:'Деревня торговли',short:'Рынок',x:9880,y:7220,color:'#ffdb80',activity:'Рынки',land:205}
+];
+const townSquare=(x,y)=>towns.find(v=>v.id!=='study'&&Math.abs(v.x-x)<310&&Math.abs(v.y-y)<310);
+// A player loading an old save inside a new obstacle can always walk out.
+function hitsTown(town,x,y){
+ const u=Math.abs(x-town.x),v=y-town.y;
+ if(town.id==='fight'?Math.hypot(u,v-25)<119:u<119&&v>-21&&v<74)return true;
+ if(Math.abs(u-246)<39&&v>-26&&v<74||Math.abs(u-246)<18&&v>=74&&v<204)return true;
+ if(Math.hypot(u-141,v-12)<13)return true;
+ return v>-205&&v<-95&&Math.min(u,Math.abs(u-180))<79;
+}
+function townAtPlayer(){
+ if((p.z||0)>10||mineOpen||s.hp<=0)return;
+ return townSquare(p.x,p.y)||(dist(p,towns[1])<155?towns[1]:undefined);
+}
+function townLabelLeft(x){return Math.round(Math.max(4,Math.min(x-80,554)))}
+function townMarkers(sx,sy){
+ for(const town of towns){
+  const x=town.x*sx,y=town.y*sy;
+  const left=townLabelLeft(x);
+  mg.fillStyle='#153a30';mg.beginPath();mg.roundRect(left,y-46,162,28,8);mg.fill();
+  mg.strokeStyle=town.color;mg.lineWidth=2;mg.stroke();
+  mg.fillStyle=town.color;mg.font='bold 16px system-ui';mg.textAlign='center';mg.fillText(town.name,left+81,y-26);
+  mg.beginPath();mg.arc(x,y,8,0,Math.PI*2);mg.fill();mg.strokeStyle='#14332d';mg.stroke();
+ }
+}
+el('mapCanvas').insertAdjacentHTML('afterend','<div id="tripList"></div><div id="tripActions"><button id="ride" disabled>Выбери деревню</button><button id="rideHome">Домой</button></div>');
+for(const town of towns){
+ const btn=document.createElement('button');btn.dataset.trip=town.id;
+ btn.innerHTML='<strong>'+town.name+'</strong><small>'+town.activity+'</small>';
+ btn.onclick=()=>chooseTown(town);el('tripList').append(btn);
+}
+function chooseTown(town){
+ worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';
+ setMapWaypoint(town.x,town.y);
+}
+function routeTown(){return mapWaypoint&&towns.find(v=>v.x===mapWaypoint.x&&v.y===mapWaypoint.y)}
+function paintRoute(){
+ el('worldMapBtn').textContent=worldMapView?'Ближняя карта':'Весь лес';
+ const target=routeTown();
+ for(const button of el('tripList').children)button.setAttribute('aria-pressed',String(button.dataset.trip===target?.id));
+ el('ride').disabled=!target;
+ el('ride').textContent=target?'Доехать · '+target.short:'Выбери деревню';
+}
+function rideTo(town){
+ if(!town||startMenuOpen||mineOpen||gamePaused||s.hp<=0||el('mapPanel').hidden)return;
+ const x=town.x,y=town.y+town.land;
+ const free=[[0,0],[35,0],[-35,0],[0,38],[0,-38],[70,0],[-70,0]].filter(([dx,dy])=>
+  !walls.some(b=>overlaps(x+dx,y+dy,13,b))&&!trees.some(a=>!a.cut&&Math.hypot(x+dx-a.x,y+dy-a.y)<18));
+ const others=[...allyFigures(),...villageResidents,...animals];
+ const landing=free.find(([dx,dy])=>!others.some(a=>(a.z||0)<65&&Math.hypot(x+dx-a.x,y+dy-a.y)<32))||free[0];
+ if(!landing){el('ride').textContent='Путь перекрыт';return}
+ stopField();keys={};drag=null;upstairs=false;jumpHeight=jumpSpeed=0;
+ Object.assign(p,{x:x+landing[0],y:y+landing[1],z:0});
+ angle=-Math.PI/2;window.viewPitch=town.id==='study'?.17:0;worldZoom=1;window.walkAngle=angle;
+ routeOn=false;mapWaypoint=null;followedFriend=null;el('mapPanel').hidden=true;
+ paintRoute();refreshVisit();saveForestRun();
+ say(town.id?town.name+' · нажми «Действие» или E.':'Ты снова дома.');
+}
+el('ride').onclick=()=>rideTo(routeTown());
+el('rideHome').onclick=()=>rideTo({x:480,y:370,land:0});
 const contextBeforeVillageBeacon=window.drawContext;
 window.drawContext=()=>{
  contextBeforeVillageBeacon();
  const friend=followedFriend&&remoteFigures.find(a=>a.id===followedFriend);
- const target=friend||villagePoint;
+ const here=townSquare(p.x,p.y);
+ const target=friend||mapWaypoint||here||villagePoint;
  const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
  const dir=Math.atan2(dy,dx)-angle;
  g.save();g.fillStyle='rgba(20,35,27,.88)';g.beginPath();g.roundRect(758,8,232,42,9);g.fill();
  g.translate(780,29);g.rotate(dir-Math.PI/2);g.fillStyle='#9dffae';g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-3,0);g.lineTo(-8,8);g.closePath();g.fill();g.restore();
- g.fillStyle='#c1ffbd';g.font='600 16px system-ui';g.textAlign='left';g.fillText((friend?'Друг '+friendName(friend.id):'Деревня')+' · '+Math.round(d/40)+' м',800,35);
+ g.fillStyle='#c1ffbd';g.font='600 16px system-ui';g.textAlign='left';g.fillText((friend?'Друг '+friendName(friend.id):routeTown()?.short||(mapWaypoint?'Метка':here?.short||'Учёба'))+' · '+Math.round(d/40)+' м',800,35);
 };
 </script><style>
 #allyPanel[hidden]{display:none}
@@ -2092,7 +2268,7 @@ window.drawContext=()=>{
 </style>
 <script>
 document.body.insertAdjacentHTML('beforeend','<div id="allyPanel" hidden role="dialog" aria-modal="true" aria-label="Совместная игра"><section id="allyCard"><header><b>🤝 Совместная игра</b><button id="allyClose">Закрыть</button></header><p><button id="allyBot">Помощник-компьютер</button><button id="allyLocal">Игрок рядом</button></p><p>Второй игрок на клавиатуре ходит клавишами цифрового блока 8, 4, 5, 6.</p><hr><p>Чтобы сыграть на другом устройстве, обменяйтесь кодами.</p><button id="allyInvite">Создать приглашение</button><textarea id="allyCode" placeholder="Код приглашения или ответа"></textarea><p><button id="allyCopy">Копировать код</button><button id="allyJoin">Принять приглашение</button><button id="allyAnswer">Принять ответ</button><button id="allyLeave">Отключиться</button></p><p id="allyStatus" role="status"></p></section></div>');
-const allyOpen=document.createElement('button');allyOpen.textContent='🤝 Вместе';
+const allyOpen=document.createElement('button');allyOpen.textContent='Вместе';
 document.querySelector('.controls').prepend(allyOpen);
 allyOpen.onclick=()=>{el('allyPanel').hidden=false;keys={}};
 el('allyClose').onclick=()=>{el('allyPanel').hidden=true;keys={}};
@@ -2337,15 +2513,18 @@ const fields=[];
 for(const [x,y] of [[820,650],[866,650],[912,650],[958,650],[15770,11180],[15770,11226],[15770,11272],[15770,11318]]){
  fields.push({x,y,planted:true,readyAt:0});
 }
-const hungerHud=document.createElement('div');hungerHud.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+const hungerHud=document.createElement('div');hungerHud.id='hungerHud';hungerHud.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
 document.querySelector('.hud').append(hungerHud);
-const eatButton=document.createElement('button');eatButton.textContent='🍎 Поесть · J';
+const eatButton=document.createElement('button');eatButton.textContent='Поесть · J';
 document.querySelector('.controls').prepend(eatButton);
 function paintHunger(){
  const text='Сытость '+hunger+'/10';
  if(hungerHud.dataset.value===text)return;
  hungerHud.dataset.value=text;hungerHud.textContent=text+' ';
- for(let i=0;i<10;i++){const icon=document.createElement('span');icon.textContent=i<hunger?'🍗':'▫';hungerHud.append(icon)}
+ const meter=document.createElement('span');
+ meter.setAttribute('aria-hidden','true');
+ meter.style.setProperty('--fed',Math.max(0,Math.min(10,hunger))*10+'%');
+ hungerHud.append(meter);
 }
 function eatFood(){
  if(gamePaused||mineOpen||s.hp<=0)return;
@@ -2701,7 +2880,7 @@ copyCodeButton.onclick=async()=>{
 };
 roomLabel.tabIndex=0;
 const shareRoom=document.createElement('button');shareRoom.textContent='Скопировать ссылку';roomBar.append(shareRoom);
-const roomMenu=document.createElement('button');roomMenu.textContent='Меню';roomBar.append(roomMenu);
+const roomMenu=document.createElement('button');roomMenu.id='roomMenu';roomMenu.textContent='Меню';roomBar.append(roomMenu);
 function refreshRoomBar(){
  drawRadio();updateRoster();
  roomBar.hidden=false;
@@ -2731,9 +2910,6 @@ el('resumeGame').onclick=()=>{
  if(world&&!roomReady)return reconnectWorld(world).then(()=>{if(world&&roomReady)hideStartMenu()});
  hideStartMenu();
 };
-addEventListener('keydown',e=>{
- if(startMenuOpen){e.stopImmediatePropagation();if(!joiningWorld&&(!world||roomReady)&&e.code==='Escape'&&!el('resumeGame').hidden){e.preventDefault();hideStartMenu()}}
-},true);
 function setCompanions(bot,local){
  botEnabled=bot;localEnabled=local;botAlly=bot?makeAlly():null;localAlly=local?makeAlly():null;resetBotPlan();allyHeld.clear();
 }
@@ -3113,7 +3289,7 @@ function loadPlayer(w){
  w.pending=data.pending;w.claimed=data.claimed;
  p=data.p;s=data.s;angle=data.angle;chapter=data.chapter;inv=data.inv;farm=data.farm;crafted=data.crafted;
  seedCount=data.seedCount;hunger=data.hunger;bones=data.bones;eyes=data.eyes;webs=data.webs;rotten=data.rotten;t=data.t;
- upstairs=p.z>=85;
+ upstairs=p.z>=70;
 }
 async function worldRequest(w,op,changes,leaving=false){
  // Solo art uses 'home'. Room creation assigns the verified room author on the server.
@@ -3612,7 +3788,7 @@ function sharedHomeSpawn(host){
  return {x,y,z};
 }
 function placeAtSharedHome(host){
- const spot=sharedHomeSpawn(host);p.x=spot.x;p.y=spot.y;p.z=spot.z;upstairs=spot.z>=85;
+ const spot=sharedHomeSpawn(host);p.x=spot.x;p.y=spot.y;p.z=spot.z;upstairs=spot.z>=70;
 }
 function roomReceive(msg){
  if(!msg||msg.id===roomId)return;
@@ -3691,6 +3867,7 @@ function connectRoom(code,role,credentials){
    if(world){
     if(easel.open)easel.close();
     if(wallPicker.open)wallPicker.close();
+    if(el('townHall').open)el('townHall').close();
     if(siteDialog.open)siteDialog.close();
     roomJoined=false;roomPeers.clear();remoteFigures=[];remoteMode=false;
     world.recheck={};world.checkAt=0;
@@ -4081,7 +4258,7 @@ hitCharacter=function(a,type,source=p,quiet=false,damageOverride=null){
  hitBeforeSheep(a,type,source,quiet,damageOverride);
  if(wasSheep&&a.hp===0&&animals.includes(a)){
   animals=animals.filter(v=>v!==a);
-  if(pet===a){pet=null;el('pet').textContent='🐾 Нет спутника'}
+  if(pet===a){pet=null;el('pet').textContent='Нет спутника'}
   mobDrops.push({x:a.x,y:a.y,type:'wool',n:1},{x:a.x+8,y:a.y,type:'meat',n:1});
   if(!quiet)say('Шерсть и мясо на земле. Подойди, чтобы собрать.');
  }
@@ -4107,34 +4284,21 @@ drawVolume=function(face,a,type,heading){
 
 function drawBuiltHouse(face){
  if(!playerHouse||Math.hypot(playerHouse.x+110-p.x,playerHouse.y+90-p.y)>1300)return;
- const x=playerHouse.x,y=playerHouse.y,W=playerHouseWidth,H=playerHouseHeight,inside=houseContains(p.x,p.y,8);
- face=muralFace(face,muralBuildings[11]);
- function box(a,b,z,A,B,Z,col){
-  face([[a,b,z],[A,b,z],[A,b,Z],[a,b,Z]],col);face([[A,B,z],[a,B,z],[a,B,Z],[A,B,Z]],col);
-  face([[a,B,z],[a,b,z],[a,b,Z],[a,B,Z]],col);face([[A,b,z],[A,B,z],[A,B,Z],[A,b,Z]],col);
-  face([[a,b,Z],[A,b,Z],[A,B,Z],[a,B,Z]],col);
- }
- face([[x,y,.2],[x+W,y,.2],[x+W,y+H,.2],[x,y+H,.2]],inside?'#a77b51':'#7b573a');
- if(!inside){
-  box(x,y,0,x+W,y+10,90,'#9b6b42');box(x,y+10,0,x+10,y+H,90,'#875a38');box(x+W-10,y+10,0,x+W,y+H,90,'#875a38');
-  box(x+10,y+H-10,0,x+80,y+H,90,'#875a38');box(x+140,y+H-10,0,x+W-10,y+H,90,'#875a38');
-  if(!playerHouse.open)box(x+80,y+H-10,0,x+140,y+H,78,'#9e673d');
-  else box(x+80,y+H-62,0,x+86,y+H,78,'#a87347');
-  for(const wx of [x+32,x+W-55]){
-   box(wx,y+48,45,wx+24,y+52,71,'#704a30');
-   face([[wx+3,y+51,49],[wx+21,y+51,49],[wx+21,y+51,67],[wx+3,y+51,67]],'rgba(151,207,220,.76)');
-  }
-  face([[x,y,92],[x+W,y,92],[x+W/2,y-35,135]],'#70472f');
-  face([[x+W,y,92],[x+W,y+H,92],[x+W/2,y+H+35,135],[x+W/2,y-35,135]],'#855536');
-  face([[x+W,y+H,92],[x,y+H,92],[x+W/2,y+H+35,135]],'#73482e');
-  face([[x,y+H,92],[x,y,92],[x+W/2,y-35,135],[x+W/2,y+H+35,135]],'#62412c');
- }else{
-  box(x+12,y+12,0,x+W-12,y+18,75,'#8b5e3a');
-  box(x+12,y+12,0,x+18,y+H-12,75,'#8b5e3a');
-  box(x+W-18,y+12,0,x+W-12,y+H-12,75,'#8b5e3a');
-  box(x+12,y+H-18,0,x+80,y+H-12,75,'#8b5e3a');box(x+140,y+H-18,0,x+W-12,y+H-12,75,'#8b5e3a');
- }
-
+ // Older saves contain a single cabin. Keep one closed shell through the
+ // doorway instead of switching to a shorter, roofless model on entry.
+ const x=playerHouse.x,y=playerHouse.y,X=x+playerHouseWidth,Y=y+playerHouseHeight,mid=(x+X)/2;
+ const wall=muralFace(face,muralBuildings[11]);
+ face([[x,y,.7],[X,y,.7],[X,Y,.7],[x,Y,.7]],'#a77b51');
+ villageWallBox(wall,x,y,0,X,y+18,90,'#9b6b42');
+ for(const a of [x,X-18])villageWallBox(wall,a,y+18,0,a+18,Y,90,'#875a38');
+ villageWallBox(wall,x+18,Y-18,0,x+80,Y,90,'#9b6b42');
+ villageWallBox(wall,x+140,Y-18,0,X-18,Y,90,'#9b6b42');
+ villageWallBox(face,x+80,Y-18,78,x+140,Y,90,'#9b6b42');
+ if(!playerHouse.open)villageWallBox(face,x+80,Y-10,0,x+140,Y,78,'#74462b');
+ else villageWallBox(face,x+80,Y-62,0,x+86,Y,78,'#a87347');
+ face([[x,y,90],[X,y,90],[X,Y,90],[x,Y,90]],'#b58252');
+ for(const end of [y,Y])face([[x,end,90],[X,end,90],[mid,end,135]],'#70472f');
+ for(const edge of [x,X])face([[edge,y,90],[edge,Y,90],[mid,Y,135],[mid,y,135]],edge===x?'#62412c':'#855536');
 }
 const workshopBeforeBuiltHouse=drawWorkshop;
 drawWorkshop=function(face){workshopBeforeBuiltHouse(face);drawBuiltHouse(face);drawCustomHouse(face)};
@@ -4206,7 +4370,7 @@ addVillageHome(14800,10700,205,170,2,6);
 addVillageHome(15550,10700,195,160,1,7);
 addVillageHome(14800,11175,190,160,1,8);
 addVillageHome(15550,11175,210,175,2,9);
-inVillage=function(x,y){return x>14740&&x<15880&&y>10650&&y<11780};
+inVillage=function(x,y){return !!townSquare(x,y)||x>14740&&x<15880&&y>10650&&y<11780};
 
 // Extra garden rows in the open ground beside the central path.
 for(const x of [15105,15150,15770,15815])for(const y of [11190,11235,11280,11325])fields.push({x,y,planted:true,readyAt:0});
@@ -4226,10 +4390,69 @@ function resetResidents(){
  villageResidents=villageHomes.map(h=>({x:villageCX(h),y:villageFront(h)+45,home:h,heading:-Math.PI/2,phase:'day',mode:'wander',resting:false}));
 }
 resetResidents();
+function villageStair(h){
+ return {left:h.x+h.w-61,right:h.x+h.w-10,top:h.y+45,bottom:h.y+h.h-34};
+}
+function villageLevel(x,y,z){
+ for(const h of villageHomes){
+  if(h.floors!==2||x<h.x||x>h.x+h.w||y<h.y||y>h.y+h.h)continue;
+  const r=villageStair(h);
+  if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return 75*(r.bottom-y)/(r.bottom-r.top);
+  return z>=64?75:0;
+ }
+ return null;
+}
+function villageFloors(face,box,h){
+ const {left,right,top,bottom}=villageStair(h),x=h.x+10,y=h.y+10,Y=h.y+h.h-10;
+ const deck=(u,v,U,V)=>{
+  box(u,v,71,U,V,75,['#78462f','#885337','#c08a57']);
+  face([[u,v,71],[U,v,71],[U,V,71],[u,V,71]],'#a77147');
+ };
+ deck(x,y,left,Y);deck(left,y,right,top);deck(left,bottom,right,Y);
+ for(let i=0;i<10;i++){
+  const depth=(bottom-top)/10,b=bottom-i*depth;
+  box(left,b-depth,0,right,b,(i+1)*7.5,['#794831','#855032',i%2?'#e4ad68':'#d19759']);
+  box(left,b-2,(i+1)*7.5,right,b,(i+1)*7.5+.25,['#ffd891','#ffcf80','#ffda92']);
+ }
+ // Upstairs reading desk and books, clear of the stair landing.
+ box(x+9,y+15,75,x+55,y+44,100,['#84502f','#674429','#c68c51']);
+ for(let i=0;i<5;i++)box(x+14+i*6,y+18,100,x+19+i*6,y+30,114+i%2*4,['#476778','#885041','#f6d799']);
+}
+// Build a real opening through the timber, with a recessed pane and a sill.
+// A painted panel keeps its full backing so the mural remains visible.
+function villageWindow(face,lo,hi,mid,y,z,height,wood,front=false){
+ const l=mid-16,r=mid+16;
+ const part=(x,X,b,t,color=wood)=>villageWallBox(face,x,y,z+b,X,y+10,z+t,color);
+ part(lo,l,0,height);part(r,hi,0,height);
+ part(l,r,0,23);part(l,r,60,height);
+ for(const [a,b] of [[l,l+3],[r-3,r]])part(a,b,23,60,'#583725');
+ part(l+3,r-3,23,26,'#583725');part(l+3,r-3,57,60,'#583725');
+ part(mid-1,mid+1,26,57,'#bc834a');part(l+3,r-3,41,43,'#bc834a');
+ const out=front?y+10:y;
+ villageWallBox(face,l-3,out-(front?0:4),z+20,r+3,out+(front?4:0),z+24,'#edbb75');
+ villageWallBox(face,l-2,out-(front?0:2),z+59,r+2,out+(front?2:0),z+62,'#edbb75');
+ face([[l+3,y+5,z+26],[r-3,y+5,z+26],[r-3,y+5,z+57],[l+3,y+5,z+57]],'rgba(140,207,230,.38)');
+}
+function villageBack(face,wallFace,h,wood){
+ const {x,y,w}=h,step=h.floors===2?75:88;
+ for(let level=0;level<h.floors;level++){
+  const z=level*step;
+  for(let i=0;i<3;i++){
+   const a=x+10+i*(w-20)/3,b=x+10+(i+1)*(w-20)/3;
+   const lo=i===0?x:a,hi=i===2?x+w:b;
+   const slot=muralBuildings[h.style+1].slots[level*9+6+i];
+   if(i===1||slot.art){
+    villageWallBox(wallFace,lo,y,z,hi,y+10,z+step,wood);continue;
+   }
+   villageWindow(face,lo,hi,(a+b)/2,y,z,step,wood);
+  }
+ }
+}
 function villageWallBox(face,x,y,z,X,Y,Z,col){
  face([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],col);face([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],col);
  face([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],col);face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],col);
  face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],col);
+ if(z>0)face([[x,y,z],[X,y,z],[X,Y,z],[x,Y,z]],col);
 }
 drawVillage=function(face,box){
  if(Math.hypot(p.x-15200,p.y-11100)>6500)return;
@@ -4238,60 +4461,97 @@ drawVillage=function(face,box){
  const woods=['#9d7045','#80563a','#b48755','#91613e','#a7774d','#765035'];
  const roofs=['#744733','#67513d','#80513a','#5e543c','#89583c','#68503d'];
  for(const h of villageHomes){
-  const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),wood=woods[h.style%woods.length],roof=h.style===6?'#397fa5':roofs[h.style%roofs.length],doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
-  box(x,y,-4,X,Y,0,wood);
+  const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),wood=woods[h.style%woods.length],roof=h.style===6?'#397fa5':h.style===7?'#78558e':h.style===1?'#357165':roofs[h.style%roofs.length],doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
+  box(x,y,-4,X,Y,.7,['#643f2a','#845238','#b68250']);
+  face([[x,y,wallTop],[X,y,wallTop],[X,Y,wallTop],[x,Y,wallTop]],'#a8744a');
   const wallFace=muralFace(face,muralBuildings[h.style+1]);
-  villageWallBox(wallFace,x,y,0,X,y+10,wallTop,wood);villageWallBox(wallFace,x,y+10,0,x+10,Y,wallTop,wood);villageWallBox(wallFace,X-10,y+10,0,X,Y,wallTop,wood);
-  villageWallBox(wallFace,x+10,Y-10,0,door0,Y,wallTop,wood);villageWallBox(wallFace,door1,Y-10,0,X-10,Y,wallTop,wood);
+  villageBack(face,wallFace,h,wood);
+  villageWallBox(wallFace,x,y+10,0,x+10,Y,wallTop,wood);villageWallBox(wallFace,X-10,y+10,0,X,Y,wallTop,wood);
+  for(const [lo,hi,slot] of [[x+10,door0,9],[door1,X-10,10]]){
+   const hasWindow=h.floors===2&&!muralBuildings[h.style+1].slots[slot].art;
+   villageWallBox(wallFace,lo,Y-10,0,hi,Y,hasWindow?75:wallTop,wood);
+   if(hasWindow)villageWindow(face,lo,hi,(lo+hi)/2,Y-10,75,75,wood,true);
+  }
+  villageWallBox(face,door0,Y-10,68,door1,Y,wallTop,wood);
+  if(h.floors===2)villageFloors(face,box,h);
   if(h.open){
-   const doorX=door0,doorY=Y-58;box(doorX,doorY,0,doorX+7,Y,68,['#8d5934','#70452b','#aa7549'][h.style%3]);
+   const doorX=door0,doorY=Y-58;villageWallBox(face,doorX,doorY,0,doorX+7,Y,68,'#8d5934');
   }else{
    villageWallBox(face,door0,Y-7,0,door1,Y,68,'#8d5934');
-   face([[door1-13,Y-1.8,29],[door1-7,Y-1.8,29],[door1-7,Y-1.8,35],[door1-13,Y-1.8,35]],'#d8b15e');
-  }
-  const windowZ=h.floors===2?30:30;
-  for(const wx of [x+w*.16,x+w*.68]){
-   box(wx,y+25,windowZ,wx+24,y+31,windowZ+30,'#69472e');
-   face([[wx+3,y+30.8,windowZ+4],[wx+21,y+30.8,windowZ+4],[wx+21,y+30.8,windowZ+26],[wx+3,y+30.8,windowZ+26]],'rgba(151,207,220,.62)');
-  }
-  if(h.floors===2){
-   for(const wx of [x+w*.22,x+w*.62]){
-    box(wx,y+25,wallTop-48,wx+25,y+31,wallTop-14,'#69472e');
-    face([[wx+3,y+30.8,wallTop-44],[wx+22,y+30.8,wallTop-44],[wx+22,y+30.8,wallTop-18],[wx+3,y+30.8,wallTop-18]],'rgba(151,207,220,.65)');
+   for(const side of [Y-7.1,Y+.1]){
+    for(let i=1;i<5;i++){
+     const a=door0+i*doorW/5;
+     face([[a,side,0],[a+1,side,0],[a+1,side,68],[a,side,68]],'#744327');
+    }
    }
-   villageWallBox(face,x+16,y+14,wallTop-7,X-16,y+20,wallTop+2,'#d4ad74');
+   villageWallBox(face,door1-13,Y-9,29,door1-7,Y+2,35,'#f3bf5d');
   }
-  face([[x,y,wallTop],[X,y,wallTop],[x+w/2,y-28,roofTop]],roof);
-  face([[X,y,wallTop],[X,Y,wallTop],[x+w/2,Y+28,roofTop],[x+w/2,y-28,roofTop]],roof);
-  face([[X,Y,wallTop],[x,Y,wallTop],[x+w/2,Y+28,roofTop]],roof);
-  face([[x,Y,wallTop],[x,y,wallTop],[x+w/2,y-28,roofTop],[x+w/2,Y+28,roofTop]],roof);
-  for(let n=1;n<5;n++){
-   const z=wallTop+n*(roofTop-wallTop)/5;
-   face([[x+14,y+10+n*4,z],[X-14,y+10+n*4,z],[X-14,Y-10-n*4,z+2],[x+14,Y-10-n*4,z+2]],'rgba(55,35,25,.22)');
+  // The gables and both roof slopes meet at the same ridge.
+  for(const end of [y,Y])face([[x,end,wallTop],[X,end,wallTop],[x+w/2,end,roofTop]],roof);
+  for(const edge of [x,X]){
+   face([[edge,y,wallTop],[edge,Y,wallTop],[x+w/2,Y,roofTop],[x+w/2,y,roofTop]],roof);
+   villageWallBox(face,edge-3,y-2,wallTop-5,edge+3,Y+2,wallTop+1,'#563c2d');
+  }
+  villageWallBox(face,x+w/2-3,y-2,roofTop-2,x+w/2+3,Y+2,roofTop+3,'#563c2d');
+  if(h.floors===2)villageWallBox(face,x,Y,72,X,Y+2,77,'#754a32');
+  // Trim the door and give the three learning buildings an open-book sign.
+  for(const u of [door0-3,door1])villageWallBox(face,u,Y,0,u+3,Y+3,69,'#553c2b');
+  villageWallBox(face,door0-4,Y,68,door1+4,Y+3,72,'#553c2b');
+  if([1,6,7].includes(h.style)){
+   const mid=x+w/2,H=wallTop+5;
+   villageWallBox(face,mid-27,Y,H,mid+27,Y+4,H+28,'#173835');
+   for(const sign of [-1,1]){
+    const a=mid+sign,b=mid+18*sign;
+    face([[a,Y+4.1,H+5],[b,Y+4.1,H+8],[b,Y+4.1,H+23],[a,Y+4.1,H+19]],'#ffda8b');
+   }
   }
   if(h.style%3===0){
    box(X-42,y+12,wallTop, X-25,y+25,wallTop+45,'#765038');
    box(x+w/2-doorW/2-9,Y+1,0,x+w/2+doorW/2+9,Y+28,8,'#9b7049');
   }
-  box(x+19,y+23,0,x+63,y+75,9,wood);box(x+21,y+25,9,x+61,y+73,19,'#a64b40');
+  box(x+19,y+23,0,x+63,y+75,9,['#85482a','#6e4329','#c18d5c']);box(x+21,y+25,9,x+61,y+73,19,'#a64b40');
   box(x+22,y+26,19,x+60,y+40,24,'#ddd3b7');
-  box(X-58,y+24,0,X-19,y+63,32,wood);face([[X-58,y+24,32.2],[X-19,y+24,32.2],[X-19,y+63,32.2],[X-58,y+63,32.2]],'#684529');
+  if(h.floors===1)box(X-58,y+24,0,X-19,y+63,32,['#84502f','#674429','#c68c51']);
  }
  for(let i=0;i<villageResidents.length;i++){
-  const v=villageResidents[i],x=v.x,y=v.y,flash=v.flashUntil>performance.now(),skin=flash?'#f05248':'#b98762',shirt=flash?'#d94a3f':'#86603c',z=Math.sin(t*5+i)*1.5;
-  box(x-6,y-7,z,x+5,y-1,18,['#584837','#43382d','#6d5943']);box(x-6,y+1,-z,x+5,y+7,18,['#584837','#43382d','#6d5943']);
-  box(x-9,y-10,16,x+9,y+10,42,shirt);box(x-7,y-14,24,x+7,y-9,38,shirt);box(x-7,y+9,24,x+7,y+14,38,shirt);
-  box(x-9,y-9,42,x+9,y+9,62,skin);box(x+8,y-4,45,x+15,y+4,54,skin);
-  face([[x+9.2,y-7,54],[x+9.2,y-3,54],[x+9.2,y-3,58],[x+9.2,y-7,58]],'#68924f');face([[x+9.2,y+3,54],[x+9.2,y+7,54],[x+9.2,y+7,58],[x+9.2,y+3,58]],'#68924f');
+  const v=villageResidents[i],x=v.x,y=v.y,flash=v.flashUntil>performance.now(),z=Math.sin(t*5+i)*1.5;
+  const skin=flash?'#f05248':'#e2af81',shirt=flash?'#d94a3f':['#995237','#286551','#5e5588','#437498'][i%4];
+  const heading=v.mode==='wander'&&Math.hypot(p.x-x,p.y-y)<220?Math.atan2(p.y-y,p.x-x):v.heading||0;
+  const cs=Math.cos(heading),sn=Math.sin(heading);
+  const turn=(pts,col)=>face(pts.map(([u,w,h])=>[x+u*cs-w*sn,y+u*sn+w*cs,h]),col);
+  const part=(u,w,h,U,W,H,color)=>box(u,w,h,U,W,H,color,turn);
+  for(const s of [-1,1]){
+   part(-6,s*4-3,Math.max(0,z*s),5,s*4+3,18,'#43382d');
+   part(-7,s*12-2,24,7,s*12+2,38,shirt);
+   part(-6,s*12-2,20,6,s*12+2,24,skin);
+   part(9,s*5-1.5,52,9.5,s*5+1.5,56,'#33261d');
+  }
+  part(-9,-10,16,9,10,42,shirt);
+  part(-9,-9,42,9,9,62,skin);
+  part(-10,-10,59,10,10,64,'#573829');
+  part(9,-2,48,12,2,52,'#ba7952');
+  part(9,-3,45,9.5,3,46,'#80402a');
  }
 };
 drawVillageTop=function(){
- if(!inVillage(p.x,p.y)&&Math.hypot(p.x-15200,p.y-11100)>1300)return;
+ if(Math.hypot(p.x-15200,p.y-11100)>1300)return;
  for(const h of villageHomes){
   const x=h.x,y=h.y,w=villageW(h),d=villageH(h),roof=['#6b4432','#61523e','#754a36','#5c503a'][h.style%4];
   rect(x,y,w,d,h.style===6?'#397fa5':roof);rect(x+5,y+5,w-10,d-10,h.floors===2?'#8f6041':'#a57348');
-  rect(x+18,y+22,44,52,'#b65549');rect(x+21,y+25,38,14,'#e1d7bc');
-  if(h.floors===2){rect(x+w-56,y+20,38,35,'#744a32');rect(x+w-53,y+23,32,28,'#98c9d0');rect(x+8,y+Math.floor(d/2),w-16,5,'#d6b37d')}
+  const upper=h.floors===2&&p.z>=70&&p.x>x&&p.x<x+w&&p.y>y&&p.y<y+d;
+  if(upper){
+   rect(x+19,y+25,46,29,'#673c25');
+   for(let i=0;i<5;i++)rect(x+24+i*6,y+28,5,12,'#f6d799');
+   label('2 этаж',x+20,y+79,15);
+  }else{
+   rect(x+18,y+22,44,52,'#b65549');rect(x+21,y+25,38,14,'#e1d7bc');
+  }
+  if(h.floors===2){
+   const r=villageStair(h);
+   for(let i=0;i<10;i++)rect(r.left,r.top+i*(r.bottom-r.top)/10,51,(r.bottom-r.top)/10-1,i%2?'#f4c985':'#cc874a');
+   label('Лестница',r.left-14,r.bottom+14,13);
+  }
+  if(upper)continue;
   if(h.open)rect(villageCX(h)-30,y+d-53,6,53,'#76482b');else rect(villageCX(h)-30,y+d-8,60,8,'#76482b');
  }
  for(const v of villageResidents){const flash=v.flashUntil>performance.now();circle(v.x,v.y,10,flash?'#f05248':'#765337');circle(v.x,v.y-5,6,flash?'#ff7162':'#bb8963')}
@@ -4353,18 +4613,18 @@ villageFurniture=function(){
 homeForPlayer=function(a){
  if(a.x>210&&a.x<730&&a.y>175&&a.y<550)return {kind:'base',z:(a.z||0)>=80?90:0};
  const h=villageHomes.find(h=>a.x>h.x+12&&a.x<h.x+villageW(h)-12&&a.y>h.y+12&&a.y<villageFront(h)-18);
- return h?{kind:'village',home:h,z:0}:null;
+ return h?{kind:'village',home:h,z:h.floors===2&&a.z>=70?75:0}:null;
 };
 sharedHomeSpawn=function(host){
  const home=homeForPlayer(host);let spots,z=0;
- if(home?.kind==='village'){const h=home.home;spots=[[villageCX(h),h.y+villageH(h)*.62],[villageCX(h)+18,h.y+villageH(h)*.58],[villageCX(h)-18,h.y+villageH(h)*.58]]}
+ if(home?.kind==='village'){const h=home.home;z=home.z;spots=[[villageCX(h),h.y+villageH(h)*.62],[villageCX(h)+18,h.y+villageH(h)*.58],[villageCX(h)-18,h.y+villageH(h)*.58]]}
  else if(home?.kind==='base'&&home.z===90){z=90;spots=[[450,380],[510,400],[410,380]]}
  else spots=[[480,370],[530,390],[430,390]];
  const [x,y]=spots.find(([x,y])=>Math.hypot(x-host.x,y-host.y)>28)||spots[0];return {x,y,z};
 };
 
 const resetBeforeExpandedVillage=reset;
-reset=function(){resetBeforeExpandedVillage();resetResidents();spawnVillageAnimals();fields.forEach(f=>{f.planted=true;f.readyAt=0})};
+reset=function(){resetBeforeExpandedVillage();clearVillageSquares();resetResidents();spawnVillageAnimals();fields.forEach(f=>{f.planted=true;f.readyAt=0})};
 </script>
 <style>
 #planOpen{background:#ffcf80;color:#2b3122;font-weight:800}
@@ -5147,7 +5407,7 @@ function makeMuralBuilding(id,x,y,w,h,floors,name){
  return house;
 }
 const muralBuildings=[makeMuralBuilding(0,190,150,560,420,2,'Лесной дом')];
-for(const h of villageHomes)muralBuildings[h.style+1]=makeMuralBuilding(h.style+1,h.x,h.y,h.w,h.h,h.floors,h.style===6?'Школа':'Дом №'+(h.style+1));
+for(const h of villageHomes)muralBuildings[h.style+1]=makeMuralBuilding(h.style+1,h.x,h.y,h.w,h.h,h.floors,h.style===6?'Школа':h.style===7?'Институт':h.style===1?'Университет':'Дом №'+(h.style+1));
 function fixedRows(){
  const rows=[];
  for(const house of muralBuildings)for(const wall of house.slots){
@@ -5173,11 +5433,13 @@ function muralFace(face,house){
  const painted=house?.slots.filter(w=>w.art);
  if(!painted?.length)return face;
  return (pts,color)=>{
-  face(pts,color);
   const [x,y,z]=pts[0],[X,Y,Z]=pts[2];
-  if(z===Z)return;
+  if(z===Z)return face(pts,color);
   const axis=x===X?'y':'x',fixed=x===X?x:y,a=x===X?y:x,b=x===X?Y:X;
   const viewer=axis==='x'?p.y:p.x,plane=[(x+X)/2,(y+Y)/2,(z+Z)/2];
+  // Share the very same sort key. Averaging transformed vertices can
+  // round differently and paint the wood over its own mural as we turn.
+  face(pts,color,plane);
   const point=(u,h)=>axis==='x'?[u,fixed,h]:[fixed,u,h];
   for(const w of painted){
    if(w.axis!==axis||w.center+32<=z||w.center-32>=Z||w.mid+24<=Math.min(a,b)||w.mid-24>=Math.max(a,b))continue;
@@ -6065,6 +6327,7 @@ document.body.append(trades);
 const quickPlay=document.createElement('nav'),gardenOpen=document.createElement('button');
 quickPlay.id='quickPlay';quickPlay.setAttribute('aria-label','Занятия');
 gardenOpen.id='gardenOpen';gardenOpen.onclick=openGarden;
+gardenOpen.setAttribute('aria-label','Сад и огород · Ёлки и грядки');
 gardenOpen.innerHTML='<span aria-hidden="true">🌱</span><div><strong>Сад и огород</strong><small>Ёлки и грядки</small></div>';
 tradeOpen.innerHTML='<span aria-hidden="true">🧭</span><div><strong>Профессии</strong><small id="tradeName"></small></div>';
 planOpen.innerHTML='<span aria-hidden="true">🏠</span><div><strong>Построить</strong><small>Дом и план · N</small></div>';
@@ -6218,7 +6481,7 @@ const missions=[
  ['dawn','Встреть утро','Доживи до второго дня или поспи в кровати.'],
  ['friend','Приручи зверя','Возьми угощение и нажми «Действие» рядом со зверем.'],
  ['mine','Спустись в шахту','Сделай кирку, выкопай вход вдали от дома и нажми «Действие» у входа.'],
- ['village','Найди деревню','Иди на юго-восток, к дальнему краю карты.']
+ ['village','Найди деревню','Открой карту, выбери деревню и нажми «Доехать».']
 ];
 function awardMission(id){
  const done=s.missions??={};
@@ -6231,13 +6494,13 @@ function checkMissions(){
  if(s.hp<=0)return;
  if(t>=180)awardMission('dawn');
  if(pet)awardMission('friend');
- if(chapter>=2)awardMission('village');
+ if(chapter>=2||townAtPlayer())awardMission('village');
  if(!s.missions?.shelter&&atTile(cellOf(p.x),cellOf(p.y))?.roof){
   const area=spiderRoutes();
   if(!area.breach&&area.enclosed)awardMission('shelter');
  }
  const next=missions.find(([key])=>!s.missions?.[key]);
- const label=next?'📜 '+next[1]:'✓ Все задания выполнены';
+ const label=next?'◇ '+next[1]:'✓ Все задания выполнены';
  if(el('objective').textContent!==label)el('objective').textContent=label;
  el('objective').hidden=false;
 }
@@ -6568,10 +6831,313 @@ function lessonQuestion(id,practice=false){
   body.append(btn);
  }
 }
+// Keep tree array indices intact: multiplayer saves reference them by number.
+function clearVillageSquares(){
+ for(const a of trees){
+  const town=townSquare(a.x,a.y);
+  if(!town||a.garden)continue;
+  const dx=a.x-town.x,dy=a.y-town.y,k=345/Math.max(1,Math.abs(dx),Math.abs(dy));
+  a.x=town.x+dx*k;a.y=town.y+dy*k;
+ }
+}
+clearVillageSquares();
+function drawTownsTop(){
+ for(const v of towns){
+  if(v.id==='study'||dist(v,p)>1050)continue;
+  const x=v.x,y=v.y,fight=v.id==='fight';
+  rect(x-295,y-280,590,570,'#96794f');
+  for(const [j,color] of (fight?['#ba5040','#684453','#ba5040']:['#328c80','#bd5141','#bd9038']).entries()){
+   rect(x-255+j*180,y-180,150,96,color);
+   for(let i=0;i<4;i++)rect(x-255+j*180+i*40,y-102,18,18,'#ffdea4');
+  }
+  if(fight){circle(x,y+30,94,'#ffe9b6');circle(x,y+30,86,'#ab593f');for(const side of [-1,1])circle(x+side*35+12*Math.sin(t*2.7),y+30,14,side<0?'#c64735':'#40639c')}
+  else{rect(x-110,y,220,65,'#884631');for(let i=0;i<5;i++)circle(x-80+i*40,y+30,12,'#fcdb8b')}
+  label(v.name,x-94,y-215,20);
+ }
+}
+function drawTownSquares(face,box){
+ for(const town of towns){
+  if(town.id==='study'||dist(town,p)>1250)continue;
+  const x=town.x,y=town.y,fight=town.id==='fight';
+  function block(u,v,z,w,d,h,color,top=color){
+   box(x+u-w/2,y+v-d/2,z,x+u+w/2,y+v+d/2,z+h,[color,color,top]);
+  }
+  function flag(u,v,color){
+   block(u,v,0,5,5,154,'#553c2c');
+   block(u,v,151,9,9,9,'#ffd679');
+   face([[x+u,y+v,149],[x+u+53,y+v,132],[x+u,y+v,111]],color);
+  }
+  function person(u,v,color){
+   for(const side of [-1,1]){
+    block(u+side*6,v,0,10,14,20,'#413534');
+    block(u+side*14,v+2,20,7,10,18,color);
+   }
+   block(u,v,16,23,14,26,color);
+   block(u,v,42,19,17,19,'#ecb989');
+   block(u,v,58,22,19,7,'#523c33');
+   for(const side of [-1,1])block(u+side*4,v+9,51,3,2,4,'#352c2b');
+  }
+  const cream='#ffe0a2',timber='#75422d';
+  function stall(u,v,color,j){
+   for(const dx of [-66,66])for(const dy of [-34,34])block(u+dx,v+dy,0,6,6,86,timber);
+   for(let i=0;i<9;i++){
+    const a=x+u-81+i*18,b=a+18,c=i%2?cream:color;
+    for(const dy of [-53,53])face([[a,y+v,119],[b,y+v,119],[b,y+v+dy,84],[a,y+v+dy,84]],c);
+    block(u-72+i*18,v+53,73,18,3,12,c);
+   }
+   for(const side of [-1,1]){
+    const a=x+u+81*side;
+    face([[a,y+v-53,84],[a,y+v,119],[a,y+v+53,84]],color);
+   }
+   person(u,v+8,color);
+   block(u,v+42,0,135,24,28,timber,'#d79855');
+   block(u,v+55,4,126,3,17,color);
+   for(let n=-2;n<=2;n++){
+    if(fight){block(u+n*21,v+43,28,5,5,22,'#c7cac9');block(u+n*21,v+43,36,14,5,4,cream)}
+    else block(u+n*23,v+42,28,16,14,9,[n%2?'#b53934':'#86bd47','#c48245','#e4bc62'][j]);
+   }
+  }
+  const palette=fight?['#a74432','#544777','#a74432']:['#218674','#ce5338','#c4822e'];
+  for(const side of [-1,1]){
+   const u=side*246;
+   block(u,24,0,57,79,107,timber);
+   block(u,24,99,75,92,16,'#a56b44');
+   for(let j=0;j<5;j++)block(u,24,115+j*11,94-j*17,105-j*18,11,palette[1]);
+   for(const j of [-1,1])block(u+j*12,65,56,11,4,25,'#ffcb71');
+   for(let i=0;i<6;i++)block(u,85+i*20,0,17,17,42+i%2*8,timber,'#e1ae78');
+  }
+  for(let i=0;i<3;i++)stall((i-1)*180,-160,palette[i],i);
+  for(const side of [-1,1])flag(side*141,12,palette[0]);
+  if(fight){
+   const ring=(r,z)=>Array.from({length:24},(_,i)=>[x+r*Math.cos(i*Math.PI/12),y+25+r*Math.sin(i*Math.PI/12),z]);
+   const ground=ring(110,0),rim=ring(110,18);
+   for(let i=0;i<24;i++){
+    const j=(i+1)%24;
+    face([ground[i],ground[j],rim[j],rim[i]],i%2?'#8f5437':'#6b392a');
+   }
+   for(const [r,z,color] of [[110,18,'#603c33'],[105,18.3,cream],[98,18.6,'#a04c36'],[39,19,cream],[35,19.3,'#893e31']])face(ring(r,z),color);
+   for(const side of [-1,1]){
+    const phase=(t*2.7+(side>0?Math.PI:0))%(Math.PI*2);
+    const strike=Math.max(0,Math.sin(phase))**5,guard=Math.max(0,-Math.sin(phase))**4;
+    const u=side*(39-17*strike+5*guard),v=23+4*Math.sin(phase),shirt=side<0?'#be4735':'#40639c';
+    const z=20+Math.abs(Math.sin(phase*2))*2;
+    for(const dir of [-1,1])block(u+dir*7,v,20,11,14,18,'#393634');
+    block(u,v,z+16,22,18,24,shirt);
+    block(u,v,z+40,19,18,18,'#dfaa70');
+    block(u,v,z+54,24,22,9,'#94a2ad');
+    block(u,v,z+63,6,16,8,shirt);
+    for(const dy of [-4,4])block(u-side*10,v+dy,z+48,3,3,3,'#31201c');
+    block(u-side*14,v+12,z+21+9*guard,5,21,24,'#556773');
+    block(u-side*17,v+12,z+27+9*guard,3,10,10,cream);
+    block(u-side*14,v-6,z+28,20,8,9,shirt);
+    const sword=(a,b)=>[x+u-side*(23+a*Math.sin(strike*1.45)+b*Math.cos(strike*1.45)),y+v-6,z+33+a*Math.cos(strike*1.45)-b*Math.sin(strike*1.45)];
+    face([sword(0,-3),sword(35,-3),sword(41,0),sword(35,3),sword(0,3)],'#dce5ee');
+    face([sword(0,-9),sword(4,-9),sword(4,9),sword(0,9)],cream);
+   }
+  }else{
+   for(const u of [-90,90])for(const v of [10,54])block(u,v,0,9,9,33,timber);
+   block(0,32,31,218,64,5,timber,'#f1bc72');
+   block(0,32,36,82,66,1,'#b94439');
+   for(let i=-2;i<=2;i++){
+    block(i*41,38,37,33,28,3,'#fff5cd');
+    block(i*41,38,40,25,18,8,i%2?'#de6a32':'#c27c37',cream);
+    block(i*41,19,37,8,8,14,'#5e3934');
+   }
+   person(-78,-4,'#ac5239');person(78,-4,'#327568');
+  }
+ }
+}
+const townHall=el('townHall'),townOptions=el('townOptions'),townStatus=el('townStatus');
+const townVisit=document.createElement('button');
+townVisit.id='townVisit';townVisit.hidden=true;el('stage').before(townVisit);
+function visitTarget(){
+ const home=playerVillageHouse();
+ if(home&&p.y<villageFront(home)-55&&[1,6,7].includes(home.style))return towns[1];
+ return home||nearbyVillageDoor()?null:townAtPlayer();
+}
+function refreshVisit(){
+ const v=visitTarget();
+ townVisit.hidden=!v||startMenuOpen;
+ if(v&&townVisit.dataset.place!==v.id){
+  townVisit.dataset.place=v.id;
+  townVisit.textContent=v.name+' · '+({fight:'Выйти на сцену',trade:'Рынки и пир',study:'Выбрать занятие'})[v.id]+' · E';
+ }
+}
+function townButton(text,fn,parent=townOptions){
+ const btn=document.createElement('button');btn.textContent=text;btn.onclick=fn;parent.append(btn);return btn;
+}
+function townPage(title,note){
+ el('townTitle').textContent=title;townStatus.textContent=note;townOptions.replaceChildren();
+ townHall.scrollTop=0;
+}
+function townBack(fn){townButton('Назад',fn).className='muted'}
+function visitTown(){
+ const v=visitTarget();
+ if(!v||startMenuOpen||gamePaused||townHall.open)return;
+ keys={};drag=null;stopField();closeInventory();
+ if(v.id==='fight')arenaMenu();
+ if(v.id==='study')campusMenu();
+ if(v.id==='trade')marketMenu();
+ townHall.showModal();
+}
+townVisit.onclick=visitTown;
+el('leaveTown').onclick=()=>townHall.close();
+townHall.onclose=()=>{last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
+
+const champions=[
+ {name:'Новичок Лёва',turns:[0,1,2],life:3},
+ {name:'Страж берега',turns:[2,0,2,1],life:4},
+ {name:'Мастер гор',turns:[1,2,0,0,1],life:5}
+];
+function arenaMenu(){
+ const won=s.arenaWins??0;
+ townPage('Деревня боёв','Сцена на площади · Победы '+won+' из 3. Это тренировочные поединки. Здоровье героя не тратится.');
+ champions.forEach((opponent,i)=>{
+  const label=i<won?'Повторить':i>won?'Сначала победи предыдущего':'Приз · '+(2+i)+' мон.';
+  townButton(opponent.name+' · '+label,()=>duel(i)).disabled=i>won;
+ });
+}
+function duel(i){
+ const rival=champions[i];
+ let hp=4,enemy=rival.life,turn=0;
+ const attacks=['Замах','Щит','Выпад'],moves=['Удар','Обход','Блок'];
+ function round(note=''){
+  const action=rival.turns[turn%rival.turns.length];
+  const hint=['Успей ударить первым.','Обойди щит сбоку.','Поставь блок для контрудара.'][action];
+  const victory=enemy===0,done=victory||hp===0;
+  if(victory&&(s.arenaWins??0)===i){
+   s.arenaWins=i+1;s.coins+=2+i;saveForestRun();note='Приз за первую победу · +'+(2+i)+' мон.';
+  }
+  townPage(done?victory?'Победа!':'Попробуй ещё раз':rival.name,done?note:note+' Ход соперника — '+attacks[action]+'. '+(i===0?hint:''));
+  const board=document.createElement('canvas');board.width=420;board.height=172;townOptions.append(board);
+  const ctx=board.getContext('2d');
+  ctx.fillStyle='#132927';ctx.fillRect(0,0,420,172);
+  ctx.fillStyle='#935238';ctx.beginPath();ctx.ellipse(210,144,191,24,0,0,Math.PI*2);ctx.fill();
+  for(const side of [-1,1]){
+   const you=side<0,x=you?132:288,health=you?hp:enemy,shirt=you?'#5ec7ae':'#fb8763';
+   ctx.fillStyle='#fff2ca';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText(you?'Ты':rival.name,x,21);
+   for(let j=0;j<(you?4:rival.life);j++){ctx.fillStyle=j<health?shirt:'#465650';ctx.fillRect(x-48+j*22,30,18,8)}
+   ctx.save();ctx.translate(x,142);ctx.scale(-side,1);
+   if(!health)ctx.scale(1,.55);
+   ctx.fillStyle='#242123';ctx.fillRect(-21,-26,15,28);ctx.fillRect(8,-26,15,28);
+   ctx.fillStyle=shirt;ctx.fillRect(-22,-59,45,38);ctx.fillRect(15,-51,28,12);
+   ctx.fillStyle='#ffc48f';ctx.fillRect(-17,-83,37,25);
+   ctx.fillStyle='#a1b7bd';ctx.fillRect(-21,-89,46,13);
+   ctx.fillStyle='#372c29';ctx.fillRect(9,-73,5,6);
+   ctx.fillStyle='#cadde4';ctx.fillRect(37,-76,6,38);ctx.fillStyle='#ffcf73';ctx.fillRect(29,-55,22,6);
+   ctx.restore();
+  }
+  if(done)townButton('Ещё бой',()=>duel(i));
+  else{
+   const buttons=document.createElement('div');buttons.className='moves';townOptions.append(buttons);
+   moves.forEach((move,n)=>townButton(move,()=>{
+    if(n===action)enemy--;else hp--;
+    turn++;round(n===action?'Попадание!':'Соперник попал.');
+   },buttons));
+   const help=document.createElement('small');help.textContent='Замах → удар · Щит → обход · Выпад → блок';townOptions.append(help);
+  }
+  townBack(arenaMenu);
+ }
+ round();
+}
+const courses=[
+ ['Контрольная в школе',[
+  ['В 4 рядах по 8 парт. Сколько парт?','32','24','36'],
+  ['Найди прилагательное','лесной','лес','бежать'],
+  ['Что прорастёт в земле?','Семя','Камень','Лёд']]],
+ ['Институт природы',[
+  ['Что в растении переносит воду от корня вверх?','Сосуды древесины','Лепестки','Пыльца'],
+  ['Какую часть воздуха растения поглощают для фотосинтеза?','Углекислый газ','Гелий','Азот'],
+  ['Что станет с массой льда, если он растает в закрытой банке?','Останется прежней','Уменьшится','Удвоится']]],
+ ['Лесной университет',[
+  ['Найди x, если 3x + 5 = 26','7','9','6'],
+  ['Участок 12 на 8 м. Сколько метров забора нужно по периметру?','40','96','20'],
+  ['Из 60 саженцев прижилось 75 %. Сколько это деревьев?','45','15','50']]]
+];
+function campusMenu(){
+ const passed=s.exams??0;
+ townPage('Деревня учёбы','Школа · '+(s.lessons?.length||0)+' из 20 уроков. Экзамены · '+passed+' из 3. За три верных ответа подряд — диплом и 3 монеты один раз.');
+ townButton('Школа · Уроки и дневник',()=>{townHall.close();lessonMenu();el('classroom').showModal()});
+ courses.forEach(([name],i)=>{
+  townButton(name+(i<passed?' · Сдано':i>passed?' · Закрыто':''),()=>exam(i)).disabled=i>passed;
+ });
+}
+function exam(i,n=0){
+ const [name,questions]=courses[i];
+ const [q,...answers]=questions[n];
+ townPage(name+' · '+(n+1)+'/3',q);
+ const order=[0,1,2];
+ for(let k=2;k>0;k--){const j=Math.floor(Math.random()*(k+1));[order[j],order[k]]=[order[k],order[j]]}
+ for(const idx of order)townButton(answers[idx],()=>{
+  if(idx!==0){
+   townPage('Разбор ошибки',q+' Правильный ответ — '+answers[0]+'.');
+   townButton('Начать заново',()=>exam(i));
+  }else if(n<2)return exam(i,n+1);
+  else{
+   const first=(s.exams??0)===i;
+   if(first){s.exams=i+1;s.coins+=3;saveForestRun()}
+   townPage('Сдано · 3 из 3',name+(first?' · Диплом и 3 монеты!':' · Диплом уже получен.'));
+  }
+  townBack(campusMenu);
+ });
+ townBack(campusMenu);
+}
+const stalls=[
+ ['Продуктовый рынок',[['Еда','food',2,1],['Плоды','fruit',3,1],['Аптечка','med',5,2]]],
+ ['Строительный рынок',[['Бревно','wood',5,2],['Доска','planks',2,1],['Семена','seed',2,1]]]
+];
+function marketMenu(){
+ townPage('Деревня торговли','У тебя '+s.coins+' мон. Выбери прилавок или садись за праздничный стол.');
+ stalls.forEach(([name],i)=>townButton(name,()=>marketStall(i)));
+ townButton('Пир · Праздничный стол',()=>feast());
+}
+function marketStall(i,note=''){
+ const [name,goods]=stalls[i];
+ townPage(name,note+' Монет · '+s.coins);
+ for(const [label,key,buy,sell] of goods){
+  const row=document.createElement('div');row.className='offer';townOptions.append(row);
+  const target=key==='planks'?farm:s;
+  const count=()=>key==='seed'?seedCount:target[key]||0;
+  const title=document.createElement('strong');title.textContent=label+' · '+count();row.append(title);
+  for(const buying of [true,false]){
+   const price=buying?buy:sell;
+   townButton((buying?'Купить':'Продать')+' · '+price,()=>{
+    if(buying?s.coins<price:count()<1)return;
+    const change=buying?1:-1;
+    s.coins-=change*price;
+    if(key==='seed')seedCount+=change;else target[key]=count()+change;
+    saveForestRun();marketStall(i,label+' · '+(buying?'куплено':'продано')+'.');
+   },row).disabled=buying?s.coins<price:count()<1;
+  }
+ }
+ townBack(marketMenu);
+}
+function feast(plate=[]){
+ const dishes=[['Грибной суп','Уха'],['Картошка с зеленью','Каша с тыквой'],['Яблочный пирог','Медовая коврижка']];
+ const wait=Math.max(0,Math.ceil((s.nextFeast||0)-t));
+ townPage('Пир на площади',wait?'Следующий пир через '+wait+' с.':plate.length?plate.join(' · '):'Собери обед из трёх блюд. Угощение бесплатное!');
+ if(!wait){
+  if(plate.length<3)for(const dish of dishes[plate.length])townButton(dish,()=>feast([...plate,dish]));
+  else townButton('За стол!',()=>{
+   hunger=10;hungerClock=0;s.nextFeast=t+180;paintHunger();saveForestRun();
+   townPage('Пир удался!','Сытость · 10/10. '+plate.join(' · '));townBack(marketMenu);
+  });
+ }
+ townBack(marketMenu);
+}
 const actOutsideSchool=act;
 act=function(){
  if(s.hp>0&&playerVillageHouse()===school&&p.y<villageFront(school)-55){
   keys={};lessonMenu();el('classroom').showModal();return;
+ }
+ const building=playerVillageHouse();
+ if(visitTarget()){
+  visitTown();
+  if(building?.style===1||building?.style===7){
+   const course=building.style===7?1:2;
+   if((s.exams??0)>=course)exam(course);
+  }
+  return;
  }
  return actOutsideSchool();
 };
@@ -6597,7 +7163,7 @@ function restoreForestRun(){
  if(!save||save.version!==1||!save.p||!save.s)return false;
  try{
   p={...save.p};s={...save.s};t=Number(save.t)||0;chapter=Number(save.chapter)||1;upstairs=!!save.upstairs;angle=Number(save.angle)||0;
-  trees=Array.isArray(save.trees)?save.trees:trees;animals=Array.isArray(save.animals)?save.animals:animals;shadows=Array.isArray(save.shadows)?save.shadows:shadows;supplies=Array.isArray(save.supplies)?save.supplies:supplies;
+  trees=Array.isArray(save.trees)?save.trees:trees;clearVillageSquares();animals=Array.isArray(save.animals)?save.animals:animals;shadows=Array.isArray(save.shadows)?save.shadows:shadows;supplies=Array.isArray(save.supplies)?save.supplies:supplies;
   pet=animals[save.petIndex]||null;farm={...farm,...save.farm};inv={...inv,...save.inv};resources=Array.isArray(save.resources)?save.resources:resources;canes=Array.isArray(save.canes)?save.canes:canes;
   stationsPlaced=Array.isArray(save.stationsPlaced)?save.stationsPlaced:stationsPlaced;crafted={...crafted,...save.crafted};mobDrops=Array.isArray(save.mobDrops)?save.mobDrops:mobDrops;
   bones=Number(save.bones)||0;rotten=Number(save.rotten)||0;eyes=Number(save.eyes)||0;webs=Number(save.webs)||0;
@@ -6642,12 +7208,122 @@ addEventListener('visibilitychange',()=>{if(world){world.checkAt=0;flushWorld(do
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveForestRun()});
 setInterval(()=>{if(!startMenuOpen&&performance.now()-lastForestSave>700)saveForestRun()},700);
 </script><style>
+.statIcon{width:1.15em;height:1.15em;vertical-align:-.2em}
 .pad{display:none!important}
 #moveJoystick{display:none;position:absolute;left:18px;bottom:18px;width:132px;height:132px;border-radius:50%;border:2px solid #fff0c966;background:#16251c66;touch-action:none;z-index:8;pointer-events:auto;user-select:none;-webkit-user-select:none}
 #moveJoystick:before{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);border-radius:50%;background:#fff0c977}
 #moveKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#f1d49a99;border:2px solid #fff0c9;box-shadow:0 2px 8px #0007;pointer-events:none}
-@media(pointer:coarse){#moveJoystick{display:block}}
+#mapCanvas{touch-action:pan-y}
+#hungerHud span{width:88px;height:7px;border-radius:4px;background:linear-gradient(to right,#f7bd60 var(--fed),#152923 var(--fed))}
+.controls button{min-height:38px;touch-action:manipulation}
+.controls #act{background:#ffda8b}
+.controls #reset{background:#355247;color:#f6e8cb}
+#mapBtn,#pauseBtn{order:-1}
+#act{order:-2}
+@media(pointer:fine) and (min-width:901px){
+ #game{max-height:clamp(240px,100dvh - 232px,70vh)}
+ #townVisit:not([hidden])~#stage #game{max-height:clamp(240px,100dvh - 282px,70vh)}
+}
+@media(pointer:fine) and (min-width:901px) and (max-width:1180px){
+ #roomBar{gap:5px;font-size:14px}
+ #roomBar button{padding-inline:7px;font-size:14px}
+ #roomBar>span{font-size:16px!important}
+ .hud{font-size:14px;gap:8px}
+}
+@media(pointer:coarse){
+ #moveJoystick{display:block}
+ #pauseScreen:not([hidden])~#moveJoystick,#mineToggleButton:not([hidden])~#moveJoystick{display:none}
+ .controls button,#fieldTools button{min-height:44px}
+ #fieldTools #fieldStop{min-width:44px}
+}
+@media(max-width:900px),(max-height:520px){
+ main{padding:6px}
+ #roomBar,.hud{flex-wrap:nowrap;overflow-x:auto;gap:7px;align-items:center;padding:4px 6px;margin:0 0 4px;scroll-padding-inline:6px}
+ #roomBar>*,.hud>*{flex:none}
+ #roomBar{font-size:14px}
+ #roomBar button{font-size:14px;min-height:40px;padding:7px 10px}
+ #roomBar>span{max-width:33vw;font-size:14px!important}
+ #roomBar #guideOpen{margin-left:0}
+ #roomBar #roomMenu{order:-1}
+ #roomBar:not([hidden])>span{text-align:center;min-width:clamp(72px,100% - 216px,176px)}
+ main>header{gap:4px;font-size:13px;margin:0 0 4px}
+ main h1{font-size:17px}
+ #quickPlay{width:100%;order:3;gap:4px}
+ #quickPlay button{min-width:0;flex:1;padding:5px 1px;font-size:clamp(11px,3.2vw,14px)}
+ #quickPlay span,#quickPlay small{display:none}
+ #quickPlay button{min-height:44px}
+ .hud{font-size:14px;gap:12px}
+ #hungerHud{order:-1}
+ .hud>div:first-child{order:-2}
+ #hungerHud span{display:none}
+ .hud .bar{height:5px}
+ .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .controls button{padding:6px 3px;font-size:13px;overflow-wrap:anywhere;line-height:1.2}
+}
+@media(max-width:900px) and (orientation:portrait){
+ .hud{flex-wrap:wrap;gap:6px 12px}
+}
+@media(max-width:360px){
+ #roomBar{gap:4px;padding-inline:3px}
+ #roomBar #guideOpen{font-size:13px;padding:5px}
+ .controls button{font-size:12px}
+}
+@media(pointer:coarse) and (max-width:900px), (pointer:coarse) and (max-height:520px){
+ #stage{--stick:clamp(84px,25vw,114px)}
+ #moveJoystick{width:var(--stick);height:var(--stick);left:9px;bottom:9px}
+ #moveKnob{width:42%;height:42%;margin:-21% 0 0 -21%}
+ #stage:not(.fieldActive) #msg{left:auto;right:8px;bottom:8px;transform:none;max-width:calc(100% - var(--stick) - 26px);font-size:13px;line-height:1.25;padding:7px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(155px,35vw,360px);column-gap:6px}
+ main>*{grid-column:1/-1}
+ #lessonStrip{grid-row:9}
+ main>details{grid-row:10}
+ #monitor{grid-row:11}
+ #market{grid-row:12}
+ #roomBar{grid-row:1}
+ #radioPanel{grid-row:2}
+ #roomStatus{grid-row:3}
+ #roomRoster{grid-row:4}
+ main>header{grid-row:5;flex-wrap:nowrap}
+ main h1{display:none}
+ #clock{flex:none}
+ .hud{grid-row:6}
+ #stage{grid-row:7/9;grid-column:1;align-self:start}
+ #game{max-height:max(172px,calc(100dvh - 152px));object-fit:contain}
+ #townVisit{grid-row:7;grid-column:2;font-size:13px;padding:6px;min-height:44px}
+ .controls{grid-row:8;grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;align-content:start;max-height:max(172px,calc(100dvh - 152px));overflow:auto}
+ #townVisit[hidden]~.controls{grid-row:7/9}
+ #townVisit:not([hidden])~.controls{max-height:max(123px,calc(100dvh - 201px))}
+ #mapCard{max-height:90dvh}
+}
+@media(max-height:520px) and (orientation:landscape) and (max-width:660px){
+ .controls{grid-template-columns:minmax(0,1fr)}
+ #quickPlay button{font-size:11px}
+}
 </style><script>
+// Some touch browsers omit click on the first tap after a camera swipe.
+// Activate one short tap on release, leaving scrolling and keyboard clicks native.
+function tapGameButton(panel){
+ let tap=null;
+ panel.addEventListener('touchstart',e=>{
+  const button=e.target.closest('button');
+  const f=e.changedTouches[0];
+  tap=button&&!button.disabled&&e.targetTouches.length===1?
+   {button,id:f.identifier,x:f.clientX,y:f.clientY,time:e.timeStamp}:null;
+ },{passive:true});
+ panel.addEventListener('touchcancel',()=>{tap=null},{passive:true});
+ panel.addEventListener('touchend',e=>{
+  const start=tap;tap=null;
+  if(!start||!e.cancelable||e.defaultPrevented||e.timeStamp-start.time>600)return;
+  const f=e.changedTouches[0];
+  if(f.identifier!==start.id||Math.hypot(f.clientX-start.x,f.clientY-start.y)>10)return;
+  if(!start.button.contains(document.elementFromPoint(f.clientX,f.clientY)))return;
+  e.preventDefault();
+  start.button.click();
+ },{passive:false});
+}
+for(const panel of [document.querySelector('.controls'),quickPlay,townVisit])tapGameButton(panel);
 const moveJoystick=document.createElement('div');moveJoystick.id='moveJoystick';moveJoystick.setAttribute('role','application');moveJoystick.setAttribute('aria-label','Джойстик движения');
 const moveKnob=document.createElement('div');moveKnob.id='moveKnob';moveJoystick.append(moveKnob);el('stage').append(moveJoystick);
 let joystickPointer=null;
@@ -6657,10 +7333,10 @@ function setJoystick(e){
  const nx=x/limit,ny=y/limit;keys.left=nx<-.18;keys.right=nx>.18;keys.up=ny<-.18;keys.down=ny>.18;
 }
 function releaseJoystick(){joystickPointer=null;moveKnob.style.transform='';keys.left=keys.right=keys.up=keys.down=false}
-moveJoystick.addEventListener('pointerdown',e=>{if(gamePaused||mineOpen||startMenuOpen||s.hp<=0)return;e.preventDefault();e.stopPropagation();joystickPointer=e.pointerId;moveJoystick.setPointerCapture(e.pointerId);setJoystick(e)});
+moveJoystick.addEventListener('pointerdown',e=>{if(joystickPointer!==null||gamePaused||mineOpen||startMenuOpen||s.hp<=0)return;e.preventDefault();e.stopPropagation();joystickPointer=e.pointerId;moveJoystick.setPointerCapture(e.pointerId);setJoystick(e)});
 moveJoystick.addEventListener('pointermove',e=>{if(e.pointerId!==joystickPointer)return;e.preventDefault();setJoystick(e)});
 moveJoystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer){e.preventDefault();releaseJoystick()}});
-moveJoystick.addEventListener('pointercancel',e=>{if(e.pointerId===joystickPointer)releaseJoystick()});
+for(const name of ['pointercancel','lostpointercapture'])moveJoystick.addEventListener(name,e=>{if(e.pointerId===joystickPointer)releaseJoystick()});
 addEventListener('blur',releaseJoystick);
 </script>
 <style>
@@ -6788,10 +7464,10 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Выйди из дома и подойди к взрослому дереву. Увидишь «Срубить дерево» — нажми «Действие» (E). Получишь брёвна и семя.',
    'Нажми «Построить» (N) и выбери «Стройка». Под списком деталей нажми «Бревно → 4 доски».',
    'Если кнопка серая, нужно ещё бревно. В «Прототипе» эта кнопка скрыта.'],
-  map:['basics','Как найти дорогу и друзей','карта маршрут метка заблудился деревня игрок тропа куда идти','mapBtn',
-   'Открой «Карта» (M). Зелёная точка отмечает тебя. Коснись места на карте, чтобы проложить тропинку.',
+  map:['basics','Как найти дорогу и друзей','карта маршрут метка заблудился деревня игрок тропа куда идти бой арена рынок пир доехать лестница','mapBtn',
+   'Открой «Карта» (M) и выбери деревню. Иди по стрелке или нажми «Доехать». Кнопка «Домой» вернёт тебя в лесной дом.',
    'В комнате выбери друга в списке на карте. Указатель будет следовать за ним, пока он в игре.',
-   'Для школы есть отдельная кнопка. Нажми «Убрать отметку», чтобы отменить маршрут.'],
+   'На площади нажми E. В деревне боёв тебя ждёт сцена, в деревне учёбы — уроки и экзамены, в торговой — рынки и пир. В двухэтажных домах ищи лестницу справа от входа.'],
   save:['basics','Как сохранить игру и вернуться','потерял прогресс продолжить выход загрузка сохранение сброс новая игра','',
    'Одиночная игра сохраняется автоматически в этом браузере. Открой игру снова в том же профиле. «Новая игра» начинает всё сначала.',
    'Постройки постоянной комнаты хранятся на сервере. Перед выходом дождись «Мир сохранён». Вернись по коду или через список «Мои комнаты на этом устройстве».',
@@ -6846,7 +7522,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Подойди к взрослой курице за яйцом и пером. Собери два тростника кнопкой «Действие».',
    'На верстаке выбери «Торт», нажми «По образцу» и «Скрафтить». Съешь торт из инвентаря, чтобы пополнить запас еды.'],
   lessons:['school','Как найти школу и перейти в новый класс','школа урок математика русский язык биология химия учиться задачи деревня','mapBtn',
-   'Открой «Карта» (M) → «Школа». Иди по указателю в деревню к зданию с синей крышей.',
+   'Открой «Карта» (M) → «Деревня учёбы» → «Доехать». На площади нажми E, чтобы выбрать урок, контрольную или вуз. Школа под синей крышей.',
    'Войди, пройди к середине класса и нажми «Действие» (E). Выбери предмет и ответ. Если ошибёшься, прочитай подсказку и попробуй снова.',
    'За каждый новый урок получишь монету. Пройди четыре предмета, чтобы закончить класс и получить аптечку. Всего пять классов.'],
   diary:['school','Где получить звёзды за тренировку','дневник школа повторить задания обучение награды семена','mapBtn',
@@ -6897,7 +7573,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   dawn:['protect','food','Укройся до утра или нажми «Действие» рядом с кроватью.'],
   friend:['pets','shop','Возьми угощение и нажми «Действие» возле зверя.'],
   mine:['mine','tools','Сделай кирку, выкопай вход на улице и подойди к нему.'],
-  village:['map','lessons','Открой «Карта» → «Школа» и следуй по тропинке до деревни.']
+  village:['map','lessons','Открой карту, выбери любую деревню и нажми «Доехать».']
  };
  const pinKey='forest-show-lessons-v1';
  let pinned=false,lastProgress='',flash,flashTimer;
@@ -7082,6 +7758,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
  window.forestHelp=()=>{
   if(book.open)return book.close();
   if(el('journal').open)return openBook('tour');
+  if(townHall.open)return openBook('map');
   const panel=el('easel').open?el('easel'):wallPicker.open?wallPicker:document.querySelector('#worksite[open],#classroom[open],#trades[open],#inventoryPanel:not([hidden]),#mapPanel:not([hidden])');
   if(panel)panel.querySelector('.guideAsk').click();else openBook(mineOpen?'mine':'home');
  };
