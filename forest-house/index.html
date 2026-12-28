@@ -97,10 +97,15 @@ addEventListener('keydown',e=>{
  if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey){
   e.stopImmediatePropagation();return;
  }
+ if(el('trailLesson')?.open){
+  e.stopImmediatePropagation();
+  if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault();
+  return;
+ }
  if(e.code==='F1'&&window.forestHelp){
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)window.forestHelp();return;
  }
- if(document.getElementById('displayOptions')?.open){e.stopImmediatePropagation();return}
+ if(document.getElementById('friendsHub')?.open||document.getElementById('displayOptions')?.open){e.stopImmediatePropagation();return}
  if(document.getElementById('fieldGuide')?.open||e.target.closest?.('.guideEntry,.guideAsk,#lessonStrip')&&['Space','Enter'].includes(e.code)){
   e.stopImmediatePropagation();return;
  }
@@ -154,9 +159,10 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(el('displayOptions')?.open||el('playTools')?.open||el('fieldGuide')?.open||el('townHall')?.open||el('wallPicker')?.open||el('easel')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
+ if(el('trailLesson')?.open||el('friendsHub')?.open||el('displayOptions')?.open||el('playTools')?.open||el('fieldGuide')?.open||el('townHall')?.open||el('wallPicker')?.open||el('easel')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{
+  tickTrail(Math.min(.1,(now-last)/1000));
   checkMissions();frame(now);refreshVisit();
   const inClass=playerVillageHouse()===school&&p.y<villageFront(school)-55;
   if(inClass&&!schoolHint)say('Школа · нажми «Действие» для урока');
@@ -306,10 +312,11 @@ let angle=Math.PI/2,drag=null,dragY=0;
 window.firstPerson=true;
 window.viewPitch=0;
 // These options belong to the device and stay independent of shared worlds.
-const forestOptions={quality:'auto',sensitivity:100};
+const forestOptions={quality:'auto',sensitivity:100,distance:165};
 try{
  const prefs=JSON.parse(localStorage.getItem('forest-display-v1'));
  if(['auto','0','1','2'].includes(prefs?.quality))forestOptions.quality=prefs.quality;
+ if(Number.isFinite(prefs?.distance))forestOptions.distance=clampFollow(prefs.distance);
  if(Number.isFinite(prefs?.sensitivity))forestOptions.sensitivity=Math.max(25,Math.min(200,prefs.sensitivity));
 }catch{}
 let adaptiveDetail=matchMedia('(pointer:coarse)').matches?1:2;
@@ -328,9 +335,16 @@ function turn(v){angle+=v;window.walkAngle=angle}
 function lookPitch(v){window.viewPitch=Math.max(-.72,Math.min(.72,(window.viewPitch||0)+v))}
 window.walkAngle=angle;
 addEventListener('keydown',e=>{const k=gameKey(e);if(k==='q')turn(-.16);if(k==='z')turn(.16);});
+function clampFollow(distance){return Math.max(130,Math.min(220,Math.round(distance)))}
+function setForestView(view){
+ // Switching while walking must not cancel a held key or joystick.
+ window.firstPerson=view!=='top';window.thirdPerson=view==='follow';lastFollow=null;
+ const button=el('cameraMode');
+ if(button)button.setAttribute('aria-pressed',String(window.thirdPerson));
+}
 function toggle(){
- window.thirdPerson=window.firstPerson&&!window.thirdPerson;
- window.firstPerson=true;
+ setForestView(window.firstPerson&&!window.thirdPerson?'follow':'first');
+ say(window.thirdPerson?'Вид от третьего лица':'Вид от первого лица');
 }
 
 // A browser may emit a click after a captured drag, even if it ended back at the starting point.
@@ -366,20 +380,72 @@ c.addEventListener('pointermove',e=>{
 c.addEventListener('pointerup',()=>drag=null);
 // Pitch rotates the entire world around the eye. The vanishing line moves,
 // while the optical centre used to project every vertex stays fixed.
-function forestCamera(){
- const cs=Math.cos(angle),sn=Math.sin(angle),centre=245;
- // Slide the chase camera toward the player before it can cross a wall.
- let back=0;
- if(window.thirdPerson&&window.firstPerson){
-  let hi=158;
-  for(let i=0;i<6;i++){
-   const d=(back+hi)/2;
-   if(clearPath(p,{x:p.x-cs*d,y:p.y-sn*d},10))back=d;else hi=d;
+// The camera may retreat as far as the nearest solid surface. At a staircase
+// ease into the player's view before the floor can pass between head and eye.
+function followLimit(cs,sn){
+ let limit=forestOptions.distance;
+ const feet=p.z||0;
+ function approach({left,right,top,bottom}){
+  const gap=Math.hypot(Math.max(0,left-p.x,p.x-right),Math.max(0,top-p.y,p.y-bottom));
+  limit=Math.min(limit,gap*2.6);
+ }
+ function barrier(x,y,X,Y,pad=8){
+  // Intersect the ray from the player with an expanded wall rectangle.
+  if(p.x+limit<x-pad||p.x-limit>X+pad||p.y+limit<y-pad||p.y-limit>Y+pad)return;
+  let start=0,end=limit;
+  if(Math.abs(cs)>1e-8){
+   const a=(p.x-X-pad)/cs,b=(p.x-x+pad)/cs;
+   start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b));
+  }else if(p.x<x-pad||p.x>X+pad)return;
+  if(Math.abs(sn)>1e-8){
+   const a=(p.y-Y-pad)/sn,b=(p.y-y+pad)/sn;
+   start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b));
+  }else if(p.y<y-pad||p.y>Y+pad)return;
+  if(start<=end)limit=start;
+ }
+ for(const wall of walls)barrier(wall[0],wall[1],wall[2],wall[3]);
+ if(nearHouse()){
+  approach(stair);
+  if(feet<65)barrier(590,181,690,265);
+ }
+ if(feet>60)barrier(440,558,520,570);
+ else{
+  const [[x,y],[X,Y]]=doorSegment();barrier(x,y,X,Y,11);
+  if(doorSwing>0&&doorSwing<1){
+   const a=doorSwing*Math.PI/2;
+   barrier(440,564,440+80*Math.cos(a),564+80*Math.sin(a),6);
   }
  }
- const chase=Math.min(1,back/110);
- const pitch=(window.viewPitch||0)-.12*chase,cp=Math.cos(pitch),sp=Math.sin(pitch);
- const focal=570*forestFitScale()*(back?Math.min(worldZoom,1):worldZoom);
+ for(const h of villageHomes){
+  if(h.floors!==2||p.x<h.x||p.x>h.x+h.w||p.y<h.y||p.y>h.y+h.h)continue;
+  const r=villageStair(h);
+  approach(r);
+  if(feet>60)barrier(...h.doorWall);
+  else barrier(r.left,r.top,r.right,r.top+12);
+ }
+ return limit;
+}
+function followBlend(value){
+ const fraction=Math.max(0,Math.min(1,value));return fraction*fraction*(3-2*fraction);
+}
+let lastFollow=null;
+function followDistance(cs,sn,render){
+ if(!window.firstPerson||!window.thirdPerson){lastFollow=null;return 0}
+ const limit=followLimit(cs,sn),prior=lastFollow;
+ let back=limit;
+ // Retract immediately. Ease out after a doorway or a tight turn. Picking and
+ // drawing use the same camera, even if several taps arrive between frames.
+ if(prior&&prior.player===p&&dist(p,prior)<32&&t>=prior.time&&t-prior.time<.25){
+  back=Math.min(limit,prior.back+(render?(t-prior.time)*370:0));
+ }
+ if(render)lastFollow={x:p.x,y:p.y,player:p,back,time:t};
+ return back;
+}
+function forestCamera(render=false){
+ const cs=Math.cos(angle),sn=Math.sin(angle),centre=245;
+ const back=followDistance(cs,sn,render),chase=followBlend(back/110);
+ const hero=followBlend((back-54)/66);
+ const focal=570*forestFitScale()*(window.thirdPerson?Math.min(worldZoom,1):worldZoom);
  const eyeX=p.x-cs*back,eyeY=p.y-sn*back;
  // Let the eye clear a lintel gradually. Switching the jump limit on the
  // exact threshold used to jerk the view vertically when crossing a door.
@@ -396,8 +462,30 @@ function forestCamera(){
    else if(gap<30)rise=Math.min(rise,16+Math.max(0,Math.abs(p.x-villageCX(h))-30,Math.abs(p.y-villageFront(h)+5)-5)*.6);
   }
  }
- const headroom=nearHouse()&&!p.z?15:23;
- const eye=(p.z||0)+47+rise+chase*Math.max(0,headroom-rise);
+ const look=window.viewPitch||0;
+ // Rotate around the shoulders. Keep the eye below lintels and ceilings in
+ // either direction and avoid cropping the avatar on a landscape phone.
+ let eye=(p.z||0)+47+rise,pitch=look;
+ if(back){
+  // Check clearance along the camera path at a doorway.
+  const X=Math.max(p.x,eyeX),x=Math.min(p.x,eyeX),Y=Math.max(p.y,eyeY),y=Math.min(p.y,eyeY);
+  let gap=Math.max(0,190-X,x-750,150-Y,y-570);
+  for(const h of villageHomes)gap=Math.min(gap,Math.max(0,h.x-X,x-h.x-h.w,h.y-Y,y-h.y-h.h));
+  const height=Math.max(23,Math.min(62+16*followBlend(gap/80),70-look*back));
+  eye+=chase*(height-47-rise);
+  const centrePitch=Math.atan2(41+(p.z||0)+rise-eye,back);
+  pitch+=(centrePitch+look*.23-look)*chase;
+  if(hero>0){
+   // Clamp the pitch to the visible crop, including the near side of the
+   // player's head and the moving feet. The quick slots occupy the lower edge.
+   const view=forestViewBounds(),base=(p.z||0)+jumpHeight;
+   const low=Math.atan2(view.top+16-centre,focal)+Math.atan2(base+65-eye,back-11);
+   const high=Math.atan2(view.bottom-52-centre,focal)+Math.atan2(base-eye,back-11);
+   const framed=low>high?(low+high)/2:Math.min(high,Math.max(low,pitch));
+   pitch+=(framed-pitch)*hero;
+  }
+ }
+ const cp=Math.cos(pitch),sp=Math.sin(pitch);
  function cam([x,y,z]){
   const dx=x-eyeX,dy=y-eyeY,up=z-eye,forward=dx*cs+dy*sn;
   return [dy*cs-dx*sn,up*cp-forward*sp,up*sp+forward*cp];
@@ -426,7 +514,7 @@ function forestCamera(){
   }
   return out;
  }
- return {cam,proj,polygon,cs,sn,focal,eye,x:eyeX,y:eyeY,back,horizon:centre+focal*sp/cp};
+ return {cam,proj,polygon,cs,sn,focal,eye,x:eyeX,y:eyeY,back,hero,horizon:centre+focal*sp/cp};
 }
 // Match the centred, proportional crop of the fullscreen canvas.
 function forestViewBounds(){
@@ -659,7 +747,7 @@ const worldPixels=(()=>{
    }
   }
  }
- return (list,view)=>{
+ return (list,view,hero)=>{
   // Rasterize the visible crop only. On portrait phones this also lets
   // the depth buffer keep full detail instead of magnifying half a pixel grid.
   const scale=forestQuality()===0 ? .75 : 1;
@@ -670,17 +758,26 @@ const worldPixels=(()=>{
    pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(pixels.length);
   }
   depth.fill(0);pixels.fill(0);
-  const transparent=[];
+  const transparent=[],fading=[];
   for(const item of list){
    if(scale!==1||view.left||view.top)for(const v of item.xy){
     v[0]=(v[0]-view.left)*width/view.width;v[1]=(v[1]-view.top)*height/view.height;
    }
+   if(item.self&&hero<1){fading.push(item);continue}
    const paint=pigment(item.color);
    if(paint.data[3]<255)transparent.push(item);else fill(item.xy,paint);
   }
   transparent.sort((a,b)=>b.z-a.z);
   for(const item of transparent)fill(item.xy,pigment(item.color));
   ctx.putImageData(image,0,0);g.drawImage(layer,view.left,view.top,view.width,view.height);
+  if(fading.length){
+   // Fade the completed silhouette once. Retain the scene depth so furniture
+   // still hides the character and the back of the head never shows its face.
+   pixels.fill(0);
+   for(const item of fading)fill(item.xy,pigment(item.color));
+   ctx.putImageData(image,0,0);
+   g.save();g.globalAlpha=hero;g.drawImage(layer,view.left,view.top,view.width,view.height);g.restore();
+  }
  };
 })();
 // Fixed world-space facets, lit from one direction. Reuse the same colours
@@ -817,15 +914,15 @@ function drawForestLights(face,box,light,quality){
  const ux=Math.cos(a),uy=Math.sin(a);
  const length=(.44+.4*Math.abs(ux))*(1-darkness);
  const ellipse=(x,y,z,w,h,color)=>face(pineDirections.map(([u,v])=>[x+u*w,y+v*h,z]),color);
- function shadow({x,y,z=0},r=13){
+ function shadow({x,y,z=0},r=13,color='#111d2664'){
   if((x-p.x)**2+(y-p.y)**2>590**2||z<0)return;
   const d=length*r*.84;
-  ellipse(x+ux*d,y+uy*d,z+1.35,r+Math.abs(ux*d),r*.78+uy*d,'#111d2664');
+  ellipse(x+ux*d,y+uy*d,z+1.35,r+Math.abs(ux*d),r*.78+uy*d,color);
  }
  for(const a of animals)shadow(a,a.youngUntil>t?8:a.type==='🐄'?21:a.type==='🐔'?9:15);
  for(const v of villageResidents)shadow(v);
  for(const v of allyFigures())shadow(v);
- if(face.camera.back>74)shadow(p);
+ if(face.camera.hero>0)shadow(p,13,'#111d26'+Math.round(100*face.camera.hero).toString(16).padStart(2,'0'));
  for(const v of visitors)shadow(v);
  if(!quality)return;
  const dark=darkness>.52;
@@ -923,7 +1020,7 @@ function forestTexture(pts,surface,quality,draw){
  }
 }
 window.renderForest=function(){
-const camera=forestCamera(),{cam,proj,polygon,focal,cs,sn}=camera,night=t%180>60;
+const camera=forestCamera(true),{cam,proj,polygon,focal,cs,sn}=camera,night=t%180>60;
 const light=forestLight(),quality=window.forestQuality?.()??1;
 forestBackdrop(camera,night,light);
 const bounds=forestViewBounds();
@@ -932,11 +1029,11 @@ const left=startMenuOpen?0:Math.max(0,Math.floor(bounds.left)-2);
 const top=startMenuOpen?0:Math.max(0,Math.floor(bounds.top)-2);
 const view={left,top,right:c.width-left,bottom:c.height-top,width:c.width-left*2,height:c.height-top*2};
 let list=[];
-function face(pts,color,plane,detail=false){
+function face(pts,color,plane,detail=false,self=false){
  const a=pts.map(cam),xy=polygon(a,true);
  if(xy.length<3||xy.every(q=>q[0]<view.left)||xy.every(q=>q[0]>view.right)||xy.every(q=>q[1]<view.top)||xy.every(q=>q[1]>view.bottom))return;
  const z=plane?cam(plane)[2]:a[0][2];
- list.push({z,xy,color});
+ list.push({z,xy,color,self});
  if(!detail&&quality&&z<610&&pts.length<=4&&forestSurfaces.has(color)){
   forestTexture(pts,forestSurfaces.get(color),quality,(patch,tint)=>face(patch,tint,null,true));
  }
@@ -997,7 +1094,11 @@ for(let z of [0,90]){
  openWall('y',190,12,160,570,z,[290,435]);
  openWall('y',738,12,160,570,z,[290,435]);
 }box(202,162,85,738,195,90,wood);box(202,195,85,580,335,90,wood);box(700,195,85,738,335,90,wood);box(202,335,85,738,558,90,wood);box(440,558,90,520,570,180,wood);box(245,207,0,360,269,35,wood);box(589,205,0,689,327,8,wood);
-for(let i=0;i<10;i++){let y=321-i*14;box(590,y,0,690,y+14,(i+1)*9,wood)}
+for(let i=0;i<10;i++){
+ const y=321-i*14,z=(i+1)*9;
+ box(590,y,0,690,y+14,z,['#895133','#74482e',i%2?'#ce935a':'#d99d62']);
+ box(590,y+12,z,690,y+14,z+.25,['#ffdb93','#bf8854','#f8c980']);
+}
 box(245,397,90,340,450,105,['#77785c','#64644b','#b0aa83']);box(248,400,105,337,447,111,['#b1aa83','#a39a74','#d6cfaa']);box(250,401,111,276,444,117,['#d6cfaa','#bcb592','#e4dfc4']);
 box(385,397,90,480,450,105,['#77785c','#64644b','#b0aa83']);box(388,400,105,477,447,111,['#688f9a','#547986','#82a8b0']);box(390,401,111,416,444,117,['#d6cfaa','#bcb592','#e4dfc4']);
 if(quality&&Math.hypot(p.x-470,p.y-360)<620){
@@ -1071,12 +1172,14 @@ for(const tree of trees){
  const reach=quality?ht*.27*(1-light.darkness):0;
  const shadow=pineDirections.map(([u,v])=>[x+size*29*u+reach*(v+1)*.52,y+size*21*v+reach*(v+1)*.55,.15]);
  face(shadow,night?'#0c182344':'#16312166');
- const w=5*size,frontY=dy>0?y-w:y+w,frontX=dx>0?x-w:x+w;
+ const corridor=camera.back?Math.hypot(side,Math.max(0,forward-camera.back,-forward)):distance;
+ const trunk=camera.back?followBlend((corridor-10)/24):1;
+ const w=5*size*trunk,frontY=dy>0?y-w:y+w,frontX=dx>0?x-w:x+w;
  if(Math.abs(dy)>w)face([[x-w,frontY,0],[x+w,frontY,0],[x+w,frontY,ht*.48],[x-w,frontY,ht*.48]],'#905f38');
  if(Math.abs(dx)>w)face([[frontX,y-w,0],[frontX,y+w,0],[frontX,y+w,ht*.48],[frontX,y-w,ht*.48]],'#67442c');
  // The player can walk through a pine. Pull the nearest branches aside
  // gradually instead of letting the camera enter a solid green triangle.
- const clearance=Math.max(0,Math.min(1,(distance-12)/64));
+ const clearance=Math.max(0,Math.min(1,(corridor-12)/64));
  if(!clearance)continue;
  const wind=quality&&!forestStill()&&distance<680?Math.sin(t*1.7+x*.012+y*.009)*size*2*Math.min(clearance,(680-distance)/120):0;
  for(let n=2;n>=0;n--){
@@ -1129,15 +1232,39 @@ if(Math.hypot(p.x-15200,p.y-11100)<11000){
  const outer=ring(47,.8),inner=ring(34,1);
  for(let i=0;i<20;i++){let j=(i+1)%20;face([outer[i],outer[j],inner[j],inner[i]],i%2?'#76684d':'#88775b')}
  face(inner,'#242821');
-}drawAllAllies(face,camera);drawForestLights(face,box,light,quality);worldPixels(list,view);
+}drawAllAllies(face,camera);drawForestLights(face,box,light,quality);worldPixels(list,view,camera.hero);
 if(light.darkness){g.fillStyle='rgba(20,25,55,'+(.18*light.darkness)+')';g.fillRect(0,0,1000,580)}
 forestPrecipitation();
-if(camera.back<=74){if(forestReach())drawReach();else drawHeldBow()}
+if(camera.hero<1){
+ g.save();g.globalAlpha=1-camera.hero;
+ if(forestReach())drawReach();else drawHeldBow();
+ g.restore();
+}
 };
 
 let touches=new Map(),pinchBase=null,pinched=false,pinchLast=null;
 c.addEventListener('pointerdown',e=>{if(mineOpen||e.pointerType!=='touch')return;e.stopImmediatePropagation();c.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()];pinchBase=pinchLast=Math.hypot(a.x-b.x,a.y-b.y);pinched=false}},true);
-c.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;e.stopImmediatePropagation();let old=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){let [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchBase!==null&&!pinched&&Math.abs(d-pinchBase)>28){window.thirdPerson=false;window.firstPerson=d>pinchBase;pinched=true;pinchLast=d}else if(pinched&&pinchLast>0&&d>0){worldZoom=clampZoom(worldZoom*d/pinchLast);pinchLast=d}}else if(window.firstPerson&&!pinched){turn((e.clientX-old.x)*.00008*forestOptions.sensitivity);lookPitch((old.y-e.clientY)*.00008*forestOptions.sensitivity)}},true);
+c.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;
+ e.stopImmediatePropagation();
+ const old=touches.get(e.pointerId);
+ touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(touches.size===2){
+  const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(pinchBase!==null&&!pinched&&Math.abs(d-pinchBase)>28){
+   pinched=true;
+   if(!window.thirdPerson){window.firstPerson=d>pinchBase;pinchLast=d;return}
+  }
+  if(pinched&&pinchLast>0&&d>0){
+   if(window.thirdPerson)changeFollowDistance(forestOptions.distance*pinchLast/d);
+   else worldZoom=clampZoom(worldZoom*d/pinchLast);
+   pinchLast=d;
+  }
+ }else if(window.firstPerson&&!pinched){
+  turn((e.clientX-old.x)*.00008*forestOptions.sensitivity);
+  lookPitch((old.y-e.clientY)*.00008*forestOptions.sensitivity);
+ }
+},true);
 function release(e){
  // Mine gestures belong to the mine, which has its own pointerup handler.
  if(!touches.delete(e.pointerId))return;
@@ -1431,7 +1558,11 @@ const previousAct=act;
 act=function(){
  if(s.hp<=0)return;
  let node=resources.find(r=>r.type!=='sand'&&r.left>0&&dist(r,p)<95);
- if(node){node.left--;return mineYield(node.type,say)}
+ if(node){
+  const gather=()=>{if(node.left>0&&dist(node,p)<95){node.left--;mineYield(node.type,say)}};
+  if(!trailBefore('Собрать ресурс',gather))gather();
+  return;
+ }
  
  
  return previousAct();
@@ -2199,6 +2330,7 @@ function pickUpBench(){
  if(gamePaused||!invPanel.hidden||s.hp<=0)return;
  const target=nearbyPlaceable();
  if(!target){say('Подойди к предмету, который хочешь убрать.');return}
+ if(target.kind==='station'&&stationCells(stationsPlaced[target.index]).some(([i,j])=>friendLocked(i,j)))return say('Это часть защищённого проекта.');
  if(target.kind==='station'&&nonemptyChest(stationsPlaced[target.index]))return say('Сначала забери вещи из сундука.');
  if(target.kind==='station')stationsPlaced.splice(target.index,1);else placedTorches.splice(target.index,1);
  crafted[target.type]=(crafted[target.type]||0)+1;
@@ -2442,6 +2574,7 @@ function closeToDoor(){
 }
 function toggleNearbyDoor(){
  if(!closeToDoor())return false;
+ if(!doorOpen&&trailBefore('Открыть дверь',()=>{if(!doorOpen)toggleNearbyDoor()}))return true;
  doorOpen=!doorOpen;mainDoorManualUntil=t+15;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true;
 }
 const actBeforeDoorPriority=act;
@@ -2620,10 +2753,21 @@ drawFeed=function(){
 };
 document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>{lastCameraTick=performance.now();paintCameraControls();drawFeed()}));
 </script><script>
-let worldZoom=1;
+let worldZoom=1,followSaveTimer;
+function saveDisplayPreferences(){
+ clearTimeout(followSaveTimer);followSaveTimer=null;
+ try{localStorage.setItem('forest-display-v1',JSON.stringify(forestOptions))}
+ catch{say('Настройки действуют до закрытия страницы.')}
+}
+function changeFollowDistance(n){
+ forestOptions.distance=clampFollow(n);
+ clearTimeout(followSaveTimer);
+ followSaveTimer=setTimeout(saveDisplayPreferences,300);
+}
+addEventListener('pagehide',()=>{if(followSaveTimer)saveDisplayPreferences()});
 function levelForestView(){
  if(mineOpen||startMenuOpen||gamePaused)return;
- window.viewPitch=0;worldZoom=1;window.firstPerson=true;window.thirdPerson=false;
+ window.viewPitch=0;worldZoom=1;setForestView('first');
 }
 el('levelView').onclick=levelForestView;
 const cameraZoom=[1,1,1];
@@ -2631,7 +2775,10 @@ function clampZoom(value){return Math.max(.65,Math.min(24,value))}
 function zoomStep(value,delta){return clampZoom(value*Math.exp(-Math.sign(delta)*.25))}
 c.addEventListener('wheel',e=>{
  if(gamePaused||e.ctrlKey||e.metaKey)return;
- e.preventDefault();if(mineOpen)mineZoom=zoomStep(mineZoom,e.deltaY);else worldZoom=zoomStep(worldZoom,e.deltaY);
+ e.preventDefault();
+ if(mineOpen)mineZoom=zoomStep(mineZoom,e.deltaY);
+ else if(window.thirdPerson)changeFollowDistance(forestOptions.distance+Math.sign(e.deltaY)*12);
+ else worldZoom=zoomStep(worldZoom,e.deltaY);
 },{passive:false});
 el('feed').addEventListener('wheel',e=>{
  e.preventDefault();cameraZoom[cam]=zoomStep(cameraZoom[cam],e.deltaY);drawFeed();
@@ -2691,7 +2838,12 @@ window.updateVisitors=dt=>{
 };
 </script><script>
 let followedFriend=null;
-const friendName=id=>String(id).slice(0,3).toUpperCase();
+function friendName(id){
+ const author=id===roomId?world?.author:remoteFigures.find(a=>a.id===id)?.author;
+ const board=world?.cargo?.friends;
+ const entry=board?.profiles.find(p=>p.id===(id===roomId?board.me:author));
+ return entry?.name||String(id).slice(0,3).toUpperCase();
+}
 function followFriend(id){
  followedFriend=followedFriend===id?null:id;
  if(followedFriend){
@@ -2911,7 +3063,7 @@ function allyFigures(){
 }
 function drawAllAllies(face,camera){
  const cast=allyFigures().slice();
- if(camera?.back>74)cast.push({x:p.x,y:p.y,z:(p.z||0)+jumpHeight,heading:angle,self:true});
+ if(camera?.hero>0)cast.push({x:p.x,y:p.y,z:(p.z||0)+jumpHeight,heading:angle,self:true});
  for(const a of cast){
   const distance=Math.hypot(a.x-p.x,a.y-p.y);
   // Never draw the inside of a teammate's head around the camera.
@@ -2919,7 +3071,7 @@ function drawAllAllies(face,camera){
   if(camera?.back&&Math.hypot(a.x-camera.x,a.y-camera.y)<20)continue;
   const z=a.z||0,x=a.x,y=a.y;
  const cs=Math.cos(a.heading||0),sn=Math.sin(a.heading||0);
- function avatarFace(pts,col){face(pts.map(([X,Y,Z])=>[x+(X-x)*cs-(Y-y)*sn,y+(X-x)*sn+(Y-y)*cs,Z]),a.flashUntil>performance.now()?'#f05248':col)}
+ function avatarFace(pts,col){face(pts.map(([X,Y,Z])=>[x+(X-x)*cs-(Y-y)*sn,y+(X-x)*sn+(Y-y)*cs,Z]),a.flashUntil>performance.now()?'#f05248':col,null,false,!!a.self)}
   function block(l,b,h,L,B,H,c){
    avatarFace([[l,b,h],[L,b,h],[L,b,H],[l,b,H]],c[0]);
    avatarFace([[L,B,h],[l,B,h],[l,B,H],[L,B,H]],c[1]);
@@ -3169,8 +3321,11 @@ const actBeforeFields=act;
 act=function(){
  const f=nearbyField();
  if(f&&s.hp>0){
+  if(friendLocked(cellOf(f.x),cellOf(f.y)))return say('Это грядка защищённого проекта.');
   if(f.planted&&t>=f.readyAt){
-   say(harvestFields([f]));return;
+   const gather=()=>{if(nearbyField()===f&&f.planted&&t>=f.readyAt)say(harvestFields([f]))};
+   if(!trailBefore('Собрать урожай',gather))gather();
+   return;
   }
   if(f.planted){say('Урожай ещё растёт.');return}
   if(seedCount>0){seedCount--;sowField(f);say('Грядка посажена.');return}
@@ -3457,11 +3612,12 @@ function updateRoster(){
  if(!active){rosterStamp='';roomRoster.replaceChildren();return}
  const peers=roomRole==='guest'?remoteFigures.map(v=>v.id):[...roomPeers.keys()];
  const ids=[roomId,...new Set(peers.filter(id=>typeof id==='string'&&id!==roomId&&!id.startsWith('bot-')).sort())];
- const stamp=JSON.stringify(ids);
+ const stamp=JSON.stringify([ids,ids.map(friendName)]);
  if(stamp===rosterStamp)return;
  rosterStamp=stamp;
  const count=document.createElement('strong');count.textContent='Игроки · '+ids.length;
  roomRoster.replaceChildren(count);
+ window.friendsRefresh?.();
  for(const id of ids){
   const tag=document.createElement('span');
   if(id===roomId)tag.className='me';
@@ -3490,7 +3646,7 @@ const shareRoom=document.createElement('button');shareRoom.textContent='Скоп
 const roomMenu=document.createElement('button');roomMenu.id='roomMenu';roomMenu.textContent='Меню';roomBar.append(roomMenu);
 function refreshRoomBar(){
  roomBar.scrollLeft=0;
- drawRadio();updateRoster();
+ drawRadio();updateRoster();window.friendsRefresh?.();
  roomBar.hidden=false;
  roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?(world?.number?'Комната №'+world.number+(localRoomName(roomCode)?' · '+localRoomName(roomCode):''):'Код комнаты · '+roomCode):'Игра без комнаты';
  createRoomBarButton.hidden=!!roomReady;
@@ -3883,9 +4039,20 @@ function recoverWorld(w){
  applyWorld(mergeEdits(w,w.base,pending));
  journalWorld(w,localEdits(w,worldRows()));
 }
+function cameraSave(){
+ return {worldZoom,firstPerson:window.firstPerson,thirdPerson:!!window.thirdPerson,viewPitch:window.viewPitch||0};
+}
+function restoreCamera(save){
+ window.firstPerson=save.firstPerson!==false;
+ window.thirdPerson=window.firstPerson&&save.thirdPerson===true;
+ window.walkAngle=Number.isFinite(save.walkAngle)?save.walkAngle:angle;
+ window.viewPitch=Number.isFinite(save.viewPitch)?Math.max(-.72,Math.min(.72,save.viewPitch)):0;
+ worldZoom=Number.isFinite(save.worldZoom)?clampZoom(save.worldZoom):1;
+ lastFollow=null;
+}
 function savePlayer(w){
  try{
-  localStorage.setItem(worldKey(w),JSON.stringify({byNumber:w.code.startsWith('@'),p,s,angle,chapter,inv,farm,crafted,seedCount,hunger,bones,eyes,webs,rotten,t,pending:w.pending,claimed:w.claimed}));
+  localStorage.setItem(worldKey(w),JSON.stringify({byNumber:w.code.startsWith('@'),p,s,angle,...cameraSave(),chapter,inv,farm,crafted,seedCount,hunger,bones,eyes,webs,rotten,t,pending:w.pending,claimed:w.claimed,draft:w.ownDraft||{parts:blueprint,x:planOrigin?.i,y:planOrigin?.j}}));
   lastForestSave=performance.now();
   if(w.playerError){w.playerError='';paintRoomStatus()}
   return true;
@@ -3895,8 +4062,8 @@ function loadPlayer(w){
  let data;
  try{data=JSON.parse(localStorage.getItem(worldKey(w)))}catch{}
  if(!data)return;
- w.pending=data.pending;w.claimed=data.claimed;
- p=data.p;s=data.s;angle=data.angle;chapter=data.chapter;inv=data.inv;farm=data.farm;crafted=data.crafted;
+ w.pending=data.pending;w.claimed=data.claimed;restorePlan(data.draft);
+ p=data.p;s=data.s;angle=data.angle;restoreCamera(data);chapter=data.chapter;inv=data.inv;farm=data.farm;crafted=data.crafted;
  seedCount=data.seedCount;hunger=data.hunger;bones=data.bones;eyes=data.eyes;webs=data.webs;rotten=data.rotten;t=data.t;
  recoverCampusPosition();
  upstairs=p.z>=70;
@@ -3986,6 +4153,20 @@ function readCells(data){return new Map(data.cells.map(r=>[cellKey(r),r]))}
 function notifyWorld(w){
  roomSend({type:'revision',id:roomId,version:w.version});
 }
+// The project owner can revoke access while an edit is travelling. Reverse the
+// local building cost once, before replacing the optimistic row with the saved one.
+function undoProjectCost(before,after){
+ const parts=r=>!r?[]:typeof r[2]==='boolean'?[r[2]&&'floor',r[3]&&'roof',r[4]].filter(Boolean):
+  isFurniture(r[2])?[r[2]]:[];
+ const old=parts(before),now=parts(after);
+ const tile=atTile(...(before||after).slice(0,2));
+ for(const k of now)if(!old.includes(k)){
+  if(tile?.savedBoard?.[k]){delete tile.savedBoard[k];s.buildCredit=(s.buildCredit||0)+3;continue}
+  if(tile?.paid?.[k]){delete tile.paid[k];s.buildCredit=(s.buildCredit||0)-1}
+  changeProgress(planTools[k][1],1);
+ }
+ for(const k of old)if(!now.includes(k)&&stockProgress(planTools[k][1])>0)changeProgress(planTools[k][1],-1);
+}
 async function flushWorld(leaving=false){
  const w=world;
  if(!w?.base)return;
@@ -4030,8 +4211,16 @@ async function flushWorld(leaving=false){
       }
      }
     }
+    if(data.blocked?.length){
+     for(const id of data.blocked){
+      if(w.base.has(id)||current.has(id))undoProjectCost(w.base.get(id),current.get(id));
+      if(base.has(id))merged.set(id,base.get(id));else merged.delete(id);
+     }
+     w.conflict=true;say('Правка защищённого участка отменена.');
+    }
     if(buildDelta(current,merged).length)applyWorld(merged);
-    const refused=op==='patch'&&data.conflict&&data.version===w.version;
+    if(data.blocked?.length)savePlayer(w);
+    const refused=op==='patch'&&data.conflict&&!data.blocked?.length&&data.version===w.version;
     w.base=base;w.version=data.version;
     receiveCargo(w,data.cargo);
     if(refused)throw Error('refused');
@@ -4342,7 +4531,7 @@ async function enterWorld(code){
   if(!roomReady)throw Error('connection');
   world=w;roomCode=w.code;roomJoined=true;
   if(code){
-   resetBeforeForestSave();
+   resetBeforeForestSave();restorePlan(null);
    if(!loadPlayer(w))w.arrival={x:p.x,y:p.y,until:performance.now()+3500};
    for(let i=fields.length-1;i>=0;i--)if(fields[i].garden)fields.splice(i,1);
   }
@@ -4356,13 +4545,14 @@ async function enterWorld(code){
 }
 
 function closeRoom(){
+ window.dismissTrail?.();
  reportAttendance(true);endRadio();
  followedFriend=null;el("friendMap").hidden=true;el("friendList").replaceChildren();
  if(world){
   visitors=[];spiders=[];
   roomSend({type:'left',id:roomId});
   clearTimeout(world.reconnectTimer);
-  savePlayer(world);world=null;refreshExchange();closeInventory();paintRoomStatus();activeChest=null;
+  savePlayer(world);el('friendsHub')?.close();world=null;refreshExchange();closeInventory();paintRoomStatus();activeChest=null;
   restoreForestRun();paintInventory();paintTrades();paintHunger();
  }
  if(roomRole==='guest'&&roomJoined){activeChest=null;restoreForestRun();paintInventory();paintTrades()}
@@ -4816,6 +5006,7 @@ function houseContains(x,y,margin=15){
 
 function togglePlayerHouseDoor(){
  if(!playerHouse||Math.hypot(p.x-(playerHouse.x+110),p.y-(playerHouse.y+playerHouseHeight))>82)return false;
+ if(!playerHouse.open&&trailBefore('Открыть дверь',()=>{if(playerHouse&&!playerHouse.open)togglePlayerHouseDoor()}))return true;
  if(playerHouse.open){
   if(overlaps(p.x,p.y,11,playerHouse.doorWall)){say('Отойди от двери, чтобы закрыть её.');return true}
   if(!walls.includes(playerHouse.doorWall))walls.push(playerHouse.doorWall);
@@ -5423,6 +5614,7 @@ playerVillageHouse=function(){
 };
 toggleVillageDoor=function(h){
  if(!h)return;
+ if(!h.open&&trailBefore('Открыть дверь',()=>{if(!h.open&&nearbyVillageDoor()===h)toggleVillageDoor(h)}))return;
  if(h.open){if(overlaps(p.x,p.y,11,h.doorWall)){say('Отойди от двери.');return}if(!walls.includes(h.doorWall))walls.push(h.doorWall)}
  else{const i=walls.indexOf(h.doorWall);if(i>=0)walls.splice(i,1)}
  h.open=!h.open;h.manualUntil=t+15;say(h.open?'Дверь открыта.':'Дверь закрыта.');
@@ -5908,6 +6100,7 @@ function summaryPlan(){
  if(!draft&&todo.length)el('planInfo').append(Object.assign(document.createElement('small'),{textContent:'В рюкзаке / осталось поставить'}));
 }
 function refreshPlanPanel(){
+ window.showProjectTools?.();
  const draft=siteMode==='draft',guided=siteMode==='guide';
  const garden=siteMode==='garden';
  el('planTitle').textContent=garden?'Сад и огород':'Дом';
@@ -5930,8 +6123,14 @@ function refreshPlanPanel(){
   guided?'Голубым показано, что осталось поставить. Нажимай на детали по одной. «Привязать ко мне» переносит только чертёж.':
   'Выбери деталь и нажми на клетку. Одна доска за пол, стену или крышу. Для пробной расстановки открой «Прототип».';
  if(draft||guided)summaryPlan();
+ if(world?.ownDraft){
+  el('planTitle').textContent='Общий проект';
+  el('moveSketch').hidden=el('playBuild').hidden=true;
+  el('houseHelp').textContent='Строим сообща. Голубые детали ещё нужны. Твой личный чертёж сохранён отдельно.';
+ }
 }
 function switchSite(mode,k='wall'){
+ if(world?.ownDraft&&mode!=='guide')leaveSharedPlan();
  showModel(false);
  if(mode==='guide'&&!blueprint.length){switchSite('draft');siteMessage('Пока чертёж пуст. Нарисуй дом на синей сетке.');return}
  siteMode=mode;lotHover=null;
@@ -5982,8 +6181,11 @@ function planArt(ctx,x,y,parts,ghost=false){
 }
 function doorAxis(b){
  if(b.k!=='door'||b.v!=null)return !!b.v;
- const solid=(x,y)=>blueprint.some(a=>a.i===x&&a.j===y&&(a.k==='wall'||a.k==='glass'));
- const i=b.i-(siteMode==='draft'?0:planOrigin.i),j=b.j-(siteMode==='draft'?0:planOrigin.j);
+ return draftDoor(siteMode==='draft'?b:{...b,i:b.i-planOrigin.i,j:b.j-planOrigin.j},blueprint);
+}
+function draftDoor({i,j,v},parts){
+ if(v!=null)return !!v;
+ const solid=(x,y)=>parts.some(a=>a.i===x&&a.j===y&&(a.k==='wall'||a.k==='glass'));
  return !!((solid(i,j-1)||solid(i,j+1))&&!solid(i-1,j)&&!solid(i+1,j));
 }
 
@@ -6102,8 +6304,12 @@ function dragModel(e){
  modelAngle=modelDrag.a-(e.clientX-modelDrag.x)*Math.PI*2/plot.clientWidth;paintModel();
 }
 function paintModel(){
- const ctx=plot.getContext('2d'),cs=Math.cos(modelAngle),sn=Math.sin(modelAngle);
- const points=blueprint.flatMap(b=>cellsFor(b.i,b.j,b.k,b.v));
+ renderBlueprint(plot,blueprint,modelAngle,modelCut);
+}
+function renderBlueprint(surface,parts,angle,cut){
+ const ctx=surface.getContext('2d'),cs=Math.cos(angle),sn=Math.sin(angle);
+ ctx.setTransform(surface.width/1100,0,0,surface.height/900,0,0);
+ const points=parts.flatMap(b=>cellsFor(b.i,b.j,b.k,b.v));
  if(!points.length)return;
  const xs=points.map(a=>a[0]),ys=points.map(a=>a[1]);
  const left=Math.min(...xs),right=Math.max(...xs),back=Math.min(...ys),front=Math.max(...ys);
@@ -6133,7 +6339,7 @@ function paintModel(){
  block(left-.36,back-.36,-.09,right+1.36,front+1.36,0,'#52713b','#385933','#82ad60');
  const cells=[];
  for(let j=back;j<=front;j++)for(let i=left;i<=right;i++){
-  const items=draftsAt(i,j);
+  const items=parts.filter(b=>covers(b,i,j));
   const layer=items.find(b=>layers(b.k)===1);
   cells.push({i,j,items,layer,d:(i-cx)*sn+(j-cy)*cs});
   flat(i,j,i+1,j+1,.001,(i+j)%2?'#7fa95c':'#84b25d','#3e66384a');
@@ -6147,7 +6353,7 @@ function paintModel(){
   if(b){
    const {k}=b;
    const edge=((sn>0&&i===right)||(sn<0&&i===left)||(cs>0&&j===front)||(cs<0&&j===back));
-   const low=modelCut&&edge;
+   const low=cut&&edge;
    if(k==='pine'){
     box(.43,.43,0,.57,.57,1.2,'#895034','#6b422c','#c67942');
     for(let n=0;n<3;n++){
@@ -6173,7 +6379,7 @@ function paintModel(){
      box(0,0,1.48,1,1,1.66,'#a46839','#84522f','#e5ae73');
     }
    }else if(k==='door'){
-    const door=(u,v,z,U,V,Z,...colors)=>doorAxis(b)?box(v,u,z,V,U,Z,...colors):box(u,v,z,U,V,Z,...colors);
+    const door=(u,v,z,U,V,Z,...colors)=>draftDoor(b,parts)?box(v,u,z,V,U,Z,...colors):box(u,v,z,U,V,Z,...colors);
     for(const a of [0,.91])door(a,.4,.06,a+.09,.6,low?.43:1.66,'#62351e','#532914','#b57334');
     if(!low){
      door(.09,.43,.06,.91,.57,1.55,'#d88b39','#b35c1c','#f5c778');
@@ -6202,10 +6408,11 @@ function paintModel(){
     for(let f=0;f<3;f++)flat(i+.20,j+.24+f*.18,i+.80,j+.33+f*.18,.874,'#697579');
    }
   }
-  if(!modelCut&&items.some(b=>b.k==='roof'))box(-.01,-.01,1.66,1.01,1.01,1.8,'#ae4a30','#8f3a2a','#df7446');
+  if(!cut&&items.some(b=>b.k==='roof'))box(-.01,-.01,1.66,1.01,1.01,1.8,'#ae4a30','#8f3a2a','#df7446');
  }
+ if(surface!==plot)return;
  ctx.fillStyle='#c0e8f0';ctx.font='bold 26px system-ui';ctx.textAlign='center';
- ctx.fillText(width+' × '+depth+'  ·  '+(modelCut?'Вид внутри':'Вид снаружи'),550,849);
+ ctx.fillText(width+' × '+depth+'  ·  '+(cut?'Вид внутри':'Вид снаружи'),550,849);
 }
 
 function updateWall(b){
@@ -6495,6 +6702,7 @@ el('muralSave').onclick=()=>{
  if(wall!==current||wall.part!=='wall'||!sameRow(wall.art,original)||!canRepaint(wall.art)){
   artHint('Стена изменилась. Открой её заново, чтобы увидеть изменения друга.');return;
  }
+ if(wall.building===undefined&&friendLocked(wall.i,wall.j))return artHint('Проект защищён. Попроси автора добавить тебя в команду.');
  if(pixels===artBlank)delete wall.art;
  else wall.art=[pixels,roomRole&&original?original[1]:muralOwner(),el('allowArt').checked];
  const first=!s.firstArt&&wall.art&&pixels!==original?.[0];
@@ -6619,7 +6827,7 @@ function openLot(k='wall',mode='direct'){
  else if(k==='wall'&&mode!=='intro'&&plotTerrain(cellOf(p.x),cellOf(p.y))==='home')siteMessage('Для стройки выйди на поляну. Здесь можно нарисовать «Прототип».');
 }
 el('planDone').onclick=()=>siteDialog.close();
-siteDialog.onclose=()=>{if(world)flushWorld();keys={};last=performance.now();saveForestRun();c.focus({preventScroll:true})};
+siteDialog.onclose=()=>{leaveSharedPlan();if(world)flushWorld();keys={};last=performance.now();saveForestRun();c.focus({preventScroll:true})};
 function furnitureAt(i,j){
  return stationsPlaced.find(a=>(a.z||0)<15&&stationCells(a).some(([x,y])=>x===i&&y===j));
 }
@@ -6671,6 +6879,8 @@ function placeTile(i,j,k=selectedPart,orientation=k==='bed'?bedVertical:vertical
  if(field?!canPlaceInField():!siteDialog.open||i<lotX||j<lotY||i>=lotX+11||j>=lotY+9)return;
  const x=midCell(i),y=midCell(j),key=lotKey(i,j);
  const b=atTile(i,j)||{i,j},item=furnitureAt(i,j);
+ const occupied=k==='remove'&&item?stationCells(item):cellsFor(i,j,k,orientation);
+ if(occupied.some(([u,v])=>friendLocked(u,v)))return siteMessage('Проект защищён. Попроси автора добавить тебя в команду.');
  const patch=fields.find(a=>a.garden&&a.x===x&&a.y===y);
  if(k==='remove'&&patch){
   if(patch.planted&&t>=patch.readyAt)return siteMessage('Сначала собери урожай кнопкой действия у грядки.');
@@ -6872,6 +7082,12 @@ function nearbyHouseUse(){
  return best;
 }
 function useHouseThing({kind,a}){
+ const prompt=kind==='door'&&!a.open?'Открыть дверь':kind==='chest'?'Открыть сундук':kind==='sand'?'Собрать песок':'';
+ if(prompt&&trailBefore(prompt,()=>{
+  const current=nearbyHouseUse();
+  if(current?.a===a&&current.kind===kind&&(kind!=='door'||a.part==='door'&&!a.open))useHouseThing(current);
+  else say('Здесь уже что-то изменилось. Посмотри ещё раз.');
+ }))return;
  if(kind==='door'){
   const x=midCell(a.i),y=midCell(a.j),dx=a.vertical?5:28,dy=a.vertical?28:5;
   if(a.open&&[p,...spiders,...visitors].some(v=>!v.climb&&overlaps(v.x,v.y,15,[x-dx,y-dy,x+dx,y+dy])))return say('В проёме кто-то стоит.');
@@ -6960,7 +7176,7 @@ function showExchange(){
  give.onchange();
 }
 function refreshCargo(){
- refreshExchange();
+ refreshExchange();window.friendsRefresh?.();
  if(!invPanel.hidden&&invPage==='exchange')showExchange();
  if(!invPanel.hidden&&invPage==='chest')showChest();
 }
@@ -6979,6 +7195,7 @@ function requestCargo(details,reserve){
 function receiveCargo(w,cargo){
  if(!cargo)return;
  w.cargo=cargo;
+ if(w===world)updateRoster();
  const pending=w.pending,receipt=cargo.receipt;
  if(pending&&receipt&&receipt.seq>=pending.seq){
   const result=receipt.id===pending.id?receipt.result:'stale';
@@ -6987,6 +7204,9 @@ function receiveCargo(w,cargo){
   w.pending=null;
   const success={put:'Предмет в сундуке.',take:'Предмет в рюкзаке.',offer:'Предложение отправлено.',accept:'Обмен завершён.',decline:'Предложение отклонено.',cancel:'Предложение отменено.'};
   w.itemNote=({ok:success[pending.kind],closed:'Предложение уже закрыто.',empty:'Последний предмет уже забрали.',missing:'Сундук убрали.',full:'Нет места в сундуке.'})[result]||'Действие отменено. Проверь содержимое.';
+ }
+ if(pending&&!w.pending&&pending.kind.startsWith('friend')){
+  w.socialResult={kind:pending.kind,result:receipt?.id===pending.id?receipt.result:'stale'};w.itemNote='';
  }
  const received=[];
  w.claimed??={};
@@ -7250,7 +7470,7 @@ function growPines(){
 function openGarden(){openLot('crop','garden')}
 function harvestFields(patches){
  let n=0;
- for(const f of patches)if(f.planted&&t>=f.readyAt){f.planted=false;n++}
+ for(const f of patches)if(f.planted&&t>=f.readyAt&&!friendLocked(cellOf(f.x),cellOf(f.y))){f.planted=false;n++}
  if(!n)return 'Пока нет спелых плодов.';
  const fruit=n*(s.trade==='farmer'?3:2);
  s.fruit=(s.fruit||0)+fruit;seedCount+=2*n;markWorldEdit();
@@ -7275,6 +7495,7 @@ function gardenResult(message){
  siteMessage(message);refreshGarden();paintLot();saveForestRun();
 }
 function gardenAction(i,j){
+ if(friendLocked(i,j))return siteMessage('Эта клетка в защищённом проекте.');
  const f=patchAt(i,j);
  if(f?.planted){
   if(t>=f.readyAt)return gardenResult(harvestFields([f]));
@@ -7380,7 +7601,12 @@ el('objective').onclick=()=>{
  el('journal').showModal();
 };
 function chopTree(a){
+ if(a.garden&&friendLocked(cellOf(a.x),cellOf(a.y)))return say('Эта ёлка в защищённом проекте.');
  if(a.grownAt>t)return say('Ёлка растёт. Ещё '+Math.ceil(a.grownAt-t)+' с.');
+ if(trailBefore('Срубить дерево',()=>{
+  if(!a.cut&&trees.includes(a)&&dist(p,a)<=60)chopTree(a);
+  else say('Дерево уже срублено или далеко.');
+ }))return;
  const n=(s.trade==='logger'?5:3)+(crafted.axe?1:0);
  a.cut=true;markWorldEdit();awardMission('tree');s.wood+=n;seedCount++;say('Брёвна +'+n+' · семя +1. Посадить ёлку можно в меню стройки.');
 }
@@ -8459,7 +8685,7 @@ function saveForestRun(){
  if(world)return savePlayer(world);
  if(roomRole==='guest')return;
  try{
-  const save={version:1,savedAt:Date.now(),p,s,t,chapter,upstairs,angle,worldZoom,firstPerson:window.firstPerson,walkAngle:window.walkAngle,viewPitch:window.viewPitch||0,
+  const save={version:1,savedAt:Date.now(),p,s,t,chapter,upstairs,angle,...cameraSave(),walkAngle:window.walkAngle,
    trees,animals,petIndex:animals.indexOf(pet),shadows,supplies,farm,inv,resources,canes,stationsPlaced,crafted,mobDrops,bones,rotten,eyes,webs,
    dugMines,activeMineIndex:dugMines.indexOf(activeMine),mineOpen,mineAngle,mineZoom,placedTorches,hunger,hungerClock,regenClock,lastSurvivalHit,seedCount,
    fields,playerHouse,fixedArt:fixedRows(),blueprint:{parts:blueprint,x:planOrigin?.i,y:planOrigin?.j},buildingTiles:[...tileMap.values()],villageHomes:villageHomes.map(h=>({x:h.x,y:h.y,open:h.open,manualUntil:h.manualUntil||0,playerWasInside:!!h.playerWasInside,playerDoorHold:!!h.playerDoorHold})),
@@ -8492,7 +8718,7 @@ function restoreForestRun(){
   mapWaypoint=save.mapWaypoint||null;if(Number.isFinite(save.destination))destination=save.destination;routeOn=!!save.routeOn;if(typeof save.worldMapView==='boolean')worldMapView=save.worldMapView;
   if(Array.isArray(save.cameraAngles))save.cameraAngles.forEach((v,i)=>{if(Number.isFinite(v)&&i<cameraAngles.length)cameraAngles[i]=v});
   if(Array.isArray(save.cameraZoom))save.cameraZoom.forEach((v,i)=>{if(Number.isFinite(v)&&i<cameraZoom.length)cameraZoom[i]=v});
-  if(typeof save.firstPerson==='boolean')window.firstPerson=save.firstPerson;if(Number.isFinite(save.walkAngle))window.walkAngle=save.walkAngle;if(Number.isFinite(save.viewPitch))window.viewPitch=Math.max(-.72,Math.min(.72,save.viewPitch));if(Number.isFinite(save.worldZoom))worldZoom=save.worldZoom;
+  restoreCamera(save);
   if(mineOpen){mineToolbar.hidden=true;mineToggleButton.hidden=false;mineToggleButton.textContent='⚒ Управление';updateMineInfo()}else{mineToolbar.hidden=true;mineToggleButton.hidden=true}
   recoverCampusPosition();loadedForestSave=true;return true;
  }catch(error){console.warn('Сохранение не удалось открыть.',error);return false}
@@ -8703,7 +8929,8 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Подходи вплотную к деревьям, ящикам и мебели. Справа появится нужное действие. Листай предметы внизу или нажимай цифры 1–9, чтобы сразу ими воспользоваться. Остальные кнопки в «Меню».'],
   view:['basics','Как повернуть и выровнять камеру','камера вид сверху вверх вниз горизонт обзор зум приближение прыжок масштаб чувствительность графика третьего лица','levelView',
    'Чтобы смотреть вверх и вниз, веди пальцем или мышью по игровому полю. На компьютере Q и Z поворачивают в стороны, пробел помогает прыгнуть.',
-   'Кнопка камеры или V меняет вид от первого и третьего лица. Для вида сверху сведи два пальца или открой «Меню» → «Вид сверху». Для приближения используй колёсико мыши. В «Меню» → «Графика и камера» настрой чувствительность и качество.',
+   'Кнопка камеры или V переключает вид. Жёлтая кнопка означает, что камера за спиной. У стен и на лестнице она подходит ближе, затем возвращается.',
+   'За спиной героя меняй расстояние двумя пальцами или колёсиком. В «Меню» → «Графика и камера» можно выбрать любой вид, включая вид сверху, настроить расстояние, чувствительность и качество.',
    'Потерял горизонт? Нажми «Выровнять вид» или цифру 0 над буквами. Вернутся обычный масштаб и взгляд прямо. Герой останется на месте.'],
   tree:['basics','Где взять дерево и доски','рубить срубить бревно лес дерево древесина материалы доска','planOpen',
    'Выйди из дома и подойди к взрослому дереву. Увидишь «Срубить дерево» — нажми «Действие» (E). Получишь брёвна и семя.',
@@ -8771,6 +8998,10 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'В домиках 1+2, ABC и H2O по 10 классов. Получай по 3 монеты за каждый новый класс. Прогресс по предметам отдельный. Кнопка «ABC · Английский» на карте ведёт сразу к словам.',
    'Войди, пройди к середине класса и нажми «Действие» (E). Выбери предмет и ответ. Если ошибёшься, прочитай подсказку и попробуй снова.',
    'За каждый новый урок получишь монету. Пройди четыре предмета, чтобы закончить класс и получить аптечку. Всего пять классов.'],
+  trail:['school','Как учить слова и считать по пути','английские слова три математика примеры вопрос дверь успехи родители отключить по пути','trailOpen',
+   'Открой «Меню» → «Учимся по пути». Посмотри три слова, затем попробуй перевести их в обе стороны. После трёх верных ответов подряд появится новое слово.',
+   'За игрой иногда появляется один вопрос перед открытием двери, сбором ресурсов или урожая. Можно пропустить его и продолжить игру.',
+   'В меню тренировки выбери предметы и частоту вопросов. В разделе «Мои успехи» можно показать взрослым выученные слова и результаты по математике.'],
   diary:['school','Где получить звёзды за тренировку','дневник школа повторить задания обучение награды семена','mapBtn',
    'В школе открой «Дневник». Столбцы показывают классы, строки — предметы. Галочка означает, что урок пройден.',
    'Нажми галочку и реши новое задание. За первую победу в каждой тренировке получишь звезду и семя. Собери все 20 звёзд!'],
@@ -8778,6 +9009,11 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'В меню выбери «Открытые комнаты». Рядом с номером видно, сколько игроков онлайн. Нажми «Войти». Код и разрешение не нужны.',
    'Нажми «Создать открытую комнату», чтобы начать с копии своих построек. Любой сможет войти, строить и пользоваться общими сундуками.',
    'Строка «Игроки» показывает всех в комнате. Твоя метка выделена. Метки друзей помогут найти их на карте и в рации.'],
+  journal:['online','Как показать достижение и строить по очереди','мир друзей дневник письмо подарок проект команда чертёж достижение почта профиль','',
+   'В открытой комнате нажми «Мир друзей» рядом со списком игроков. Выбери имя. Пусть друг один раз сделает то же самое в этой комнате.',
+   'Подойди к дому и выбери «Дневник» → «Показать достижение». Когда друг зайдёт, он увидит новость и сможет ответить.',
+   'В «Проектах» начни домик или поделись своим чертежом из «По плану». Открой «Кто может строить» и добавь друга. Он сможет ставить и разбирать детали.',
+   'В «Почте» выбери друга, фразу и проект. Приложи подарок, если хочешь. Друг сможет открыть письмо и продолжить стройку, даже когда ты выйдешь.'],
   team:['online','Как играть с помощником или вдвоём на одном компьютере','бот помощник игрок рядом второй клавиатура локально вместе','',
    'В стартовом меню выбери «Играть с помощником». Если игра уже идёт, открой «Меню» или «Вместе».',
    'Для двух игроков на одной клавиатуре выбери «Игрок рядом». Первый ходит клавишами W, A, S, D, второй — 8, 4, 2, 6 на цифровом блоке.',
@@ -9047,6 +9283,7 @@ main{max-width:none;padding:0}
 #hudBar button{width:44px;height:44px;padding:0}
 #hudBar button svg,#invOpen svg,#jumpBtn svg{width:23px;height:23px;flex:none}
 #hudBar #playMenu,#hudBar #fullView{width:auto;padding-inline:12px}
+#hudBar #cameraMode[aria-pressed=true]{color:#173729;background:#ffda8c;border-color:#ffc670}
 #hudBar #pauseBtn{font-size:0}
 #hudBar #pauseBtn:before{content:'Ⅱ';font:800 21px system-ui}
 #hudBar #pauseBtn[aria-pressed=true]:before{content:'▶'}
@@ -9150,7 +9387,7 @@ main{max-width:none;padding:0}
  stage.insertAdjacentHTML('beforeend','<div id="hudCorner"><div id="hudBar"></div><div id="playStats"></div></div><div id="actions"></div>');
  const overhead=document.createElement('button');
  overhead.id='overhead';overhead.textContent='Вид сверху';
- overhead.onclick=()=>{if(!mineOpen){window.thirdPerson=false;window.firstPerson=false;releaseWorldInput()}};
+ overhead.onclick=()=>{if(!mineOpen)setForestView('top')};
  document.querySelector('.controls').append(overhead);
  const menu=button('playMenu','Меню игры','M4 6h16M4 12h16M4 18h16','Меню');
  const screenButton=button('fullView','На весь экран','M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5','На весь экран');
@@ -9223,6 +9460,8 @@ main{max-width:none;padding:0}
   change.hidden=mineOpen;jump.disabled=mineOpen;
   const camera=(!window.firstPerson||window.thirdPerson)?'От первого лица · V':'От третьего лица · V';
   if(change.title!==camera){change.title=camera;change.setAttribute('aria-label',camera)}
+  const pressed=String(!!(window.firstPerson&&window.thirdPerson));
+  if(change.getAttribute('aria-pressed')!==pressed)change.setAttribute('aria-pressed',pressed);
   if(gamePaused||mineOpen||!townVisit.hidden)return;
   const text=actionLabel();
   if(action.textContent!==text)action.textContent=text;
@@ -9267,6 +9506,13 @@ main{max-width:none;padding:0}
 </style>
 <dialog id="displayOptions" aria-labelledby="visualTitle">
 <h2 id="visualTitle">Графика и камера</h2>
+<label for="viewMode">Положение камеры</label>
+<select id="viewMode"><option value="first">От первого лица</option><option value="follow">За спиной героя</option><option value="top">Вид сверху</option></select>
+<div id="followOptions" hidden>
+<label for="followRange">Расстояние <output id="followValue" for="followRange"></output></label>
+<input id="followRange" type="range" min="130" max="220" step="1">
+<p>Сведи пальцы, чтобы отдалить камеру, или разведи, чтобы приблизить. На компьютере используй колёсико.</p>
+</div>
 <label for="detailMode">Качество графики</label>
 <select id="detailMode"><option value="auto">Автоматически</option><option value="0">Низкое</option><option value="1">Среднее</option><option value="2">Высокое</option></select>
 <label for="lookSpeed">Чувствительность <output id="lookValue" for="lookSpeed"></output></label>
@@ -9277,18 +9523,26 @@ main{max-width:none;padding:0}
 <script>
 (()=>{
  const options=el('displayOptions'),detail=el('detailMode'),speed=el('lookSpeed');
+ const view=el('viewMode'),range=el('followRange');
+ function showDistance(){
+  el('followOptions').hidden=view.value!=='follow';
+  el('followValue').value=range.value<150?'Близко':range.value>185?'Далеко':'Среднее';
+ }
+ view.onchange=range.oninput=showDistance;
  const display=document.createElement('button');display.id='displayOpen';display.textContent='Графика и камера';
  document.querySelector('.controls').append(display);
  display.onclick=()=>{
   releaseWorldInput();detail.value=forestOptions.quality;speed.value=forestOptions.sensitivity;
+  view.value=!window.firstPerson?'top':window.thirdPerson?'follow':'first';
+  range.value=forestOptions.distance;showDistance();
   el('lookValue').value=speed.value+'%';options.showModal();
  };
  speed.oninput=()=>el('lookValue').value=speed.value+'%';
  el('displayDone').onclick=()=>{
   forestOptions.sensitivity=Number(speed.value);forestOptions.quality=detail.value;
-  renderSamples=renderCost=0;options.close();
-  try{localStorage.setItem('forest-display-v1',JSON.stringify(forestOptions))}
-  catch{say('Настройки действуют до закрытия страницы.')}
+  forestOptions.distance=clampFollow(Number(range.value));
+  setForestView(view.value);renderSamples=renderCost=0;options.close();
+  saveDisplayPreferences();saveForestRun();
  };
  options.onclose=()=>{last=performance.now();c.focus({preventScroll:true})};
  const packFilter=document.createElement('label');
@@ -9432,6 +9686,856 @@ main{max-width:none;padding:0}
  }
  setInterval(radar,180);
 })();
+</script>
+<style>
+#quickPlay #friendsMenu[hidden],#roomRoster #friendsOpen[hidden],#worksite #shareProject[hidden]{display:none!important}
+#roomRoster #friendsOpen,#playTools #friendsMenu,#worksite #shareProject{background:#ffda8c;color:#372713;border:1px solid #efbc61;font-weight:800}
+#roomRoster #friendsOpen{padding:5px 10px;min-height:32px;font-size:13px;border-radius:10px}
+#roomRoster #friendsOpen.news{background:#aaf4b4}
+#worksite #shareProject{margin-top:8px;width:100%}
+#friendsHub{box-sizing:border-box;width:min(636px,96vw);max-width:96vw;height:min(724px,94dvh);max-height:94dvh;padding:0;overflow:hidden;border:1px solid #78a795;border-radius:20px;color:#f6edd6;background:#102e27;font:15px/1.45 system-ui;text-align:left;box-shadow:0 12px 70px #02170f80}
+#friendsHub[open]{display:flex;flex-direction:column}
+#friendsHub::backdrop{background:#041b18a8}
+#friendsHub header{display:flex;align-items:center;padding:12px 16px;gap:12px;margin:0;background:#164338;position:relative}
+#friendsHub header svg{width:53px;height:53px;flex-shrink:0}
+#friendsHub h2,#friendsHub h3,#friendsHub p{margin:0}
+#friendsHub h2{color:#ffdc95;font-size:21px;line-height:1.2}
+#friendsHub header small{font-size:13px;color:#c3e9d8;display:block;margin-top:3px}
+#friendsHub #friendsClose{margin-left:auto;background:#0c322a;font-size:22px;width:44px}
+#friendsHub nav{display:grid;grid-template-columns:repeat(4,1fr);padding:6px;gap:4px;background:#0c2821}
+#friendsHub nav button{padding:4px;line-height:1.15;min-width:0;border-color:transparent;border-radius:9px}
+#friendsHub button,#friendsHub input,#friendsHub select{box-sizing:border-box;font:inherit;min-height:43px;max-width:100%;border:1px solid #53796c;border-radius:10px;padding:8px 11px;background:#234b41;color:#fff4d8;touch-action:manipulation}
+#friendsHub button{font-weight:700;font-size:14px}
+#friendsHub select,#friendsHub input{width:100%;font-size:16px;background:#0e302b}
+#friendsHub button[aria-pressed=true],#friendsHub .primary{background:#ffda8c;border-color:#ffc468;color:#382611}
+#friendsHub button:disabled{opacity:.55}
+#friendsHub button:hover{border-color:#ffdb91}
+#friendsHub button:focus-visible{outline:2px solid #ffdb91}
+#friendsHub #friendsNote{background:#2f5340;color:#ffe4ad;font-weight:600;padding:7px 14px;max-height:22dvh;overflow:auto}
+#friendsHub #friendsNote:empty{display:none}
+#friendBody{padding:14px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
+#friendBody>*{flex-shrink:0}
+#friendBody .card{padding:14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);background:#193e34;border:1px solid #406456;border-radius:15px;overflow-wrap:anywhere}
+#friendBody .new{border-color:#88d6a2;background:#214b39}
+#friendBody .intro{background:linear-gradient(125deg,#225747,#1e463c);border-color:#609a7a}
+#friendBody h3{font-size:17px;line-height:1.28}
+#friendBody small,#friendBody label{color:#bfdfd1;font-size:14px}
+#friendBody label{display:grid;gap:6px}
+#friendBody .line{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#friendBody .top{display:flex;align-items:center;gap:10px}
+#friendBody .top>div{flex:1}
+#friendBody .top small{display:block}
+#friendBody .icon{flex:none;display:grid;place-items:center;align-content:center;border-radius:13px;width:46px;height:46px;box-shadow:inset 0 -4px #0001}
+#friendBody .icon svg{width:34px;height:34px}
+#friendBody canvas{max-width:100%;width:220px;border-radius:10px;justify-self:center}
+#friendBody canvas.art{width:108px;image-rendering:pixelated}
+#friendBody .reactions button{min-height:38px;border-radius:18px;padding:5px 10px;font-size:13px}
+#friendBody progress{width:100%;height:14px;accent-color:#b9da7a}
+#friendBody .linkTag{font-size:28px;letter-spacing:5px;color:#ffdd95}
+@media(max-width:480px),(max-height:520px){
+ #friendsHub nav button{font-size:12px;padding:2px}#friendsHub nav{gap:1px;padding:4px}
+ #friendsHub header{padding:7px 10px;gap:7px}#friendsHub header svg{width:40px;height:40px}
+ #friendsHub h2{font-size:18px}#friendBody{padding:9px;gap:9px}#friendBody .card{padding:12px}
+ #friendBody button{font-size:13px}#friendBody .line>button{flex:auto}
+}
+@media(max-height:400px){#friendsHub header{padding:2px 8px}#friendsHub header small{display:none}}
+</style>
+<dialog id="friendsHub" aria-labelledby="friendsTitle">
+ <header>
+  <svg aria-hidden="true" viewBox="0 0 56 56"><rect x="1" y="1" width="54" height="54" rx="14" fill="#9ad7c3"/><path fill="#4a8c68" d="M12 12 2 32h6L1 41h23L16 32h5Zm33 1L32 39h23Z"/><path fill="#bf7848" d="M15 27h26v19H15Z"/><path fill="#fff0bd" d="M9 29 28 11l19 18-4 3-15-14-15 14Z"/><path fill="#683d2c" d="M23 33h10v13H23Z"/><path fill="#ffe59e" d="M18 32h4v5h-4Zm16 0h4v5h-4Z"/><path fill="#f17458" d="M28 26c-8-7-10 2 0 7 10-5 8-14 0-7Z"/></svg>
+  <div><h2 id="friendsTitle">Мир друзей</h2><small id="friendSubtitle"></small></div>
+  <button id="friendsClose" aria-label="Закрыть мир друзей">×</button>
+ </header>
+ <nav aria-label="Мир друзей"></nav>
+ <div role="status" id="friendsNote"></div>
+ <section id="friendBody"></section>
+</dialog>
+<script>
+// Projects share a copy of a plan. The visitor's draft stays separate, even
+// when an autosave fires while they are adding a roof to someone else's home.
+function leaveSharedPlan(){
+ if(!world?.ownDraft)return;
+ restorePlan(world.ownDraft);delete world.ownDraft;
+}
+function teamCanBuild(plan,who){
+ return plan.mode==='all'||plan.by===who||plan.helpers.includes(who);
+}
+function friendLocked(i,j){
+ const board=world?.cargo?.friends;
+ return board?.plans.some(plan=>!teamCanBuild(plan,board.me)&&plan.parts.some(([u,v,k,d])=>
+  covers({i:plan.x+u,j:plan.y+v,k,v:d},i,j)))||false;
+}
+(()=>{
+ const hub=el('friendsHub'),nav=hub.querySelector('nav'),body=el('friendBody'),note=el('friendsNote');
+ let tab='feed',lastBoard=null,lastRoom=null,afterCommand='',draftMessage='',newPlan=null;
+ const tabs={feed:'Дневник',plans:'Проекты',mail:'Почта',profile:'Профиль'};
+ const phrases=['Посмотри, что я построил!','Помоги достроить крышу.','Продолжи по моему чертежу.','Оставил материалы в сундуке.','Спасибо за помощь!','Давай украсим дом вместе!'];
+ const reactions={like:'Нравится',wow:'Здорово!',help:'Помогу',seen:'Видел'};
+ const pets=['Зверёк','Пёс','Кролик','Лиса','Корова','Курица','Овца'];
+ const topics={home:'Мой дом',art:'Моя роспись',place:'Смотри, что я нашёл!',pet:'Мой спутник',math:'Математика',english:'Английский',science:'Естествознание',arena:'Победы на арене'};
+ const colors=['#ffc47e','#aacdf9','#b1dc89','#f09d86','#dbc0f2','#86ddd6'];
+ const symbols=['Лис','Кит','Ёлка','Солнце','Звезда','Горы'];
+ const icons=[
+  '<path fill="#bf542b" d="M1 3l8 3h6l8-3-3 13-8 6-8-6Z"/><path fill="#fff1d3" d="m3 12 9 5 9-5-9 10Z"/><path stroke="#412d29" stroke-width="2" d="M7 10h2m6 0h2m-7 7h4"/>',
+  '<path fill="#32679b" d="M1 13q1-10 15-6l3 5 4-6q1 14-13 14Q2 20 1 13Z"/><path fill="#e1faff" d="M2 14q8 5 17 1Q7 26 2 14Z"/><circle cx="7" cy="11" r="1.5" fill="#163445"/>',
+  '<path fill="#996743" d="M10 15h4v8h-4z"/><path fill="#16614e" d="M12 1 4 11h4L2 19h20l-6-8h4Z"/>',
+  '<path stroke="#ac4229" stroke-width="2" d="M12 0v24M0 12h24M4 4l16 16M4 20 20 4"/><circle fill="#ffdd7a" stroke="#ac4229" cx="12" cy="12" r="7"/>',
+  '<path fill="#fff1a7" stroke="#946343" d="m12 1 3 7 8 1-6 6 2 7-7-4-7 4 2-7-6-6 8-1Z"/>',
+  '<path fill="#386e76" d="M0 20 10 3l5 8 4-5 5 14Z"/><path fill="#fffde8" d="m6 10 4-7 4 7-4-2Z"/>'
+ ];
+ function node(parent,tag,text='',cls=''){
+  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
+ }
+ function btn(parent,id,text,action,cls=''){
+  const e=node(parent,'button',text,cls);e.type='button';e.dataset.friend=id;e.onclick=action;return e;
+ }
+ function select(parent,id,title,items){
+  const field=node(parent,'label',title),s=node(field,'select');s.id=id;
+  for(const [key,text] of items)s.add(new Option(text,key));
+  return s;
+ }
+ const board=()=>world?.cargo?.friends;
+ const me=()=>board()?.me;
+ const user=id=>board()?.profiles.find(p=>p.id===id);
+ const name=id=>id===me()?'Ты':user(id)?.name||'Игрок';
+ const others=()=>board().profiles.filter(p=>p.id!==me());
+ const project=id=>board().plans.find(p=>p.id===id);
+ const card=(cls='')=>node(body,'article','','card '+cls);
+ function heading(parent,by,title,sub){
+  const top=node(parent,'div','','top'),badge=node(top,'span','','icon'),avatar=user(by)?.avatar||0;
+  badge.style.background=colors[avatar];
+  badge.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[avatar]+'</svg>';
+  const content=node(top,'div');node(content,'h3',title);node(content,'small',sub);
+ }
+ function age(at){
+  const minutes=Math.floor((Date.now()-at)/60000);
+  return minutes<1?'только что':minutes<60?minutes+' мин назад':new Date(at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ }
+ function recent(entry){
+  return entry.by!==me()?entry.id>board().seen:Object.values(entry.reactions).some(a=>a.id>board().seen);
+ }
+ function inbox(){return board().letters.filter(n=>n.to===me())}
+ const rosterButton=btn(roomRoster,'open','Мир друзей',()=>open());rosterButton.id='friendsOpen';
+ const menuButton=btn(el('quickPlay'),'menu','Мир друзей',()=>open());menuButton.id='friendsMenu';
+ const share=btn(el('buildNow').parentNode,'share','В общий проект',()=>{
+  newPlan={parts:blueprint.map(({i,j,k,v})=>[i,j,k,v??null]),x:planOrigin.i,y:planOrigin.j};
+  siteDialog.close();open('plans');
+ });
+ share.id='shareProject';share.hidden=true;
+ window.showProjectTools=()=>{share.hidden=!board()||!blueprint.length||!!world?.ownDraft||siteMode!=='guide'};
+ function open(next){
+  if(!world||!board())return;
+  stopField();releaseWorldInput();lastRoom=world;
+  tab=next||(me()?'feed':'profile');draftMessage='';
+  if(!hub.open)hub.showModal();
+  render();world.checkAt=0;flushWorld();
+ }
+ el('friendsClose').onclick=()=>hub.close();
+ hub.addEventListener('close',()=>{last=performance.now();keys={};newPlan=null;afterCommand='';c.focus({preventScroll:true})});
+ function write(command,go='',item){
+  if(!world||world!==lastRoom||world.pending||!board())return;
+  if((world.dirty||world.flight)&&['friendPlan','friendPost','friendAccess','friendArchive'].includes(command.kind)){
+   note.textContent='Подожди сохранения постройки и нажми ещё раз.';flushWorld();return;
+  }
+  afterCommand=go;draftMessage='';requestCargo(command,item);
+  if(!world.pending)note.textContent=world.playerError||'Не удалось сохранить. Проверь рюкзак.';
+ }
+ function openTab(key){tab=key;draftMessage='';render()}
+ for(const [key,title] of Object.entries(tabs)){
+  const b=btn(nav,key,title,()=>openTab(key));b.dataset.tab=key;
+ }
+ const ok={friendProfile:'Профиль сохранён в этой комнате.',friendPost:'Достижение в дневнике!',friendPlan:'Проект появился в комнате.',friendAccess:'Права обновлены.',friendArchive:'Чертёж снят с доски. Постройка осталась.',friendLetter:'Письмо отправлено.',friendOpen:'Письмо получено.',friendReturn:'Письмо возвращено.',friendRecall:'Письмо отозвано.',friendSeen:'Все события просмотрены.',friendReact:'Автор увидит твою реакцию.',friendPair:'Покажи номер на первом устройстве.',friendApprove:'Второе устройство подключено.',friendUnlink:'Дополнительные устройства отключены.'};
+ const fail={invalid:'Проверь выбор или срок запроса.',stale:'Действие устарело. Проверь дневник.',full:'Нет места. Разбери почту или закрой старый проект.',missing:'Пока нечего показать. Подойди к своей постройке.',taken:'Имя уже занято. Выбери другое.',occupied:'Здесь уже есть постройка или проект. Перенеси чертёж на свободное место.',closed:'Письмо уже получено или возвращено.',wait:'Подожди несколько секунд перед новой записью.'};
+ window.friendsRefresh=()=>{
+  const b=board();menuButton.hidden=rosterButton.hidden=!b;
+  if(!b){lastBoard=null;return}
+  if(!rosterButton.isConnected)roomRoster.prepend(rosterButton);
+  const unread=inbox().length+b.feed.filter(recent).length;
+  rosterButton.textContent=unread&&me()?'Друзья · +'+unread:'Мир друзей';
+  rosterButton.classList.toggle('news',!!(unread&&me()));
+  const reply=world.socialResult;
+  if(reply){
+   delete world.socialResult;
+   draftMessage=reply.result==='ok'?ok[reply.kind]:fail[reply.result]||fail.invalid;
+   if(reply.result==='ok'){
+    if(afterCommand)tab=afterCommand;
+    if(reply.kind==='friendPlan')newPlan=null;
+   }
+   afterCommand='';
+  }
+  if(hub.open&&world===lastRoom){
+   if(reply||b!==lastBoard&&!sameRow(b,lastBoard))render(true);
+   else if(world.pending)note.textContent=world.storageError||'Ждём подтверждения…';
+  }
+  lastBoard=b;
+ };
+ function render(keep=false){
+  const b=board();if(!b)return;
+  const scroll=body.scrollTop;
+  const focused=keep&&body.contains(document.activeElement)?document.activeElement.id:'';
+  const expanded=keep?[...body.querySelectorAll('details[open]')].map(e=>e.id):[];
+  const old=keep?Array.from(body.querySelectorAll('input,select'),e=>[e.id,e.value]):[];
+  body.replaceChildren();
+  el('friendSubtitle').textContent='Комната №'+world.number+(me()?' · '+user(me()).name:'');
+  note.textContent=world.pending?(world.storageError||'Ждём подтверждения…'):draftMessage;
+  for(const button of nav.children){
+   const key=button.dataset.tab;
+   button.textContent=tabs[key]+(key==='mail'&&inbox().length?' · '+inbox().length:'');
+   button.setAttribute('aria-pressed',String(tab===key));
+  }
+  if(!me()&&tab!=='profile'){
+   const hello=card('intro');node(hello,'h3','Давай знакомиться!');
+   node(hello,'p','Выбери игровое имя, чтобы отмечать достижения, получать подарки и строить вместе.');
+   btn(hello,'signup','Выбрать имя',()=>openTab('profile'),'primary');
+  }
+  if(tab==='feed')feed();
+  if(tab==='profile')profile();
+  if(tab==='plans')plans();
+  if(tab==='mail'&&me())mail();
+  if(tab==='show')show();
+  for(const [id,value] of old){
+   const field=id&&el(id);
+   if(field&&body.contains(field)&&(!field.options||[...field.options].some(o=>o.value===value)))field.value=value;
+  }
+  for(const id of expanded)if(el(id))el(id).open=true;
+  if(focused)el(focused)?.focus({preventScroll:true});
+  body.scrollTop=keep?scroll:0;
+ }
+ function profile(){
+  const mine=user(me()),box=card('intro');
+  heading(box,me(),mine?.name||'Как тебя называть?',mine?'Твой профиль в этой комнате':'Придумай короткое игровое имя');
+  if(!mine||board().primary){
+   const label=node(box,'label','Игровое имя · от 2 до 14 букв');
+   const input=node(label,'input');input.id='friendNick';input.maxLength=14;input.placeholder='Например, Лисёнок';input.autocomplete='off';input.value=mine?.name||'';
+   const avatar=select(box,'friendAvatar','Значок',symbols.map((a,i)=>[i,a]));avatar.value=mine?.avatar||0;
+   avatar.onchange=()=>{
+    const badge=box.querySelector('.icon');badge.style.background=colors[avatar.value];
+    badge.querySelector('svg').innerHTML=icons[avatar.value];
+   };
+   node(box,'small','Имя, постройки и росписи увидят все в открытой комнате. Не пиши фамилию и личные данные.');
+   btn(box,'saveProfile',mine?'Сохранить имя':'Создать профиль',()=>{
+    const name=input.value.trim();
+    if(!/^[А-Яа-яЁёA-Za-z]{2,14}$/u.test(name)){note.textContent='Введи от 2 до 14 букв без пробелов.';return}
+    write({kind:'friendProfile',name,avatar:Number(avatar.value)},newPlan?'plans':'feed');
+   },'primary');
+  }else node(box,'p','Это дополнительное устройство. Имя можно менять на первом устройстве.');
+  if(!mine&&!others().length||mine&&!board().primary)return;
+  const link=card();node(link,'h3',mine?'Добавить своё устройство':'У меня уже есть профиль');
+  node(link,'small','Открой эту же комнату на двух устройствах. Общими станут дневник, почта и проекты. Рюкзак, росписи с личными правами и школьный прогресс привязаны к устройству.');
+  if(!mine){
+   const to=select(link,'pairTo','Мой профиль',others().map(p=>[p.id,p.name]));
+   if(board().request?.until>Date.now()){
+    to.value=board().request.to;
+    node(link,'p','Номер запроса для '+name(to.value)+' на пять минут');
+    node(link,'strong',board().request.tag,'linkTag');
+   }
+   btn(link,'pair','Показать номер запроса',()=>write({kind:'friendPair',to:to.value}));
+  }else{
+   const label=node(link,'label','Введи номер со своего второго устройства');
+   const input=node(label,'input');input.inputMode='numeric';input.maxLength=6;input.autocomplete='off';input.id='pairNumber';
+   node(link,'small','Подтверждай только свой экран. Подключённое устройство сможет читать почту и получать подарки.');
+   btn(link,'approve','Подтвердить устройство',()=>write({kind:'friendApprove',tag:input.value},'feed'));
+   if(board().devices)btn(link,'unlink','Отключить дополнительные устройства · '+board().devices,()=>write({kind:'friendUnlink'}));
+  }
+ }
+
+ function picture(parent,parts,pixels,stamp){
+  const canvas=node(parent,'canvas');canvas.width=176;canvas.height=144;
+  const ctx=canvas.getContext('2d');
+  if(pixels){
+   canvas.className='art';canvas.width=120;canvas.height=160;
+   ctx.fillStyle='#ab744a';ctx.fillRect(0,0,120,160);drawInk(ctx,pixels,0,0,120,160);
+   canvas.setAttribute('aria-label','Роспись стены');return;
+  }
+  canvas.setAttribute('aria-label','Миниатюра в 3D');
+  canvas.width=330;canvas.height=270;
+  const model=parts?parts.map(([i,j,k,v])=>({i,j,k,v})):[];
+  // Keep the 11 × 9 snapshot independent of the current state of the room.
+  const types=['floor','wall','door','glass','roof','bed','bench','chest','furnace','crop','pine'];
+  stamp?.forEach((value,n)=>{
+   const i=n%11,j=Math.floor(n/11),k=types[((value>>2)&15)-1];
+   if(value&1)model.push({i,j,k:'floor'});
+   if(value&2)model.push({i,j,k:'roof'});
+   if(k)model.push({i,j,k,v:!!(value&64)});
+  });
+  renderBlueprint(canvas,model,.62,false);
+ }
+ function coordinates(entry){
+  if(entry.fixed){
+   const wall=muralBuildings[entry.x].slots[entry.y];
+   const facing=Math.sign(wall.outside-wall.inside);
+   const coords=wall.axis==='x'?{x:wall.mid,y:wall.outside,dir:facing>0?0:Math.PI}:
+    {x:wall.outside,y:wall.mid,dir:facing*Math.PI/2};
+   return {...coords,z:wall.center};
+  }
+  return {x:midCell(entry.x),y:midCell(entry.y)};
+ }
+ function travel(entry,plan){
+  if(!world||world!==lastRoom||s.hp<=0||gamePaused||mineOpen){note.textContent='Сначала вернись в игру.';return}
+  const target=coordinates(entry);
+  let landing;
+  for(const distance of [175,230,120,285,65,340]){
+   for(let n=0;n<16;n++){
+    const a=(target.dir||0)+(n%2?1:-1)*Math.ceil(n/2)*Math.PI/8,x=target.x+Math.sin(a)*distance,y=target.y+Math.cos(a)*distance;
+    if(plan?.parts.some(([u,v,k,d])=>covers({i:plan.x+u,j:plan.y+v,k,v:d},cellOf(x),cellOf(y))))continue;
+    if(!allyFree(x,y)||walls.some(r=>overlaps(x,y,17,r))||trees.some(v=>!v.cut&&Math.hypot(v.x-x,v.y-y)<31)||
+       [...allyFigures(),...villageResidents,...animals].some(v=>Math.hypot(v.x-x,v.y-y)<30))continue;
+    landing={x,y,z:0};break;
+   }
+   if(landing)break;
+  }
+  setMapWaypoint(target.x,target.y);
+  if(!landing){note.textContent='Подход занят. Отметили место на карте.';return}
+  hub.close();stopField();Object.assign(p,landing);upstairs=false;jumpHeight=jumpSpeed=0;
+  window.walkAngle=angle=Math.atan2(target.y-p.y,target.x-p.x);
+  window.viewPitch=target.z?Math.atan2(target.z-45,dist(p,target)):-.08;
+  worldZoom=.8;refreshVisit();savePlayer(world);
+  if(plan){
+   world.ownDraft={parts:blueprint,x:planOrigin?.i,y:planOrigin?.j};
+   restorePlan({x:plan.x,y:plan.y,parts:plan.parts.map(([i,j,k,v])=>({i,j,k,v}))});
+   openLot('wall','intro');
+  }else say('Вот это место! На мини-карте оно отмечено жёлтым.');
+ }
+ function postTitle(f){
+  if(f.type==='progress')return (f.done===f.total?'Проект готов!':'Общая стройка')+' · '+f.done+' из '+f.total;
+  if(f.type==='project')return 'Новый проект №'+f.project;
+  if(f.type==='art')return 'Новая роспись';
+  if(f.type==='build')return f.placed?'Стройка · изменено клеток '+f.placed:'Разобрано клеток · '+f.removed;
+  if(f.topic==='pet')return topics.pet+' · '+pets[f.value];
+  return topics[f.topic]+(f.value?' · '+f.value+(f.topic==='arena'?'':' класс'):'');
+ }
+ function feed(){
+  const b=board(),fresh=b.feed.filter(recent);
+  if(me()){
+   const box=card('intro');
+   node(box,'h3',fresh.length?'Пока тебя не было · '+fresh.length:'Что покажем друзьям?');
+   const row=node(box,'div','','line');
+   btn(row,'show','Показать достижение',()=>openTab('show'),'primary');
+   if(inbox().length)btn(row,'inbox','Письма · '+inbox().length,()=>openTab('mail'));
+   if(fresh.length)btn(row,'seen','Всё посмотрел',()=>{
+    const until=Math.max(...b.feed.flatMap(f=>[f.id,...Object.values(f.reactions).map(r=>r.id)]));
+    write({kind:'friendSeen',until});
+   });
+   if(!b.feed.length)node(box,'p','Построй стену или нарисуй узор. Здесь появятся первые новости, даже если друзья сейчас не играют.');
+  }
+  for(const f of [...fresh,...b.feed.filter(f=>!fresh.includes(f))]){
+   const box=card(fresh.includes(f)?'new':'');
+   heading(box,f.by,postTitle(f),name(f.by)+' · '+age(f.at));
+   if(f.pixels||f.picture)picture(box,null,f.pixels,f.picture);
+   const plan=project(f.project);
+   const actions=node(box,'div','','line');
+   if(f.type!=='show'||['home','place','art'].includes(f.topic))btn(actions,'visit','Посмотреть место',()=>travel(f));
+   if(plan&&me()&&teamCanBuild(plan,me()))btn(actions,'continue','Достроить',()=>travel(f,plan),'primary');
+   if(f.by!==me()&&me()){
+    const line=node(box,'div','','line reactions');
+    for(const [emoji,label] of Object.entries(reactions)){
+     const selected=f.reactions[me()]?.emoji===emoji;
+     const button=btn(line,emoji,label,()=>write({kind:'friendReact',entry:f.id,emoji}));
+     button.setAttribute('aria-pressed',String(selected));button.disabled=selected;
+    }
+   }
+   const answers=Object.entries(f.reactions).map(([id,r])=>name(id)+' · '+reactions[r.emoji]);
+   if(answers.length)node(box,'small',answers.join('   /   '));
+  }
+  node(body,'small','В дневнике хранятся 36 последних событий комнаты.');
+ }
+ function show(){
+  const box=card('intro');node(box,'h3','Чем гордишься?');
+  node(box,'small','Эту запись увидят все в комнате. Для дома и находки откроется маршрут к месту, где ты сейчас стоишь.');
+  const add=(topic,value=0)=>btn(box,'post-'+topic,topics[topic]+(topic==='pet'?' · '+pets[value]:value?' · '+value:''),()=>write({kind:'friendPost',topic,value,x:cellOf(p.x),y:cellOf(p.y)},'feed'));
+  add('home');add('place');
+  if(board().feed.some(f=>f.by===me()&&f.type==='art'))add('art');
+  if(pet)add('pet',['🐕','🐇','🦊','🐄','🐔','🐑'].indexOf(pet.type)+1);
+  if(s.arenaWins)add('arena',s.arenaWins);
+  for(const {id} of studyHouses)if(s.studies?.[id]?.done)add(id,s.studies[id].done);
+  node(box,'small','Пройди класс в школе, приручи зверя или выиграй поединок, чтобы показать результат.');
+  btn(box,'back','Назад',()=>openTab('feed'));
+ }
+ function preset(){
+  // Choose a clearing that is free on this device. The server verifies the
+  // footprint again in the same revision as project publication.
+  for(let radius=0;radius<=12;radius++)for(let u=-radius;u<=radius;u++)for(let v=radius;v>=-radius;v--){
+   if(Math.max(Math.abs(u),Math.abs(v))!==radius)continue;
+   const x=cellOf(p.x)+u-5,y=cellOf(p.y)+v-4,parts=[];
+   let clear=true;
+   for(let i=4;i<=6;i++)for(let j=3;j<=5;j++){
+    if(plotTerrain(x+i,y+j)||atTile(x+i,y+j)||furnitureAt(x+i,y+j)||friendLocked(x+i,y+j)){clear=false;break}
+    parts.push([i,j,'floor',null]);
+    if(i!==5||j!==4)parts.push([i,j,i===5&&j===5?'door':i===6&&j===4?'glass':'wall',false]);
+    parts.push([i,j,'roof',null]);
+   }
+   if(clear&&!board().plans.some(other=>other.parts.some(([i,j,k,v])=>cellsFor(other.x+i,other.y+j,k,v)
+     .some(([a,b])=>Math.abs(a-x-5)<=1&&Math.abs(b-y-4)<=1)))){
+    newPlan={x,y,parts};render();return;
+   }
+  }
+  note.textContent='Рядом тесно. Выйди на поляну или сруби несколько деревьев.';
+ }
+ function plans(){
+  const b=board();
+  if(me()){
+   const intro=card('intro');
+   if(newPlan){
+    node(intro,'h3','Новый проект · деталей '+newPlan.parts.length);
+    picture(intro,newPlan.parts);node(intro,'small','Защита действует в клетках чертежа. Остальная земля и содержимое общих сундуков доступны всем.');
+    const mode=select(intro,'planAccess','Кто может строить и разбирать',[['private','Только я · потом добавлю друзей'],['all','Вся комната']]);
+    btn(intro,'publish','Начать проект',()=>{
+     const blocked=newPlan.parts.some(([u,v,k])=>{
+      const ground=plotTerrain(newPlan.x+u,newPlan.y+v);
+      return ['home','town','mine','edge'].includes(ground)&&!(ground==='home'&&isFurniture(k));
+     });
+     if(blocked){note.textContent='Здесь нельзя поставить дом. Перенеси чертёж на поляну через «Привязать ко мне».';return}
+     write({kind:'friendPlan',...newPlan,mode:mode.value},'plans');
+    },'primary');
+    btn(intro,'discard','Отмена',()=>{newPlan=null;render()});
+   }else{
+    node(intro,'h3','Строим по очереди');
+    node(intro,'p','Начни с готового домика на свободной поляне или создай свой чертёж. В «По плану» нажми «В общий проект».');
+    const actions=node(intro,'div','','line');
+    btn(actions,'preset','Домик 3 × 3',preset,'primary');
+    btn(actions,'draw','Мой чертёж',()=>{hub.close();openLot();if(siteDialog.open)switchSite('draft')});
+   }
+  }
+  for(const plan of [...b.plans].reverse()){
+   const box=card(),complete=plan.done===plan.parts.length;
+   heading(box,plan.by,'Проект №'+plan.id+(complete?' · Готово!':''),'Автор · '+name(plan.by));
+   picture(box,plan.parts);
+   const meter=node(box,'progress');meter.max=plan.parts.length;meter.value=plan.done;meter.setAttribute('aria-label','Готовность');
+   node(box,'strong','Готово '+plan.done+' из '+plan.parts.length+' · '+Math.round(100*plan.done/plan.parts.length)+'%');
+   if(plan.builders.length)node(box,'small','Строили вместе · '+plan.builders.map(name).join(', '));
+   node(box,'small',plan.mode==='all'?'Строить может вся комната':'Могут строить · '+[plan.by,...plan.helpers].map(name).join(', '));
+   const row=node(box,'div','','line');
+   btn(row,'visit','Посмотреть',()=>travel({x:plan.i,y:plan.j}));
+   if(me()&&teamCanBuild(plan,me()))btn(row,'continue',complete?'Открыть план':'Продолжить',()=>travel({x:plan.i,y:plan.j},plan),'primary');
+   if(plan.by!==me())continue;
+   const team=node(box,'details');team.id='projectTeam'+plan.id;node(team,'summary','Кто может строить');
+   node(team,'p','Разрешение включает разборку деталей. Права на роспись сохраняются.');
+   btn(team,'access',plan.mode==='all'?'Закрыть для остальных':'Открыть всей комнате',()=>write({kind:'friendAccess',project:plan.id,mode:plan.mode==='all'?'private':'all',helpers:plan.helpers}));
+   if(plan.mode==='private')for(const other of others()){
+    const has=plan.helpers.includes(other.id);
+    btn(team,'helper',(has?'Убрать · ':'Добавить · ')+other.name,()=>write({kind:'friendAccess',project:plan.id,mode:'private',
+     helpers:has?plan.helpers.filter(h=>h!==other.id):[...plan.helpers,other.id]}));
+   }
+   if(!others().length)node(team,'small','Друг появится здесь, когда создаст профиль в этой комнате.');
+   const end=btn(team,'archive','Снять проект с доски',()=>{
+    end.textContent='Подтвердить снятие защиты';
+    end.onclick=()=>write({kind:'friendArchive',project:plan.id});
+    node(team,'p','Дом останется, но его сможет разобрать любой игрок.');
+   });
+  }
+ }
+
+ function mail(){
+  const b=board();
+  const messages=(incoming)=>{
+   for(const letter of b.letters.filter(n=>incoming?n.to===me():n.by===me())){
+    const box=card(incoming?'new':''),peer=incoming?letter.by:letter.to;
+    heading(box,peer,(incoming?'От кого · ':'Кому · ')+name(peer),age(letter.at));
+    node(box,'p',phrases[letter.phrase]);
+    if(letter.item)node(box,'strong','Подарок · '+labelsProgress[letter.item]+' × 1');
+    const plan=project(letter.project),line=node(box,'div','','line');
+    if(plan){
+     const allowed=teamCanBuild(plan,me());
+     btn(line,'letterPlan',(allowed?'Продолжить':'Посмотреть')+' проект №'+plan.id,()=>travel({x:plan.i,y:plan.j},allowed?plan:null));
+    }else if(letter.project)node(box,'small','Проект уже снят с доски.');
+    const act=kind=>()=>write({kind,letter:letter.id},'mail');
+    if(incoming){
+     btn(line,'collect',letter.item?'Забрать подарок':'Прочитано',act('friendOpen'),'primary');
+     if(letter.item)btn(line,'return','Вернуть подарок',act('friendReturn'));
+    }else btn(line,'recall','Отозвать письмо',act('friendRecall'));
+   }
+  };
+  messages(true);
+  const box=card('intro');
+  node(box,'h3','Написать другу');
+  if(!others().length){
+   node(box,'p','Друг появится здесь, когда выберет имя в этой комнате. Потом можно писать, даже когда его нет в игре.');return;
+  }
+  const to=select(box,'mailTo','Кому',others().map(p=>[p.id,p.name]));
+  const phrase=select(box,'mailPhrase','Что передать',phrases.map((p,i)=>[i,p]));
+  const plans=b.plans.filter(p=>teamCanBuild(p,me()));
+  const plan=select(box,'mailProject','Приложить чертёж',[['','Без проекта'],...plans.map(p=>[p.id,'Проект №'+p.id+' · '+name(p.by)])]);
+  const item=select(box,'mailItem','Подарить одну вещь из рюкзака',[['','Без подарка'],...cargoItems.filter(k=>stockProgress(k)>0).map(k=>[k,labelsProgress[k]+' · '+stockProgress(k)])]);
+  node(box,'small','Письмо можно отозвать, пока его не забрали. Чтобы друг мог строить, добавь его в проект.');
+  btn(box,'send','Отправить письмо',()=>write({kind:'friendLetter',to:to.value,phrase:Number(phrase.value),project:Number(plan.value)||null,item:item.value||null},'mail',item.value),'primary');
+  messages(false);
+ }
+ window.friendsRefresh();
+})();
+</script>
+<style>
+#playTools #trailOpen{color:#153b31;background:#aee6c5;font-weight:800}
+#trailOpen svg{width:26px;height:26px;flex-shrink:0}
+#trailLesson{box-sizing:border-box;width:min(516px,95vw);max-width:95vw;max-height:94dvh;padding:0;border:1px solid #8fc0a7;border-radius:20px;background:#fcf4da;color:#16382e;box-shadow:0 12px 64px #03191888;font:16px/1.38 system-ui;overflow:auto;overscroll-behavior:contain}
+#trailLesson::backdrop{background:#041a18aa}
+#trailLesson header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#164436;color:#fff4d6;margin:0}
+#trailLesson header svg{width:36px;height:36px;flex-shrink:0}
+#trailLesson h2,#trailLesson h3,#trailLesson p{margin:0}
+#trailLesson h2{font-size:20px;line-height:1.2;color:#ffdf98}
+#trailLesson header small{display:block;color:#ceebd8;font-size:13px;margin-top:3px}
+#trailLesson button,#trailLesson select{box-sizing:border-box;min-height:44px;background:#1f5a46;color:#fff7df;font:700 15px/1.2 system-ui;cursor:pointer;max-width:100%;padding:10px 12px;border-radius:12px;border:1px solid #124432;touch-action:manipulation;white-space:normal}
+#trailLesson button:hover{filter:brightness(1.09)}
+#trailLesson button:focus-visible,#trailLesson select:focus-visible{outline:3px solid #d77f28;outline-offset:2px}
+#trailLesson #trailClose{font-size:21px;padding:4px 10px;margin-left:auto;min-width:44px;background:#10392e}
+#trailLesson .soft,#trailLesson select,#trailLesson .muted{background:#fffaf0;color:#265344;border-color:#acc3a6}
+#trailLesson .gold{color:#492e10;background:#ffd17d;border-color:#da9d42}
+#trailBody{padding:18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);text-align:left}
+#trailBody h3{font-size:20px;color:#183d32;line-height:1.24}
+#trailBody small,#trailBody label{color:#385b50;font-size:14px}
+#trailBody .trio,#trailBody .answers,#trailBody .pair{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#trailBody .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#trailBody .wordTile{padding:10px 4px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#fffcf2;border:1px solid #e0d1ad;border-radius:14px;text-align:center;gap:3px;overflow-wrap:anywhere;box-shadow:0 3px #dac69d66}
+#trailBody .wordTile svg,#trailBody .wordTile .initial{width:68px;height:68px}
+#trailBody .initial{display:grid;place-items:center;font-size:30px;font-weight:800;text-transform:uppercase;background:#d6eac5;color:#2c6548;border-radius:24px}
+#trailBody .wordTile strong{font-size:19px;color:#174e38;max-width:100%}
+#trailBody .wordTile span{font-size:14px;max-width:100%}
+#trailBody .wordTile .muted{padding:5px;font-size:13px}
+#trailBody .dots{display:flex;justify-content:center;gap:4px;margin:6px auto}
+#trailBody .dots i{width:10px;height:10px;background:#eee3c5;border-radius:50%;border:1px solid #c3ad7a}
+#trailBody .dots .hit{background:#308751;border-color:#246243}
+#trailBody .challenge{text-align:center;background:repeating-linear-gradient(#fffdf3 0 25px,#e6ebdb 25px 26px);border:1px solid #e9dcb6;border-radius:14px;padding:16px 6px}
+#trailBody .challenge strong{display:block;font-size:clamp(28px,6vw,36px);color:#144e3f;line-height:1.4;margin:5px 0}
+#trailBody .answers button{font-size:17px;padding:10px 3px;min-height:55px;overflow-wrap:anywhere}
+#trailBody .answers button:disabled{opacity:1;cursor:default}
+#trailBody .answers .correct{background:#cbefb4;border-color:#36814f;color:#12492c}
+#trailBody .answers .miss{background:#ffe5cf;color:#83462c;border-color:#d98954}
+#trailBody .explain,#trailBody details{color:#183d32;margin:0;display:grid;gap:6px;background:#f3e7c7;border-radius:12px;padding:12px;font-size:15px}
+#trailBody .explain.good{background:#ddf0c7}
+#trailBody .introWord{display:flex;align-items:center;gap:12px}
+#trailBody .introWord svg{width:52px;height:52px}
+#trailBody summary{cursor:pointer;font-weight:700;padding:10px 0;width:auto;line-height:24px}
+#trailBody details[open]>*:not(summary){display:block;margin-top:10px}
+#trailBody select{display:block;margin-top:5px;width:100%;font-size:16px}
+#trailBody progress{width:100%;accent-color:#28734f}
+@media(max-width:425px),(max-height:500px){
+ #trailBody{padding:12px;gap:10px}#trailLesson header{padding:6px 10px;gap:7px}
+ #trailLesson h2{font-size:18px}#trailBody .trio,#trailBody .answers,#trailBody .pair{gap:5px}
+ #trailBody .wordTile strong,#trailBody .answers button{font-size:15px}
+ #trailBody .wordTile svg,#trailBody .wordTile .initial{width:48px;height:48px}
+ #trailBody .wordTile span{font-size:13px}#trailBody button{padding:8px 5px}
+}
+@media(max-height:440px){
+ #trailBody .challenge{padding:5px}
+ #trailBody .challenge strong{font-size:25px;margin:0}
+ #trailBody .wordTile{padding:4px}
+ #trailBody .answers button{min-height:44px}
+}
+</style>
+<dialog id="trailLesson" aria-labelledby="trailHeading">
+ <header>
+  <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#b9df98" d="M2 10q11-6 22 2 11-8 22-2v32q-13-5-22 0Q15 37 2 42Z"/><path fill="#ffefba" d="M5 6q9-4 18 2v29Q14 31 5 35ZM43 6Q34 2 25 8v29q9-6 18-2Z"/><path fill="#2b7856" d="m14 11-6 11h3l-4 6h14l-4-6h3Z"/><path stroke="#b87738" stroke-width="2.5" d="M29 14h10m-10 6h10m-10 6h6"/></svg>
+  <div><h2 id="trailHeading">Учимся по пути</h2><small id="trailTag"></small></div>
+  <button type="button" id="trailClose" aria-label="Закрыть и продолжить игру">×</button>
+ </header>
+ <section id="trailBody"></section>
+</dialog>
+<script>
+// Mini-lessons belong to the same personal save as the player's schoolwork.
+// Only the local action pauses. Other room participants keep playing.
+const trailWords=[
+ firstWords[1][0],['door','дверь','дор'],firstWords[1][1],
+ ...firstWords[0],...firstWords[1].slice(2),...firstWords[2],
+ ...englishPacks.slice(1,4).flatMap(pack=>pack[1]),
+ ['roof','крыша'],['window','окно'],['wood','древесина'],['sun','солнце'],['moon','луна']
+];
+Object.assign(wordPictures,{
+ door:'<path fill="#9c5634" d="M12 72V7h56v65Z"/><path fill="#f3a342" d="M19 72V14h42v58Z"/><path fill="#abdfdf" d="M25 21h30v20H25z"/><path d="M40 21v20m-15-10h30M26 50v16h27V55"/><circle cx="53" cy="49" r="4" fill="#ffef82"/>',
+ roof:'<path fill="#efc283" d="M14 68V40l26-22 26 22v28Z"/><path fill="#c85a38" d="m3 38 37-31 37 31-7 8-30-25L10 46Z"/>',
+ window:'<path fill="#8ad4eb" d="M10 10h60v60H10z"/><path d="M40 10v60M10 40h60" stroke-width="6" stroke="#996436"/>',
+ sun:'<circle cx="40" cy="40" r="20" fill="#ffca48"/><path stroke="#e68622" stroke-width="5" d="M40 4v8m0 56v8M4 40h8m56 0h8M14 14l6 6m40 40 6 6M14 66l6-6m40-40 6-6"/>',
+ moon:'<path fill="#f8d164" d="M49 8A32 32 0 1 0 72 54Q26 57 49 8Z"/>'
+});
+const trailLevels=['В пределах 10','В пределах 20','В пределах 100','Умножение до 5','Таблица умножения'];
+function trailState(){
+ return s.trail??={delay:20,pace:75,mode:'both',next:'en',introduced:false,
+  words:[0,1,2],unlocked:3,hits:{},known:[],review:[],turn:0,
+  math:{level:0,stars:0,total:0,right:0,missed:[]},english:{total:0,right:0}};
+}
+function tickTrail(dt){
+ if(dt<=0||s.hp<=0||document.hidden||!mapPanel.hidden||!invPanel.hidden||!el('market').hidden||!el('monitor').hidden)return;
+ const d=trailState();
+ if(d.delay>0&&d.mode!=='off')d.delay=Math.max(0,d.delay-dt);
+}
+function trailBefore(label,action){
+ if(trailSession)return true;
+ const d=trailState();
+ if(d.delay>0||d.mode==='off'||s.hp<=0||gamePaused||startMenuOpen||mineOpen||fieldMode||radio||
+    document.hidden||document.querySelector('dialog[open]')||!invPanel.hidden||!mapPanel.hidden||
+    !el('market').hidden||!el('monitor').hidden||!el('allyPanel').hidden||t-lastSurvivalHit<5||
+    [...spiders,...visitors,...remoteSpiders,...remoteVisitors].some(a=>(a.hp??1)>0&&dist(a,p)<360))return false;
+ d.delay=d.pace;
+ showTrail(label,action);
+ return true;
+}
+function trailShuffle(values){
+ const out=values.slice();
+ for(let i=out.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];
+ }
+ return out;
+}
+function trailEnglish(d){
+ // Rotate three live words. Previously learned words return periodically.
+ const review=d.rest===undefined&&d.review.length&&(!d.words.length||
+   d.turn%5===4||d.words.length===1&&d.words[0]===d.previous);
+ const id=review?d.review[0]:d.words[0],hits=d.hits[id]||0;
+ const from=review?d.turn%2:hits%2,to=1-from;
+ const more=d.words.concat(d.known).filter(n=>n!==id);
+ const options=[id,...trailShuffle(more).slice(0,2)];
+ return {subject:'en',id,review:!!review,from,prompt:trailWords[id][from],answer:trailWords[id][to],
+  choices:trailShuffle(options.map(i=>trailWords[i][to]))};
+}
+function markTrailWord(d,q,correct){
+ const id=q.id;
+ d.turn++;d.previous=id;
+ if(q.review){
+  d.review.shift();
+  if(correct)d.review.push(id);
+  else{
+   // Give a forgotten word its own turn among the three practice words again.
+   d.known.splice(d.known.indexOf(id),1);
+   d.hits[id]=0;
+   if(d.words.length===3)d.rest=d.words.pop();
+   d.words.splice(1,0,id);
+  }
+  return;
+ }
+ d.words.shift();
+ const hits=d.hits[id]=correct?(d.hits[id]||0)+1:0;
+ if(hits<3){d.words.push(id);return}
+ d.known.push(id);d.review.push(id);
+ if(d.rest!==undefined){
+  d.words.push(d.rest);delete d.rest;
+ }else if(d.unlocked<trailWords.length){
+  const fresh=d.unlocked++;
+  d.words.push(fresh);
+  return fresh;
+ }
+}
+function trailMath(d){
+ const m=d.math,level=m.level;
+ const int=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
+ let a,b,op;
+ const retry=m.missed[0]&&m.total>=m.missed[0].due;
+ if(retry)({a,b,op}=m.missed[0]);
+ else if(level<3){
+  const max=[10,20,100][level],min=[3,11,21][level];
+  const sum=int(min,max),part=int(1,sum-1);
+  op=m.total%2?'−':'+';
+  a=op==='+'?sum-part:sum;b=part;
+ }else{
+  a=int(2,level===3?5:9);b=int(2,9);op='×';
+ }
+ const value=op==='+'?a+b:op==='−'?a-b:a*b;
+ const choices=new Set([value]);
+ for(const diff of trailShuffle([1,-1,2,-2,op==='×'?a:10])){
+  if(value+diff>=0&&value+diff<=[10,20,100,45,81][level])choices.add(value+diff);
+  if(choices.size===3)break;
+ }
+ let hint;
+ if(op==='×')hint='Сложи '+b+' столько раз, сколько показывает первое число. '+Array(a).fill(b).join(' + ')+' = '+value+'.';
+ else{
+  const jump=op==='+'?10-a%10:a%10;
+  if(jump>0&&b>jump){
+   const middle=op==='+'?a+jump:a-jump;
+   hint='Сначала до десятка. '+a+' '+op+' '+jump+' = '+middle+', затем '+middle+' '+op+' '+(b-jump)+' = '+value+'.';
+  }else if(op==='−')hint='Проверь сложением. '+value+' + '+b+' = '+a+'.';
+  else hint='Проверь вычитанием. '+value+' − '+b+' = '+a+'.';
+ }
+ return {subject:'math',a,b,op,retry:!!retry,prompt:a+' '+op+' '+b+' = ?',answer:String(value),choices:trailShuffle([...choices].map(String)),hint};
+}
+function markTrailMath(d,q,correct){
+ const m=d.math;
+ if(q.retry)m.missed.shift();
+ if(!correct){
+  if(!m.missed.some(r=>r.a===q.a&&r.b===q.b&&r.op===q.op))
+   m.missed.push({a:q.a,b:q.b,op:q.op,due:m.total+1});
+  m.stars=Math.max(0,m.stars-1);
+ }else{
+  m.stars=Math.min(6,m.stars+1);
+  if(m.stars===6&&!m.missed.length&&m.level<trailLevels.length-1){
+   m.level++;m.stars=0;return true;
+  }
+ }
+ return false;
+}
+
+const trailDialog=el('trailLesson'),trailBody=el('trailBody');
+const trailOpen=document.createElement('button');
+trailOpen.id='trailOpen';trailOpen.append(trailDialog.querySelector('svg').cloneNode(true),'Учимся по пути');
+quickPlay.append(trailOpen);
+trailOpen.onclick=()=>showTrail();
+let trailSession=null;
+function trailNode(parent,tag,text='',cls=''){
+ const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
+}
+function trailButton(parent,id,text,action,cls=''){
+ const b=trailNode(parent,'button',text,cls);b.type='button';b.dataset.trail=id;b.onclick=action;return b;
+}
+function trailPage(title,tag){
+ stopWord();el('trailHeading').textContent=title;el('trailTag').textContent=tag;
+ trailBody.replaceChildren();trailDialog.scrollTop=0;
+}
+function trailSave(){
+ if(!saveForestRun()&&!el('trailWarning')){
+  trailNode(trailBody,'small','Сейчас сохранить результат на устройстве не удалось.').id='trailWarning';
+ }
+}
+function finishTrail(resume=true){
+ if(!trailSession)return;
+ const {action,player,room}=trailSession;
+ trailSession=null;stopWord();trailDialog.close();
+ last=performance.now();releaseWorldInput();
+ if(!resume||player!==s||world!==room||startMenuOpen)return;
+ if(action&&s.hp>0)action();
+ saveForestRun();
+}
+window.dismissTrail=()=>finishTrail(false);
+el('trailClose').onclick=()=>finishTrail();
+trailDialog.oncancel=e=>{e.preventDefault();finishTrail()};
+function showTrail(label='',action=null){
+ if(trailSession)return;
+ const d=trailState();
+ trailSession={label,action,player:s,room:world};
+ releaseWorldInput();
+ if(!action)trailMenu();
+ else{
+  const subject=d.mode==='both'?d.next:d.mode;
+  if(subject==='en'&&!d.introduced){d.next='math';trailIntro()}
+  else trailAsk(subject);
+  trailSave();
+ }
+ trailDialog.showModal();
+}
+function trailCard(parent,id,d){
+ const [word,ru]=trailWords[id],box=trailNode(parent,'div','','wordTile');
+ const pic=wordPicture(word);
+ if(pic)box.insertAdjacentHTML('beforeend',pic);
+ else trailNode(box,'div',word[0],'initial').ariaHidden='true';
+ trailNode(box,'strong',word).lang='en';
+ trailNode(box,'span',ru);
+ const dots=trailNode(box,'div','','dots');
+ const count=d.hits[id]||0;
+ dots.setAttribute('role','img');dots.ariaLabel='Верно подряд '+count+' из 3';
+ for(let i=0;i<3;i++)trailNode(dots,'i','',i<count?'hit':'');
+ wordAudio(word,box);
+}
+function trailTrio(d){
+ const trio=trailNode(trailBody,'div','','trio');
+ for(const id of d.words.length?d.words:d.review.slice(0,3))trailCard(trio,id,d);
+}
+function trailIntro(){
+ const d=trailState();
+ trailPage('Первые три слова','Английский · по пути');
+ trailNode(trailBody,'h3','Посмотри и повтори вслух');
+ trailTrio(d);
+ trailNode(trailBody,'p','Чуть позже игра спросит перевод. За каждый верный ответ загорится одна точка.');
+ trailButton(trailBody,'ready','Запомнил · '+trailSession.label.toLowerCase(),()=>{
+  d.introduced=true;d.next='en';finishTrail();
+ });
+ trailButton(trailBody,'skip','Пропустить',()=>finishTrail(),'soft');
+}
+function trailMenu(){
+ const d=trailState(),m=d.math;
+ trailPage('Учимся по пути','Английский и математика');
+ trailNode(trailBody,'h3',d.words.length?'Слова в работе':'Все слова пройдены! Повторим?');
+ trailTrio(d);
+ trailNode(trailBody,'small',d.words.length?'Переведи каждое слово верно три раза подряд. Тогда на его месте появится следующее.':'Иногда будем возвращаться к знакомым словам, чтобы их не забыть.');
+ const play=trailNode(trailBody,'div','','pair');
+ trailButton(play,'english','Проверить слова',()=>{d.introduced=true;trailAsk('en')});
+ trailButton(play,'math','Решить пример',()=>trailAsk('math'),'gold');
+ const stats=trailNode(trailBody,'div','','explain good');
+ trailNode(stats,'strong','Мои успехи');
+ trailNode(stats,'div','Выучено слов · '+d.known.length+' из '+trailWords.length);
+ trailNode(stats,'div','Примеры · '+m.right+' верно из '+m.total);
+ trailNode(stats,'small',trailLevels[m.level]+' · '+m.stars+' из 6 звёзд');
+ const meter=trailNode(stats,'progress');meter.max=6;meter.value=m.stars;meter.ariaLabel='Звёзды за примеры';
+ const report=trailNode(trailBody,'details');report.id='trailReport';
+ trailNode(report,'summary','Показать родителям');
+ trailNode(report,'p','Переводы · '+d.english.right+' верно из '+d.english.total+'. Пропуски не считаются ошибками.');
+ trailNode(report,'p',d.known.length?'Выученные слова':'Пока учим первую тройку.');
+ for(const id of d.known)trailNode(report,'p',trailWords[id].slice(0,2).join(' — '));
+ if(d.words.length)trailNode(report,'p','Ещё тренируем · '+d.words.map(id=>trailWords[id][0]).join(', ')+'.');
+ trailNode(report,'p','Математика · '+trailLevels[m.level]+'. За правильное решение добавляется звезда, за ошибку снимается одна. Шесть звёзд и исправленные ошибки открывают следующую ступень.');
+ if(m.missed.length)trailNode(report,'p','Повторим · '+m.missed.map(r=>r.a+' '+r.op+' '+r.b).join(', '));
+ trailNode(report,'small','Это результаты тренировок в этом сохранении на устройстве. Школьные классы проходят отдельно.');
+ const settings=trailNode(trailBody,'details');settings.id='trailSettings';
+ trailNode(settings,'summary',d.mode==='off'?'Вопросы выключены · настроить':'Настроить вопросы в игре');
+ function choose(title,key,values){
+  const field=trailNode(settings,'label',title),select=trailNode(field,'select');
+  select.id='trail-'+key;
+  for(const [id,text] of values)select.add(new Option(text,id));
+  select.value=d[key];
+  select.onchange=()=>{
+   d[key]=key==='pace'?Number(select.value):select.value;
+   d.delay=d.pace;settings.querySelector('summary').textContent=d.mode==='off'?'Вопросы выключены · настроить':'Настроить вопросы в игре';
+   trailSave();
+  };
+ }
+ choose('Какие вопросы задавать','mode',[['both','По очереди оба предмета'],['en','Только английский'],['math','Только математика'],['off','Только по моей просьбе']]);
+ choose('Перерыв между вопросами','pace',[[45,'От 45 секунд'],[75,'От 1 минуты 15 секунд'],[180,'От 3 минут']]);
+ trailNode(settings,'small','Вопрос может появиться перед открытием двери или сундука, сбором ресурсов или урожая. Можно пропустить и идти дальше.');
+ trailButton(trailBody,'back','Вернуться в игру',()=>finishTrail(),'soft');
+}
+function trailAsk(subject){
+ const d=trailState(),en=subject==='en',q=en?trailEnglish(d):trailMath(d);
+ const {action,label}=trailSession;
+ d.delay=d.pace;
+ if(action)d.next=en?'math':'en';
+ trailPage(en?'Английский':'Математика',action?'По пути · '+label:'Тренировка');
+ const box=trailNode(trailBody,'div','','challenge');
+ trailNode(box,'small',en?(q.from?'Как сказать по-английски?':'Как перевести на русский?'):trailLevels[d.math.level]);
+ trailNode(box,'strong',q.prompt).lang=en&&!q.from?'en':'ru';
+ if(en&&!q.from)wordAudio(q.prompt,box);
+ const answers=trailNode(trailBody,'div','','answers');
+ const feedback=trailNode(trailBody,'div');feedback.setAttribute('role','status');feedback.hidden=true;
+ const exit=trailButton(trailBody,'skip',action?'Пропустить и продолжить':'Назад',()=>action?finishTrail():trailMenu(),'soft');
+ let answered=false;
+ for(const choice of q.choices){
+  const button=trailButton(answers,'answer',choice,()=>{
+   if(answered||!trailSession||trailSession.player!==s)return;
+   answered=true;
+   const correct=choice===q.answer;
+   for(const b of answers.children){
+    b.disabled=true;
+    if(b.textContent===q.answer)b.className='correct';
+    else if(b===button)b.className='miss';
+   }
+   const progress=en?d.english:d.math;
+   progress.total++;if(correct)progress.right++;
+   feedback.hidden=false;feedback.className='explain'+(correct?' good':'');
+   trailNode(feedback,'strong',correct?'Верно!':'Запомним и попробуем ещё раз');
+   if(en){
+    const fresh=markTrailWord(d,q,correct);
+    const [word,ru]=trailWords[q.id];
+    trailNode(feedback,'div',word+' — '+ru);
+    if(q.from)wordAudio(word,feedback);
+    if(fresh!==undefined){
+     const [word,ru]=trailWords[fresh];
+     trailNode(feedback,'small','Три верных ответа! Новое слово');
+     const line=trailNode(feedback,'div','','introWord');
+     line.insertAdjacentHTML('beforeend',wordPicture(word));trailNode(line,'strong',word+' — '+ru);
+     wordAudio(word,feedback);
+    }else if(!d.words.length&&!q.review)trailNode(feedback,'small','Все слова пройдены! Теперь будем повторять.');
+    else if(correct&&!q.review)trailNode(feedback,'small',d.hits[q.id]===3?'Слово выучено!':'Верно подряд · '+d.hits[q.id]+' из 3');
+    else if(!correct)trailNode(feedback,'small','Это слово встретится снова.');
+   }else{
+    const promoted=markTrailMath(d,q,correct);
+    trailNode(feedback,'div',q.prompt.replace('?',q.answer));
+    if(!correct)trailNode(feedback,'div',q.hint);
+    else trailNode(feedback,'small',promoted?'Новая ступень · '+trailLevels[d.math.level]:'Звёзды · '+d.math.stars+' из 6');
+   }
+   exit.remove();trailSave();
+   const row=trailNode(trailBody,'div','',action?'':'pair');
+   if(action)row.style.display='grid';
+   const next=trailButton(row,'continue',action?label:'Ещё задание',()=>action?finishTrail():trailAsk(subject));
+   if(!action)trailButton(row,'menu','Мои успехи',trailMenu,'soft');
+   next.focus({preventScroll:true});
+   row.scrollIntoView({block:'nearest'});
+  },'soft');
+  button.lang=en&&q.from?'en':'ru';
+ }
+}
 </script>
 </html>
 
