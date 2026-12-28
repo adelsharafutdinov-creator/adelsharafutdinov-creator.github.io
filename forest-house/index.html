@@ -19,7 +19,7 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 <form method="dialog"><button style="float:right">Назад</button></form>
 <h2>Первые шаги</h2><p>Обживись в лесу и найди деревню. Задания можно выполнять в любом порядке. За каждое получишь одну монету.</p>
 <div id="missions"></div></dialog>
-<div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">⏸ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="reset">Новая игра</button></div>
+<div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">⏸ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="levelView">Выровнять вид · 0</button><button id="reset">Новая игра</button></div>
 
 <details><summary>Управление</summary><p>W/S — вперёд и назад, A/D — в стороны. Поворачивай обзор мышью. Можно тянуть мышь по игре. E — действие, M — карта. У двери нажми E, наверху у кровати нажми E для сна. Нажми N для строительства. Собери дерево, сделай доски и верстак в личном крафте. Песок лежит за входной дверью на юге. E рядом с мебелью — использовать, G — забрать.</p><p><b>Сад.</b> В меню «Построить» выбери ёлку или грядку. Каждая посадка стоит одно семя. Подойди к созревшей грядке и нажми E для сбора. Нажми E ещё раз для посева. J — съесть плод. Менять профессию можно кнопкой рядом со стройкой.</p><p><b>Ночная защита.</b> Окружи пол стенами, закрой дверь и накрой каждую внутреннюю клетку крышей. Пауки могут залезть через недостроенные места. Лук и стрелы создаются на верстаке. Повернись к монстру и нажми Y или «Стрелять». Выстрел наводится на видимую цель.</p></details>
 <div class="pad"><button data-dir="up">W</button><button data-dir="left">A</button><button data-dir="down">S</button><button data-dir="right">D</button></div>
@@ -40,6 +40,12 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
+ if(e.code==='F1'&&window.forestHelp){
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)window.forestHelp();return;
+ }
+ if(document.getElementById('fieldGuide')?.open||e.target.closest?.('.guideEntry,.guideAsk,#lessonStrip')&&['Space','Enter'].includes(e.code)){
+  e.stopImmediatePropagation();return;
+ }
  if(document.getElementById('easel')?.open||el('classroom').open||el('journal').open){e.stopImmediatePropagation();return}
  if(document.getElementById('trades')?.open){e.stopImmediatePropagation();return}
  if(document.getElementById('worksite')?.open){
@@ -56,6 +62,9 @@ addEventListener('keydown',e=>{
  }
  if(mineOpen){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat||["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown"].includes(e.code))handleMineKey(e.code);return}
 
+ if(e.code==='Digit0'&&!startMenuOpen&&!gamePaused&&invPanel.hidden&&el('mapPanel').hidden&&el('market').hidden&&el('monitor').hidden&&el('allyPanel').hidden&&e.target?.tagName!=='INPUT'){
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)levelForestView();return;
+ }
  if(e.code==='KeyP'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleGamePause();return}
  if(gamePaused){
   e.preventDefault();e.stopImmediatePropagation();
@@ -63,7 +72,7 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
+ if(el('fieldGuide')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{
   checkMissions();frame(now);
@@ -203,16 +212,106 @@ c.addEventListener('pointerdown',e=>{drag=e.clientX;dragY=e.clientY;c.setPointer
 c.addEventListener('pointermove',e=>{if(drag!==null&&window.firstPerson){turn((e.clientX-drag)*.008);lookPitch((dragY-e.clientY)*.008);dragY=e.clientY;drag=e.clientX}});
 c.addEventListener('pointerup',()=>drag=null);c.addEventListener('pointercancel',()=>drag=null);
 function shade(i){return ['#657d45','#426641','#527849','#34593a'][i%4]}
+// Pitch rotates the entire world around the eye. The vanishing line moves,
+// while the optical centre used to project every vertex stays fixed.
+function forestCamera(){
+ const pitch=window.viewPitch||0,cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const cs=Math.cos(angle),sn=Math.sin(angle),focal=570*worldZoom,centre=245;
+ const eye=(p.z||0)+47+jumpHeight;
+ function cam([x,y,z]){
+  const dx=x-p.x,dy=y-p.y,up=z-eye,forward=dx*cs+dy*sn;
+  return [dy*cs-dx*sn,up*cp-forward*sp,up*sp+forward*cp];
+ }
+ function proj([side,up,z]){
+  const k=focal/Math.max(8,z);
+  return [500+side*k,centre-up*k];
+ }
+ function polygon(vertices){
+  const out=[];
+  for(let i=0;i<vertices.length;i++){
+   const a=vertices[i],b=vertices[(i+1)%vertices.length];
+   if(a[2]>=8)out.push(proj(a));
+   if((a[2]>=8)!==(b[2]>=8)){
+    const k=(8-a[2])/(b[2]-a[2]);
+    out.push(proj([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),8]));
+   }
+  }
+  return out;
+ }
+ return {cam,proj,polygon,cs,sn,focal,eye,horizon:centre+focal*sp/cp};
+}
+function gamePixel(e){
+ // A wide desktop canvas has side margins from object-fit: contain.
+ const rect=c.getBoundingClientRect();
+ let width=c.clientWidth,height=c.clientHeight;
+ if(getComputedStyle(c).objectFit==='contain'){
+  const scale=Math.min(width/c.width,height/c.height);
+  width=c.width*scale;height=c.height*scale;
+ }
+ return [(e.clientX-rect.left-(rect.width-width)/2)*c.width/width,
+         (e.clientY-rect.top-(rect.height-height)/2)*c.height/height];
+}
+function forestBackdrop(camera,night){
+ const {horizon,focal,cam,proj,eye}=camera;
+ const split=Math.max(0,Math.min(c.height,horizon));
+ if(split>0){
+  const sky=g.createLinearGradient(0,horizon-focal*.93,0,horizon);
+  sky.addColorStop(0,night?'#101934':'#498fc0');
+  sky.addColorStop(.7,night?'#303e64':'#97cdd5');
+  sky.addColorStop(1,night?'#646b8c':'#fee6b8');
+  g.fillStyle=sky;g.fillRect(0,0,c.width,Math.ceil(split));
+  // Distant ridges use fixed compass directions so they stay in place when turning.
+  if(horizon<c.height+focal*.4){
+   const step=Math.PI/72,mid=Math.round(angle/step);
+   for(const layer of [0,1]){
+    g.beginPath();g.moveTo(-1,horizon);
+    for(let i=mid-24;i<=mid+24;i++){
+     const a=i*step,h=layer
+      ? .046+.016*Math.sin(13*a)+.009*Math.cos(21*a)
+      :.105+.038*Math.cos(6*a)+.026*Math.sin(11*a)+.009*Math.sin(35*a);
+     const v=cam([p.x+10000*Math.cos(a),p.y+10000*Math.sin(a),eye+10000*h]);
+     g.lineTo(...proj(v));
+    }
+    g.lineTo(c.width+1,horizon);g.closePath();
+    g.fillStyle=night?(layer?'#293849':'#495675'):(layer?'#719786':'#9db8b1');
+    g.fill();
+   }
+  }
+ }
+ if(split<c.height){
+  const ground=g.createLinearGradient(0,horizon,0,horizon+focal*.9);
+  ground.addColorStop(0,night?'#38453c':'#95aa69');
+  ground.addColorStop(.35,night?'#2c3c35':'#6b8949');
+  ground.addColorStop(1,night?'#202f2b':'#435f38');
+  g.fillStyle=ground;g.fillRect(0,split,c.width,c.height-split);
+  // Fixed patches on the ground make motion readable when looking down.
+  const ix=Math.floor(p.x/48),iy=Math.floor(p.y/48);
+  for(let i=ix-7;i<=ix+7;i++)for(let j=iy-7;j<=iy+7;j++){
+   const seed=i*173+j*7919,x=(i+rand(seed))*48,y=(j+rand(seed+1))*48;
+   const d=(x-p.x)**2+(y-p.y)**2;
+   if(d>320**2)continue;
+   const v=cam([x,y,0]);
+   if(v[2]<12||Math.abs(v[0])*focal>550*v[2]+12*focal)continue;
+   const r=4+rand(seed+2)*8;
+   const pts=camera.polygon([[x-r,y,0],[x-r*.5,y-r*.4,0],[x+r,y-r*.6,0],[x+r*.5,y+r*.25,0],[x,y+r*.38,0]].map(cam));
+   if(pts.length<3)continue;
+   g.globalAlpha=.16*(1-d/320**2);
+   g.fillStyle=seed%3?'#1e4028':night?'#6a8a74':'#b8cd6c';
+   g.beginPath();for(const q of pts)g.lineTo(...q);g.closePath();g.fill();
+  }
+  g.globalAlpha=1;
+ }
+}
 window.renderForest=function(){
-let w=1000,H=580,hor=245, focal=570*worldZoom,eye=(p.z||0)+47+(typeof jumpHeight!=='undefined'?jumpHeight:0),cs=Math.cos(angle),sn=Math.sin(angle),night=t%180>60;
-let sky=g.createLinearGradient(0,0,0,hor);sky.addColorStop(0,night?'#151d3d':'#7baab5');sky.addColorStop(1,night?'#536080':'#b0c9a0');g.fillStyle=sky;g.fillRect(0,0,w,hor+2);
-let ground=g.createLinearGradient(0,hor,0,H);ground.addColorStop(0,night?'#38453c':'#71834e');ground.addColorStop(1,night?'#24332c':'#465b33');g.fillStyle=ground;g.fillRect(0,hor,w,H-hor);
-function cam(v){let dx=v[0]-p.x,dy=v[1]-p.y,side=dx*(-sn)+dy*cs,up=v[2]-eye,forward=dx*cs+dy*sn,pitch=window.viewPitch||0,c=Math.cos(pitch),s=Math.sin(pitch);return [side,up*c-forward*s,up*s+forward*c]}
-function proj(v){let depth=Math.max(8,v[2]);return [500+v[0]*focal/depth,hor-v[1]*focal/depth]}
+const camera=forestCamera(),{cam,proj,polygon,focal,cs,sn}=camera,night=t%180>60;
+forestBackdrop(camera,night);
 let list=[];
-function face(pts,color,plane){let a=pts.map(cam),z=plane?cam(plane)[2]:a.reduce((s,v)=>s+v[2],0)/a.length;let out=[];
-for(let i=0;i<a.length;i++){let b=a[i],d=a[(i+1)%a.length],ib=b[2]>=8,id=d[2]>=8;if(ib)out.push(b);if(ib!==id){let k=(8-b[2])/(d[2]-b[2]);out.push(b.map((v,j)=>v+(d[j]-v)*k))}}
-if(out.length<3)return;let xy=out.map(proj);list.push({z,draw(){g.fillStyle=color;g.beginPath();xy.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}})}
+function face(pts,color,plane){
+ const a=pts.map(cam),xy=polygon(a);
+ if(xy.length<3||xy.every(q=>q[0]<0)||xy.every(q=>q[0]>1000)||xy.every(q=>q[1]<0)||xy.every(q=>q[1]>580))return;
+ const z=plane?cam(plane)[2]:a.reduce((s,v)=>s+v[2],0)/a.length;
+ list.push({z,draw(){g.fillStyle=color;g.beginPath();xy.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}});
+}
 function box(x,y,z,X,Y,Z,colors){let [a,b,d]=colors;face([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],a);face([[X,Y,z],[x,Y,z],[x,Y,Z],[X,Y,Z]],a);face([[x,Y,z],[x,y,z],[x,y,Z],[x,Y,Z]],b);face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],b);face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],d)}
 let wood=['#92603c','#70472e','#b68554'];
 function windowPane(axis,fixed,start,z){
@@ -280,15 +379,23 @@ for(let tree of trees){
  if(tree.cut){
   box(x-6,y-6,0,x+6,y+6,10,['#785232','#67462e','#b68a54']);continue;
  }
- sprite(x,y,ht,(sx,sy,k)=>{
-  ellipse(sx+10*k,sy,35*k,8*k,'#354b31');
-  g.fillStyle='#64452d';g.fillRect(sx-6*k,sy-ht*.55*k,12*k,ht*.55*k);
-  for(let n=0;n<3;n++){
-   let top=sy-(ht-n*ht*.2)*k,base=top+ht*.55*k,rad=(26+n*8)*k*Math.min(1,ht/110);
-   g.fillStyle=night?['#263d35','#2d4939','#34533d'][n]:shade((Math.abs(seed)+n)%4);
-   g.beginPath();g.moveTo(sx,top);g.lineTo(sx-rad,base);g.lineTo(sx+rad,base);g.closePath();g.fill();
-  }
- });
+ // Project the whole pine, including its crown when the base is below the screen.
+ const size=Math.min(1,ht/110),radius=44*size;
+ const forward=(x-p.x)*cs+(y-p.y)*sn,side=(y-p.y)*cs-(x-p.x)*sn;
+ if(forward < -radius||Math.abs(side)>radius+(Math.max(0,forward)+radius+ht+camera.eye)*500/focal)continue;
+ const base=[x,y,0],sort=[x,y,ht*.45];
+ const shadow=Array.from({length:8},(_,i)=>[x+size*(10+33*Math.cos(i*Math.PI/4)),y+size*22*Math.sin(i*Math.PI/4),.15]);
+ face(shadow,night?'#202f2b':'#405e38',sort);
+ const point=(u,h)=>[x-sn*u,y+cs*u,h];
+ face([point(-6*size,0),point(6*size,0),point(6*size,ht*.48),point(-6*size,ht*.48)],'#67442c',sort);
+ face([point(-6*size,0),base,point(0,ht*.48),point(-6*size,ht*.48)],'#905f38',sort);
+ for(let n=2;n>=0;n--){
+  const top=ht*(1-n*.22),bottom=top-ht*.42,r=(25+n*8)*size;
+  const tip=point(0,top),mid=point(0,bottom-.045*ht);
+  face([tip,point(-r,bottom),mid],night?'#2d4939':shade((Math.abs(seed)+n)%4),sort);
+  face([tip,mid,point(r,bottom)],night?'#20382f':['#385535','#244930','#345b36','#284934'][(Math.abs(seed)+n)%4],sort);
+ }
+
 }
 function creature(a,color){sprite(a.x,a.y,65,(x,y,k)=>{ellipse(x,y,23*k,6*k,'#293b2b');ellipse(x,y-25*k,18*k,25*k,color);ellipse(x,y-49*k,22*k,19*k,color);ellipse(x-8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x+8*k,y-51*k,5*k,7*k,'#fff5dc');ellipse(x-7*k,y-50*k,2.4*k,4*k,'#25272a');ellipse(x+9*k,y-50*k,2.4*k,4*k,'#25272a')})}
 drawVillage(face,box);drawFields(face,box);
@@ -1301,7 +1408,7 @@ el('worldMapBtn').onclick=()=>{
  mapDraw();
 };
 </script>
-<script>window.addEventListener('load',()=>window.RayanAnalytics?.register('forest-house',()=>t>0&&!gamePaused));</script><style>
+<script>window.addEventListener('load',()=>window.RayanAnalytics?.register('forest-house',()=>t>0&&!gamePaused&&!el('fieldGuide').open));</script><style>
 #pauseScreen:not([hidden]){position:absolute;inset:0;z-index:4;display:grid;align-content:center;justify-items:center;gap:8px;background:#102019d9;border-radius:14px;color:#ffe1a3;font-size:clamp(22px,4vw,40px);font-weight:700;text-align:center}
 #pauseScreen small{font-size:clamp(14px,2vw,20px);font-weight:400}
 </style>
@@ -1317,7 +1424,7 @@ function toggleGamePause(){
 pauseButton.onclick=toggleGamePause;
 
 for(const type of ['pointerdown','click','wheel']){
- document.addEventListener(type,e=>{if(gamePaused&&!pauseButton.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
+ document.addEventListener(type,e=>{if(gamePaused&&!pauseButton.contains(e.target)&&!e.target.closest?.("#fieldGuide,.guideEntry,.guideAsk,#lessonStrip")){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
 </script><script>
 const houseBeforeWindows=house;
@@ -1638,19 +1745,13 @@ function doorScreenPolygon(){
   const vx=B[0]-A[0],vy=B[1]-A[1],len=Math.hypot(vx,vy)||1,nx=-vy/len*12,ny=vx/len*12;
   return [[A[0]-ox+nx,A[1]-oy+ny],[B[0]-ox+nx,B[1]-oy+ny],[B[0]-ox-nx,B[1]-oy-ny],[A[0]-ox-nx,A[1]-oy-ny]];
  }
- const cs=Math.cos(angle),sn=Math.sin(angle),eye=(p.z||0)+47+(typeof jumpHeight!=='undefined'?jumpHeight:0);
- const v=pts.map(([x,y,z])=>[-(x-p.x)*sn+(y-p.y)*cs,z-eye,(x-p.x)*cs+(y-p.y)*sn]);
- const clipped=[];
- for(let i=0;i<v.length;i++){
-  const b=v[i],d=v[(i+1)%v.length],ib=b[2]>=8,id=d[2]>=8;
-  if(ib)clipped.push(b);
-  if(ib!==id){const k=(8-b[2])/(d[2]-b[2]);clipped.push(b.map((n,j)=>n+(d[j]-n)*k))}
- }
- return clipped.map(([x,y,z])=>[500+x*570*worldZoom/z,245-y*570*worldZoom/z]);
+ const camera=forestCamera();
+ return camera.polygon(pts.map(camera.cam));
 }
 c.addEventListener('click',e=>{
  if(e.button!==0||gamePaused||mineOpen||!invPanel.hidden||s.hp<=0||!closeToDoor())return;
- const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*1000/r.width,y=(e.clientY-r.top)*580/r.height;
+ const [x,y]=gamePixel(e);
+ if(x<0||x>c.width||y<0||y>c.height)return;
  const polygon=doorScreenPolygon();
  if(polygon.length>=3&&pointInsidePolygon(x,y,polygon)){
   e.preventDefault();e.stopImmediatePropagation();toggleNearbyDoor();
@@ -1799,6 +1900,11 @@ drawFeed=function(){
 document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>{lastCameraTick=performance.now();paintCameraControls();drawFeed()}));
 </script><script>
 let worldZoom=1;
+function levelForestView(){
+ if(mineOpen||startMenuOpen||gamePaused)return;
+ window.viewPitch=0;worldZoom=1;window.firstPerson=true;
+}
+el('levelView').onclick=levelForestView;
 const cameraZoom=[1,1,1];
 function clampZoom(value){return Math.max(.65,Math.min(24,value))}
 function zoomStep(value,delta){return clampZoom(value*Math.exp(-Math.sign(delta)*.25))}
@@ -3657,6 +3763,7 @@ function visibleHitTarget(screenX,screenY){
   ...animals.map(a=>({a,type:'animal'})),
   ...[...visitors,...spiders].map(a=>({a,type:'mob'}))
  ];
+ const camera=window.firstPerson?forestCamera():null;
  let best=null,depth=Infinity;
  for(const target of targets){
   const a=target.a,dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);
@@ -3664,13 +3771,10 @@ function visibleHitTarget(screenX,screenY){
   if(a.climb||!clearPath(p,a)||d>range||Math.abs((a.z||0)-(p.z||0))>20)continue;
   let hit=false;
   if(window.firstPerson){
-   const cs=Math.cos(angle),sn=Math.sin(angle),z=dx*cs+dy*sn;
-   if(z<8)continue;
-   const f=570*worldZoom,x=500+(-dx*sn+dy*cs)*f/z;
-   const eye=(p.z||0)+47+(typeof jumpHeight!=='undefined'?jumpHeight:0);
-   const bottom=245-( (a.z||0)-eye)*f/z,top=245-((a.z||0)+60-eye)*f/z;
-   const half=18*f/z;
-   hit=screenX>=x-half&&screenX<=x+half&&screenY>=top&&screenY<=bottom;
+   const {cam,cs,sn,polygon}=camera;
+   const point=(u,h)=>cam([a.x-sn*u,a.y+cs*u,(a.z||0)+h]);
+   const outline=polygon([point(-18,0),point(18,0),point(18,60),point(-18,60)]);
+   hit=outline.length>=3&&pointInsidePolygon(screenX,screenY,outline);
   }else{
    const ox=Math.max(0,Math.min(15000,p.x-500)),oy=Math.max(0,Math.min(11420,p.y-290));
    hit=Math.hypot(screenX-(a.x-ox),screenY-(a.y-oy))<22;
@@ -3691,7 +3795,8 @@ hitModeButton.onclick=()=>{
 document.querySelector('.controls').prepend(hitModeButton);
 c.addEventListener('click',e=>{
  if(e.button!==0||gamePaused||mineOpen||startMenuOpen||!invPanel.hidden||s.hp<=0)return;
- const b=c.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width,y=(e.clientY-b.top)*580/b.height;
+ const [x,y]=gamePixel(e);
+ if(x<0||x>c.width||y<0||y>c.height)return;
  const target=visibleHitTarget(x,y);if(!target)return;
  e.preventDefault();e.stopImmediatePropagation();
  if(target.type==='animal'&&target.a.type==='🐄'&&!e.shiftKey&&!hitMode){
@@ -5792,6 +5897,7 @@ function awardMission(id){
  s.coins++;
 }
 function checkMissions(){
+ window.refreshForestLesson?.();
  if(s.hp<=0)return;
  if(t>=180)awardMission('dawn');
  if(pet)awardMission('friend');
@@ -6226,6 +6332,431 @@ moveJoystick.addEventListener('pointermove',e=>{if(e.pointerId!==joystickPointer
 moveJoystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer){e.preventDefault();releaseJoystick()}});
 moveJoystick.addEventListener('pointercancel',e=>{if(e.pointerId===joystickPointer)releaseJoystick()});
 addEventListener('blur',releaseJoystick);
+</script>
+<style>
+/* Путеводитель */
+button.guideEntry,#startCard button.guideEntry{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+ border:1px solid #85bca0;color:#e3ffe9;background:#1a493e;font-size:15px;padding:8px 11px
+}
+#guideOpen{margin-left:auto}
+#roomBar>span{min-width:0}
+#startCard h2{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#roomBar .guideEntry{margin-right:0}
+#guideMenu{margin-left:auto}
+.guideEntry svg{width:20px;height:20px}
+button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studioHead button.guideAsk,#classroom button.guideAsk{
+ color:#d5ffe8;border:1px solid #82b997;background:#1c453c;padding:0;
+ width:36px;min-width:36px;height:36px;margin:0 3px;border-radius:50%;font:bold 20px system-ui
+}
+#fieldGuide{
+ width:min(660px,96vw);max-width:96vw;padding:0;max-height:92dvh;
+ border:1px solid #779780;border-radius:20px;background:#142e28;color:#fff4d8;
+ box-shadow:0 24px 70px #0008;overflow:hidden;font:16px/1.45 system-ui;text-align:left
+}
+#fieldGuide[open]{display:flex;flex-direction:column}
+#fieldGuide::backdrop{background:#071711d9}
+#fieldGuide [hidden],#lessonStrip[hidden]{display:none}
+#fieldGuide button{color:inherit;background:#28493e;min-height:44px;font:inherit;font-weight:650;line-height:1.28;padding:10px 12px}
+#fieldGuide button:focus-visible,#guideSearch:focus-visible,.guideEntry:focus-visible{outline:3px solid #ffd480;outline-offset:1px}
+#fieldGuide button:hover,.guideEntry:hover{filter:brightness(1.13)}
+#fieldGuide .guideBar{display:flex;align-items:center;gap:9px;padding:12px 16px;border-bottom:1px solid #3b594d}
+#fieldGuide h2{font-size:20px;margin:0 auto 0 0}
+#fieldGuide #guideBack,#fieldGuide #guideClose{font-size:15px}
+#guideSearchBar{position:relative;margin:14px 16px 0}
+#guideSearchBar svg{position:absolute;top:13px;left:13px;color:#acd8bd;pointer-events:none}
+#guideSearch{width:100%;font:inherit;color:#fff9e9;background:#0e231e;border:1px solid #567263;border-radius:12px;padding:11px 8px 11px 42px;color-scheme:dark}
+#guideSearch::placeholder{color:#b4cabb}
+#guideBody{overflow:auto;overscroll-behavior:contain;padding:15px 16px 20px}
+#guideBody h3{margin:0 0 14px;font-size:23px;line-height:1.2}
+#guideBody h3:focus{outline:none}
+#guideBody .guideLabel{font-weight:700;color:#abd6be;font-size:14px;margin:0 0 8px}
+#guideBody .guideLabel:not(:first-child){margin-top:17px}
+#fieldGuide #guideTour{
+ display:block;width:100%;position:relative;overflow:hidden;background:linear-gradient(112deg,#fee7af,#efbc70);
+ color:#312719;text-align:left;padding:14px 15px;border-radius:15px
+}
+#guideTour svg{position:absolute;right:0;bottom:0;height:100%;width:36%}
+#guideTour span,#guideTour small,#guideTour strong{position:relative;display:block;width:67%}
+#guideTour strong{font-size:21px;margin:5px 0}
+#guideTour small{font-size:13px;color:#654522}
+#guideTour span{font-size:14px}
+.guideGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#fieldGuide .guideGroup,#fieldGuide .guideRow{display:flex;align-items:center;gap:10px;text-align:left}
+#fieldGuide .guideGroup{min-height:72px;border:1px solid #416358;border-radius:12px}
+.guideGroup svg{flex:none;color:#f8d08b;width:27px;height:27px}
+.guideGroup small,.guideRow small,#lessonStrip small{display:block;color:#c3dfcf;font-weight:450;font-size:13px;margin-top:3px}
+#fieldGuide .guideRow{width:100%;margin-top:7px;justify-content:space-between;min-height:50px}
+.guideRow::after{content:'›';font-size:22px;color:#f8d08b}
+#fieldGuide .guidePrimary{background:#ffda90;color:#30251a;width:100%;margin-top:10px}
+#guideBody ol{list-style:none;padding:0;counter-reset:guide;margin:0}
+#guideBody li{display:flex;gap:12px;margin:12px 0;align-items:baseline}
+#guideBody li:before{content:counter(guide);counter-increment:guide;flex:none;width:28px;line-height:28px;text-align:center;border-radius:50%;background:#3a6050;color:#ffe0a6;font-weight:bold}
+#guideBody progress{display:block;width:100%;height:10px;accent-color:#91e6a3;margin:0 0 14px}
+#fieldGuide .guideRow[data-done=true]{color:#a7e8b0}
+#lessonStrip{display:flex;gap:8px;align-items:center;margin-top:7px;padding:6px 8px;border:1px solid #89b695;border-radius:12px;background:#224438}
+#lessonStrip button{min-height:40px;padding:6px 10px;color:#ffdf9d;background:#325646}
+#lessonStrip #lessonDetail{flex:1;background:transparent;text-align:left;font-size:15px}
+#lessonStrip small{line-height:1.4;color:#ebf9e6;font-size:14px}
+.guideSpot{outline:3px solid #ffdc72!important;outline-offset:2px;box-shadow:0 0 0 6px #16382f!important}
+@media(max-width:540px){
+ #guideBody{padding:12px}
+ #guideSearchBar{margin:12px 12px 0}
+ #fieldGuide .guideBar{padding:9px 12px}
+ #fieldGuide .guideGroup{display:block;padding:10px;font-size:15px}
+ .guideGroup svg{display:block;margin-bottom:5px;width:23px;height:23px}
+ .guideGroup small{font-size:12px}
+ #guideTour strong{font-size:19px}
+ #guideTour svg{width:33%}
+ #fieldGuide #guideTour{padding:12px}
+ #guideOpen.guideEntry,#startCard #guideMenu{font-size:14px;padding:8px}
+ #easel .studioHead{flex-wrap:wrap;gap:4px}
+}
+@media(max-height:500px){
+ #fieldGuide{max-height:96dvh}
+ #fieldGuide .guideBar{padding:5px 12px}
+ #guideSearchBar{margin:7px 12px 0}
+ #guideBody{padding:10px 12px}
+}
+</style>
+<dialog id="fieldGuide" aria-labelledby="guideTitle">
+ <div class="guideBar">
+  <button id="guideBack" hidden>‹ Назад</button>
+  <h2 id="guideTitle">Как играть</h2>
+  <button id="guideClose">Закрыть</button>
+ </div>
+ <div id="guideSearchBar">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+  <input id="guideSearch" type="search" placeholder="Например, крыша или рация" aria-label="Поиск по игре" maxlength="80" autocomplete="off">
+ </div>
+ <div id="guideBody"></div>
+</dialog>
+<script>
+(()=>{
+ const book=el('fieldGuide'),body=el('guideBody'),search=el('guideSearch');
+ // A topic links to an existing control. Reading a tip never performs a game action.
+ const groups={
+  basics:['Как начать','Ходьба, карта, задания','M4 20l5-16 5 16-5-3z M17 6h4m-2-2v4 M17 14h4'],
+  house:['Стройка','Крыша, чертёж, 3D','M2 11l10-8 10 8M5 10v11h14V10M10 21v-7h4v7'],
+  craft:['Мастерская','Крафт, мебель, шахта','M3 9l6-6 4 4-6 6zM10 10l10 10M13 6l3-3 5 5-3 3'],
+  art:['Роспись','Рисунки и альбом','M9 15L19 3q4-1 2 3L11 17zM10 16q-5-4-6 2l-2 3q11 1 8-5z'],
+  land:['Жизнь в лесу','Профессии, сад, звери','M12 22V10Q12 2 21 3q0 9-9 9M12 17Q3 17 3 8q9 0 9 9'],
+  school:['Школа','Уроки и награды','M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v8'],
+  online:['С друзьями','Комнаты, обмен, рация','M4 21v-2a6 6 0 0 1 12 0v2M6 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M18 5v8m-4-4h8'],
+  survival:['Выживание','Еда, защита, монеты','M12 2l9 4v5q0 6-9 11Q3 17 3 11V6zM8 11l3 3 5-6']
+ };
+ const topics={
+  walk:['basics','Как ходить и выйти из дома','управление движение джойстик клавиши поворот дверь выход начало','act',
+   'На телефоне тяни круг слева внизу. На компьютере иди клавишами W, A, S, D. Для поворота веди пальцем или мышью по картинке.',
+   'Подойди к входной двери на первом этаже. Нажми «Действие» (E) и пройди через проём.',
+   'Подходи вплотную к деревьям, ящикам и мебели. Смотри, что предлагает «Действие». Для паузы нажми P.'],
+  view:['basics','Как повернуть и выровнять камеру','камера вид сверху вверх вниз горизонт обзор зум приближение прыжок масштаб','levelView',
+   'Чтобы смотреть вверх и вниз, веди пальцем или мышью по игровому полю. На компьютере Q и Z поворачивают в стороны, пробел помогает прыгнуть.',
+   'Сведи два пальца для вида сверху, разведи для вида от первого лица. Для приближения на компьютере используй колёсико мыши.',
+   'Потерял горизонт? Нажми «Выровнять вид» или цифру 0 над буквами. Вернутся обычный масштаб и взгляд прямо. Герой останется на месте.'],
+  tree:['basics','Где взять дерево и доски','рубить срубить бревно лес дерево древесина материалы доска','planOpen',
+   'Выйди из дома и подойди к взрослому дереву. Увидишь «Срубить дерево» — нажми «Действие» (E). Получишь брёвна и семя.',
+   'Нажми «Построить» (N) и выбери «Стройка». Под списком деталей нажми «Бревно → 4 доски».',
+   'Если кнопка серая, нужно ещё бревно. В «Прототипе» эта кнопка скрыта.'],
+  map:['basics','Как найти дорогу и друзей','карта маршрут метка заблудился деревня игрок тропа куда идти','mapBtn',
+   'Открой «Карта» (M). Зелёная точка отмечает тебя. Коснись места на карте, чтобы проложить тропинку.',
+   'В комнате выбери друга в списке на карте. Указатель будет следовать за ним, пока он в игре.',
+   'Для школы есть отдельная кнопка. Нажми «Убрать отметку», чтобы отменить маршрут.'],
+  save:['basics','Как сохранить игру и вернуться','потерял прогресс продолжить выход загрузка сохранение сброс новая игра','',
+   'Одиночная игра сохраняется автоматически в этом браузере. Открой игру снова в том же профиле. «Новая игра» начинает всё сначала.',
+   'Постройки постоянной комнаты хранятся на сервере. Перед выходом дождись «Мир сохранён». Вернись по коду или через список «Мои комнаты на этом устройстве».',
+   'Личный рюкзак, успехи в школе, названия комнат и альбом остаются в браузере. Не очищай данные сайта, если хочешь их сохранить.'],
+  build:['house','Как построить дом и крышу','построить стройка дом стены пол крыша крышу здание разобрать убрать блоки','planOpen',
+   'Накопи доски, найди поляну и нажми «Построить» → «Стройка». Выбери «Пол» и нажми на свободные клетки.',
+   'Обведи пол стенами. Оставь проём для двери. На каждую клетку пола, стены или крыши нужна одна доска.',
+   'Выбери «Крыша» и нажми на клетки над полом и стенами. Закрой весь пол. При разборке первой снимается крыша.',
+   'Можно выбрать «Строить в лесу» и ставить детали кнопкой на экране, клавишей T или правой кнопкой мыши.'],
+  plan:['house','Как нарисовать чертёж и посмотреть дом в 3D','план прототип проект макет 3д обзор повернуть контур','planOpen',
+   'Нажми «Построить» → «Прототип». Размести детали на чертеже 11 × 9. Материалы пока не тратятся.',
+   'Добавь хотя бы одну деталь и нажми «Вид 3D». Поверни модель, затем вернись к чертежу. Сверь список материалов.',
+   'Нажми «Строить по прототипу». В разделе «По плану» нажимай на голубые детали по очереди. «Привязать ко мне» перемещает только чертёж.'],
+  furniture:['house','Как поставить дверь, окно и кровать','стекло песок мебель сон кровать 1×2 шерсть дверь поворот','planOpen',
+   'На верстаке сделай дверь из шести досок. Для стекла собери песок за домом и переплавь его с углём в печке.',
+   'Для кровати положи на верстаке три шерсти над тремя досками. В «Стройке» оставь две соседние клетки и поверни кровать кнопкой ↻.',
+   'Подойди к двери или кровати и нажми «Действие» (E), чтобы открыть дверь или поспать до утра.'],
+  bench:['craft','Как сделать и поставить верстак','личный крафт сделать крафтить рецепт верстак доски создать','invOpen',
+   'Собери четыре доски. Нажми «Инвентарь» (I) → «Личный крафт» → «Верстак».',
+   'Нажми «По образцу», чтобы заполнить квадрат 2 × 2, затем «Скрафтить». Проверь счётчики материалов, если чего-то не хватает.',
+   'Нажми «Поставить на плане» и выбери свободную клетку. Подойди к верстаку и нажми «Действие» для рецептов 3 × 3.'],
+  tools:['craft','Как найти рецепт и сделать инструменты','кирка факел печка топор палки рецепт инвентарь камень железо уголь','invOpen',
+   'Для палок выбери «Инвентарь» → «Личный крафт» → «Палки». Две доски дают четыре палки.',
+   'Открой установленный верстак кнопкой «Действие». В поиске введи название предмета. Для деревянной кирки нужны три доски и две палки.',
+   'Собери материалы по счётчикам. Нажми «По образцу» и «Скрафтить». Для печки разложи восемь камней по краю сетки.',
+   'Если нужен свет, сделай факел. Встань перед свободным местом и выбери «Поставить факел» в инвентаре.'],
+  mine:['craft','Как добывать руду в шахте','копать спуск шахта выход камень алмаз уголь кирка ресурсы','invOpen',
+   'Сделай кирку на верстаке. Отойди от дома и нажми «Выкопать вход» (X). Для спуска подойди к входу и нажми «Действие».',
+   'В шахте открой «Управление». Копай перед собой (E), вниз (C) или вверх (V). Поворачивайся стрелками на панели.',
+   'Нажми «Выйти» или Esc, чтобы вернуться на поверхность. Алмаз можно обменять на пять монет в магазине.'],
+  paint:['art','Как разукрасить стену','рисовать краска раскрасить покрасить дом рисунок роспись стену кисть узор заливка','planOpen',
+   'Поставь деревянную стену. В «Построить» → «Стройка» нажми «Роспись стены» и выбери стену с золотой рамкой.',
+   'Выбери цвет и рисуй кистью. Попробуй заливку или начни с узора «Лиса». Ошибку можно отменить.',
+   'Нажми «Примерить», затем «На стену». В комнате другие увидят рисунок. Отметь «Друзья могут дорисовать», только если хочешь разрешить правки.'],
+  album:['art','Как перенести узор на другой дом','альбом рисунки копировать сохранить шаблон','planOpen',
+   'В открытой росписи нажми «Альбом» → «Сохранить в альбом». В этом браузере помещается до шести разных рисунков.',
+   'Открой роспись другой стены. В альбоме нажми на нужную картинку. Подправь цвета и нажми «На стену».'],
+  jobs:['land','Как выбрать профессию','профессии сменить роль лесоруб шахтер фермер строитель воин бонусы','tradeOpen',
+   'Нажми «Профессии» над игровым полем и выбери роль. Сменить её можно в любой момент.',
+   'Лесоруб получает больше брёвен, шахтёр удваивает добычу, строитель экономит доску на каждой четвёртой детали из досок.',
+   'Воин сильнее в бою. Фермер быстрее растит урожай и может разводить животных.'],
+  garden:['land','Как посадить грядку или ёлку','сад огород семена сажать выращивать урожай плоды яблоки елка фермер','gardenOpen',
+   'Нажми «Сад и огород». Выбери «Сделать грядку» или «Посадить ёлку» и нажми на плюс на свободной земле. На посадку нужно одно семя.',
+   'Ёлка растёт 35 секунд, грядка — 45, а у фермера — 25. Когда появятся плоды, нажми «Собрать урожай».',
+   'Кнопка «Поесть» (J) пригодится, когда проголодаешься. Нет семян? Сруби взрослое дерево.'],
+  pets:['land','Как приручить зверя или вырастить детёныша','спутник питомец собака звери животные корова молоко родители разведение покормить','act',
+   'Возьми угощение из магазина у дома. Подойди к дикому зверю и нажми «Действие» (E). Спутник пойдёт с тобой.',
+   'Для детёныша выбери профессию фермера и собери два плода. Подойди к паре взрослых овец, коров, кроликов или куриц одного вида.',
+   'Открой «Профессии» и нажми «Вырастить детёныша». Оставь рядом свободное место. Родители потом отдыхают день.'],
+  cake:['land','Как собрать молоко, яйца и испечь торт','молоко ведро корова куры курица перья яйцо тростник торт','act',
+   'Приручи корову угощением. В рюкзаке появится ведро. Подходи к корове и нажимай «Действие», чтобы собрать три порции молока.',
+   'Подойди к взрослой курице за яйцом и пером. Собери два тростника кнопкой «Действие».',
+   'На верстаке выбери «Торт», нажми «По образцу» и «Скрафтить». Съешь торт из инвентаря, чтобы пополнить запас еды.'],
+  lessons:['school','Как найти школу и перейти в новый класс','школа урок математика русский язык биология химия учиться задачи деревня','mapBtn',
+   'Открой «Карта» (M) → «Школа». Иди по указателю в деревню к зданию с синей крышей.',
+   'Войди, пройди к середине класса и нажми «Действие» (E). Выбери предмет и ответ. Если ошибёшься, прочитай подсказку и попробуй снова.',
+   'За каждый новый урок получишь монету. Пройди четыре предмета, чтобы закончить класс и получить аптечку. Всего пять классов.'],
+  diary:['school','Где получить звёзды за тренировку','дневник школа повторить задания обучение награды семена','mapBtn',
+   'В школе открой «Дневник». Столбцы показывают классы, строки — предметы. Галочка означает, что урок пройден.',
+   'Нажми галочку и реши новое задание. За первую победу в каждой тренировке получишь звезду и семя. Собери все 20 звёзд!'],
+  room:['online','Как позвать друга и строить вместе','онлайн создать комнату войти по коду сеть мультиплеер пригласить играть вдвоем ссылка друг','',
+   'Нажми «Создать комнату». В неё попадёт копия твоих построек. Изменения в комнате останутся отдельно от одиночной игры.',
+   'Нажми «Скопировать код» или «Скопировать ссылку». Отправь только друзьям. Любой, у кого есть код, может менять постройки.',
+   'Друг вводит код и нажимает «Войти по коду». Комната останется и без создателя. Кнопкой «Назвать» в меню можно дать ей личное имя.'],
+  team:['online','Как играть с помощником или вдвоём на одном компьютере','бот помощник игрок рядом второй клавиатура локально вместе','',
+   'В стартовом меню выбери «Играть с помощником». Если игра уже идёт, открой «Меню» или «Вместе».',
+   'Для двух игроков на одной клавиатуре выбери «Игрок рядом». Первый ходит клавишами W, A, S, D, второй — 8, 4, 2, 6 на цифровом блоке.',
+   'Для двух разных телефонов выбери «Создать комнату».'],
+  chest:['online','Как пользоваться общим сундуком','сундук хранить положить взять вещи предметы склад','act',
+   'На верстаке разложи восемь досок по краю сетки. Поставь сундук через «Построить».',
+   'Подойди и нажми «Действие». В постоянной комнате нажимай «Положить» или «Взять» по одной вещи. Дождись подтверждения.',
+   'Содержимое доступно всем в комнате и останется после выхода. Личные запасы из одиночной игры туда не копируются. Сначала опустоши сундук, если хочешь убрать его.'],
+  trade:['online','Как обменяться или сделать подарок','обмен передать подарить отправить другу предметы предложение отменить','itemExchange',
+   'Войди в постоянную комнату с другом. Нажми «Обмен» и выбери получателя, предмет и то, что хочешь взамен.',
+   'Для подарка выбери «Ничего · подарок». Нажми «Отправить предложение». До ответа предмет отложен.',
+   'Друг принимает предложение или отказывается. Пока ответа нет, ты можешь отменить предложение и вернуть предмет.'],
+  radio:['online','Как говорить по рации','рация голос общение микрофон звук слышать разговаривать звонок связь чат','radioButton',
+   'В одной комнате нажми «Рация» и выбери друга. Пусть он нажмёт «Принять». Сразу после соединения оба микрофона выключены.',
+   'Чтобы тебя услышали, нажми «Включить передачу» и разреши микрофон. Друг включает свой микрофон сам. Если звука нет, проверь «Включить звук».',
+   'Нажми «Выключить передачу», чтобы только слушать, или «Завершить», чтобы закончить разговор. После открытия справки передачу надо включить заново.'],
+  sync:['online','Что делать, если пропала связь','сохранено сохранить ошибка обрыв интернет не видно изменения восстановить пропало','',
+   'В постоянной комнате смотри на строку связи. «На связи» означает, что ты видишь других игроков. Для сохранения дождись «Мир сохранён».',
+   'Если остались несохранённые изменения, не закрывай игру. Проверь интернет, дождись восстановления или нажми «Повторить», когда кнопка доступна.',
+   'Если вы меняли одну клетку одновременно, проверь её после сверки. При необходимости поставь деталь снова.'],
+  food:['survival','Как поесть и восстановить здоровье','голод сытость еда готовить лечение аптечка здоровье мясо угощение','cook',
+   'Нажми «Поесть» (J). Выращивай плоды или собирай мясо из лесных ящиков кнопкой «Действие».',
+   'Дома или в деревне нажми «Готовить» (F). Из мяса получится угощение.',
+   'Если потерял здоровье, нажми «Аптечка» (H). Аптечки можно купить у дома или заслужить в школе.'],
+  protect:['survival','Как пережить ночь и защититься','бой атака зомби паук враги монстры ночь лук стрелы стрельба сон укрытие','planOpen',
+   'До темноты окружи пол стенами. Закрой дверь и накрой каждую внутреннюю клетку крышей, иначе в дом могут забраться пауки.',
+   'Сделай лук и стрелы на верстаке. Повернись к видимому монстру и нажми «Стрелять» (Y). Для удара на близком расстоянии нажми на цель.',
+   'Чтобы дождаться утра, подойди к кровати и нажми «Действие».'],
+  shop:['survival','Где взять монеты и улучшить дом','магазин купить деньги ремонт компьютер камеры алмаз','shop',
+   'Открой свиток задания под игровым полем. За каждое из восьми заданий полагается одна монета. Ещё монеты дают за уроки.',
+   'Рядом со стартовым домом нажми «Магазин» (B). Здесь продаются аптечки, угощения и улучшения. Один шахтный алмаз стоит пять монет.',
+   'Для ремонта стартового дома нужны три бревна и кнопка «Ремонт» (R). На первом этаже нажми «Компьютер» (C), чтобы посмотреть камеры леса.']
+ };
+ const lessonsByMission={
+  tree:['tree','walk','Открой дверь и подойди к дереву. Нажми «Действие» (E).'],
+  boards:['tree','bench','Открой «Построить» → «Стройка» → «Бревно → 4 доски».'],
+  bench:['bench','tools','Открой «Инвентарь» → «Личный крафт» → «Верстак».'],
+  shelter:['build','furniture','Поставь стены и крышу над полом. Войди и закрой дверь.'],
+  dawn:['protect','food','Укройся до утра или нажми «Действие» рядом с кроватью.'],
+  friend:['pets','shop','Возьми угощение и нажми «Действие» возле зверя.'],
+  mine:['mine','tools','Сделай кирку, выкопай вход на улице и подойди к нему.'],
+  village:['map','lessons','Открой «Карта» → «Школа» и следуй по тропинке до деревни.']
+ };
+ const pinKey='forest-show-lessons-v1';
+ let pinned=false,lastProgress='',flash,flashTimer;
+ try{pinned=localStorage.getItem(pinKey)==='yes'}catch{}
+ const element=(tag,label)=>Object.assign(document.createElement(tag),{textContent:label});
+ function button(label,fn,style='guideRow'){
+  const b=element('button',label);b.type='button';b.className=style;b.onclick=fn;return b;
+ }
+ function icon(path){
+  const n=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');
+  n.innerHTML='<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="'+path+'"/>';
+  return n;
+ }
+ function status(){
+  const todo=missions.filter(([id])=>!s.missions?.[id]);
+  return {next:todo[0],count:missions.length-todo.length,total:missions.length};
+ }
+ const strip=element('div','');strip.id='lessonStrip';strip.hidden=true;
+ const lesson=button('',()=>openBook('tour'),'');lesson.id='lessonDetail';lesson.setAttribute('aria-live','polite');
+ const hide=button('×',()=>pin(false),'');hide.id='lessonHide';hide.setAttribute('aria-label','Скрыть обучение');
+ strip.append(lesson,hide);el('stage').after(strip);
+ function pin(value){
+  pinned=value;lastProgress='';
+  try{localStorage.setItem(pinKey,value?'yes':'no')}catch{}
+  refreshLesson();
+ }
+ function refreshLesson(){
+  if(!pinned){if(!strip.hidden)strip.hidden=true;return}
+  const {next,count,total}=status(),key=count+':'+next?.[0];
+  if(lastProgress===key)return;
+  lastProgress=key;strip.hidden=false;
+  lesson.textContent=next?count+' из '+total+' · '+next[1]:'Все задания выполнены!';
+  lesson.append(element('small',next?lessonsByMission[next[0]][2]:'Открой справочник и выбери, что попробовать дальше.'));
+ }
+ window.refreshForestLesson=refreshLesson;
+ refreshLesson();
+ const history=[];
+ function openBook(page='home'){
+  if(book.open)return;
+  keys={};allyHeld.clear();releaseJoystick();drag=null;
+  history.length=0;search.value='';
+  book.showModal();show(page);
+ }
+ function show(page){
+  history.push({page,top:0});render();
+ }
+ function back(){
+  if(history.length<2)return;
+  history.pop();render();
+ }
+ function row(label,page,sub=''){
+  const b=button('',()=>show(page)),title=element('span',label);
+  if(sub)title.append(element('small',sub));
+  b.append(title);body.append(b);return b;
+ }
+ function caption(text){const h=element('div',text);h.className='guideLabel';body.append(h)}
+ function title(text){const h=element('h3',text);h.tabIndex=-1;body.append(h)}
+ const normalize=text=>text.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9]+/g,' ').trim();
+ const words=text=>normalize(text).split(' ').filter(w=>w&&!['как','где','мне','для','и','на','у','в','можно','что','ли','нужно','сделать'].includes(w));
+ const index=Object.entries(topics).map(([id,[group,name,terms,,...steps]])=>({
+  id,group,name,main:normalize(name+' '+terms),more:normalize(steps.join(' '))
+ }));
+ function showHome(){
+  const query=normalize(search.value);
+  if(query){
+   const parts=words(query).map(w=>w.length>=5?w.replace(/(ами|ить|ать|ом|ов|ей|ы|у|а|и|я|е|ю)$/,''):w);
+   if(!parts.length)parts.push(query);
+   const matches=index.map(item=>{
+    const scores=parts.map(w=>item.main.includes(w)?3:item.more.includes(w)?1:0);
+    return {...item,score:scores.includes(0)?0:scores.reduce((a,b)=>a+b,0)};
+   }).filter(r=>r.score).sort((a,b)=>b.score-a.score);
+   caption(matches.length?'Найдено тем · '+matches.length:'Такой темы пока нет. Попробуй «дом», «доски» или «друг».');
+   for(const t of matches)row(t.name,t.id,groups[t.group][0]);
+   const reset=button('Все разделы',()=>{search.value='';showHomeSearch() },'guidePrimary');
+   body.append(reset);return;
+  }
+  const {next,count,total}=status();
+  const cover=button('',()=>show('tour'),'');cover.id='guideTour';
+  cover.innerHTML=`<svg viewBox="0 0 165 110" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+   <circle cx="106" cy="33" r="23" fill="#fff3bb"/>
+   <path d="M0 92L70 48L95 65L165 24V110H0" fill="#bba768"/>
+   <path d="M0 108Q65 62 165 82V110H0" fill="#567457"/>
+   <path d="M70 87Q42 95 50 110H98Q66 97 85 87" fill="#f3cf83"/>
+   <path d="M56 87V61L79 41L102 61V87" fill="#bc673b" stroke="#573d2c" stroke-width="3"/>
+   <path d="M47 64L79 34L112 64H101L79 45L57 64Z" fill="#573d2c"/>
+   <path d="M72 88V67H85V88" fill="#ffe5a0"/>
+   <path fill="#285342" d="M9 96L32 51L55 96ZM103 94L128 38L153 94Z"/>
+   <path fill="#123d33" d="M122 110L147 61L137 65L156 23L174 64L167 57L190 110Z"/>
+  </svg>`;
+  cover.append(element('small','ОБУЧЕНИЕ · '+count+' ИЗ '+total),element('strong','Первые шаги  ›'),element('span',next?next[1]:'Все задания выполнены'));
+  body.append(cover);
+  caption('Что хочешь узнать?');
+  const grid=element('div','');grid.className='guideGrid';body.append(grid);
+  for(const [id,[name,hint,path]] of Object.entries(groups)){
+   const b=button('',()=>show(id),'guideGroup'),text=element('span',name);
+   b.dataset.group=id;text.append(element('small',hint));b.append(icon(path),text);grid.append(b);
+  }
+  caption('Открой справочник кнопкой «Как играть» или клавишей F1.');
+ }
+ function showTour(){
+  const {next,count,total}=status();
+  title('Первые шаги · '+count+' из '+total);
+  const bar=element('progress','');bar.max=total;bar.value=count;bar.setAttribute('aria-label','Задания выполнены');body.append(bar);
+  const solo=startMenuOpen&&el('resumeGame').hidden&&!incomingRoom&&!world&&!joiningWorld;
+  if(next){
+   caption('Следующий шаг');
+   row(next[1],lessonsByMission[next[0]][0],lessonsByMission[next[0]][2]);
+  }
+  if(next||pinned){
+   const toggle=button(pinned?'Скрыть подсказку в игре':solo?'Начать обучение в одиночку':'Показывать шаги в игре',()=>{
+    pin(!pinned);book.close();
+    if(pinned&&solo&&!world&&!joiningWorld&&startMenuOpen)el('startSolo').click();
+    if(pinned&&!startMenuOpen&&!document.querySelector('dialog[open]'))strip.scrollIntoView({block:'nearest'});
+   },'guidePrimary');
+   toggle.id='guidePin';body.append(toggle);
+  }
+  caption('За каждое задание — монета. Выполняй в любом порядке.');
+  for(const [id,name] of missions){
+   if(id===next?.[0])continue;
+   const done=!!s.missions?.[id];
+   const b=row((done?'✓ ':'')+name,lessonsByMission[id][0],done?'Награда получена':lessonsByMission[id][2]);
+   b.dataset.done=String(done);
+  }
+ }
+ function topic(id){
+  const [group,name,,control,...steps]=topics[id];caption(groups[group][0]);title(name);
+  const list=element('ol','');for(const line of steps)list.append(element('li',line));body.append(list);
+  let target=control&&el(control);
+  if(id==='room')target=roomReady?copyCodeButton:createRoomBarButton;
+  if(id==='tree'&&!s.wood&&!s.missions?.tree)target=el('act');
+  if(target&&target.offsetWidth&&!startMenuOpen&&!gamePaused&&!mineOpen&&invPanel.hidden&&el('mapPanel').hidden&&!document.querySelector('dialog[open]:not(#fieldGuide)')){
+   const spot=button('Показать кнопку «'+(target.querySelector('strong')||target).textContent.trim().split('·')[0].replace(/^([^А-Яа-я]+)/,'').trim()+'»',()=>{
+    book.close();target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
+    flash?.classList.remove('guideSpot');clearTimeout(flashTimer);
+    flash=target;target.classList.add('guideSpot');
+    flashTimer=setTimeout(()=>target.classList.remove('guideSpot'),4500);
+   },'guidePrimary');spot.id='guideSpot';body.append(spot);
+  }
+  caption('Ещё по теме');
+  const related=new Set(Object.values(lessonsByMission).filter(([a])=>a===id).map(([,b])=>b));
+  for(const item of index)if(item.group===group&&item.id!==id)related.add(item.id);
+  for(const key of related)row(topics[key][1],key);
+ }
+ function render(){
+  const current=history.at(-1),page=current.page;
+  body.replaceChildren();el('guideSearchBar').hidden=page!=='home';el('guideBack').hidden=history.length===1;
+  if(page==='home')showHome();
+  else if(page==='tour')showTour();
+  else if(groups[page]){
+   title(groups[page][0]);for(const item of index)if(item.group===page)row(item.name,item.id);
+   if(page==='basics')row('Первые шаги','tour');
+  }else topic(page);
+  if(page!=='home'){
+   const home=button('Все разделы и поиск',()=>{history.length=0;search.value='';show('home')},'guidePrimary');
+   home.id='guideHome';body.append(home);
+  }
+  body.scrollTop=current.top;
+  (body.querySelector('h3')||el('guideClose')).focus({preventScroll:true});
+ }
+ function showHomeSearch(){body.replaceChildren();showHome();body.scrollTop=0;search.focus({preventScroll:true})}
+ search.oninput=showHomeSearch;
+ body.onscroll=()=>{if(history.length)history.at(-1).top=body.scrollTop};
+ el('guideBack').onclick=back;el('guideClose').onclick=()=>book.close();
+ function entry(id){
+  const b=button('Как играть',()=>openBook(),'guideEntry');b.id=id;
+  b.prepend(icon('M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'));b.title='Как играть · F1';return b;
+ }
+ roomLabel.after(entry('guideOpen'));el('startCard').querySelector('h2').append(entry('guideMenu'));
+ function ask(selector,getPage){
+  const b=button('?',()=>openBook(getPage()),'guideAsk');
+  b.setAttribute('aria-label','Как играть · подсказка');b.title='Как играть · F1';
+  document.querySelector(selector).append(b);
+ }
+ const siteHelp=()=>siteMode==='garden'?'garden':siteMode==='direct'?'build':'plan';
+ const bagHelp=()=>({exchange:'trade',chest:'chest',bench:'tools',furnace:'furniture'})[invPage]||'bench';
+ ask('#worksite header',siteHelp);ask('#easel .studioHead',()=>el('albumPanel').hidden?'paint':'album');
+ ask('#trades header',()=> 'jobs');ask('#inventoryCard header',bagHelp);ask('#mapCard header',()=> 'map');
+ ask('#classroom h2',()=>el('lessonBody').classList.contains('diary')?'diary':'lessons');
+ ask('#radioLine',()=> 'radio');
+ ask('#monitor',()=> 'shop');ask('#market',()=> 'shop');
+ window.forestHelp=()=>{
+  if(book.open)return book.close();
+  if(el('journal').open)return openBook('tour');
+  const panel=el('easel').open?el('easel'):document.querySelector('#worksite[open],#classroom[open],#trades[open],#inventoryPanel:not([hidden]),#mapPanel:not([hidden])');
+  if(panel)panel.querySelector('.guideAsk').click();else openBook(mineOpen?'mine':'home');
+ };
+})();
+
 </script></html>
 
 
