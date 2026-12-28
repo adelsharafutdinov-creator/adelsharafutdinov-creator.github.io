@@ -56,8 +56,26 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 #townHall header,#townHall .offer{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 #townHall button{min-height:44px;background:#ffcf80;color:#382917;border:0;border-radius:10px;font:700 15px system-ui;padding:9px 12px;cursor:pointer}
 #townHall button:disabled{opacity:.55;cursor:default}
+.schoolTrips{display:grid;grid-template-columns:1fr;gap:5px;margin:12px 0}
+#townHall .schoolTrips button{color:white;font-size:14px;padding:8px 4px;overflow-wrap:anywhere}
 #townHall .muted{background:#30564b;color:#efffd9}
-#townStatus{background:#0d2824;color:#cff7d3;padding:11px;border-radius:10px}
+#townOptions progress{width:100%;height:12px;accent-color:#80e7bc}
+.schoolGrades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#townHall .schoolGrades button{padding:5px}
+#townHall .schoolGrades .passed{background:#a2e3bc;color:#173c31}
+#townHall .schoolGrades :disabled{background:#315247;color:#f6fff5}
+.wordCard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:12px 15px;border-radius:12px;background:#ffe8b7;color:#332518}
+.wordCard strong{font-size:clamp(22px,6vw,32px);line-height:1.15;overflow-wrap:anywhere}
+.wordCard span,.wordCard small{grid-column:1}
+.wordCard svg{grid-column:2;grid-row:1/4;width:clamp(64px,18vw,92px)}
+.wordCard button{grid-column:1/-1}
+#mapCard>button{margin:3px 0;min-height:44px;font-size:14px;background:#416452;color:#fff4d8}
+#mapCard #englishTrip{background:#ffbf96;color:#452c26}
+#mapCard>button:focus-visible{outline:2px solid #ffe6a4}
+#mapCard .mapStops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#mapCard .mapStops button{font-size:14px;min-height:46px;padding:5px;background:#416452;color:#fff4d8;overflow-wrap:anywhere}
+@media(max-width:520px){#mapCard .mapStops{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#townStatus{white-space:pre-line;background:#0d2824;color:#cff7d3;padding:11px;border-radius:10px}
 #townOptions{display:grid;gap:8px}
 #townOptions .offer{background:#234a3f;border-radius:12px;padding:9px}
 #townOptions .offer strong{flex:1 0 100%}
@@ -72,7 +90,7 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
  <p id="townStatus" role="status"></p><div id="townOptions"></div>
 </dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
-<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Выбери место для тропинки. Зелёная точка — ты, чёрные квадраты — зомби, светло-оранжевые точки — пауки.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
+<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false;
 addEventListener('keydown',e=>{
@@ -218,7 +236,7 @@ rect(0,0,1000,580,'#3b5936');g.save();g.translate(-ox,-oy);
 for(let i=0;i<1000;i++){let x=rand(i+1200)*16000,y=rand(i+2400)*12000;if(x<ox-10||x>ox+1010||y<oy-10||y>oy+590)continue;rect(x,y,4,2,'#60784a');if(i%9===0)circle(x,y,3,'#d7b76c')}
 if(Math.hypot(p.x-15200,p.y-11100)<1800){
  rect(14790,11080,1000,55,'#a58b5e');rect(15180,10860,50,740,'#a58b5e');
- label('Деревня учёбы',15200,10880,22);
+ label('Школа',15142,10860,22);
 }
 for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();drawVillageTop();drawTownsTop();drawFieldsTop();drawTileMap();for(const m of dugMines){circle(m.x,m.y,47,'#88775b');circle(m.x,m.y,34,'#242821')}for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
  for(let a of animals){if(a.flashUntil>performance.now())circle(a.x,a.y,22,'#f05248');if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,a.youngUntil>t?22:32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
@@ -324,6 +342,7 @@ function forestCamera(){
    rise=Math.min(rise,28);
    if(!p.z)rise=Math.min(rise,15+Math.max(0,Math.abs(p.x-480)-40,Math.abs(p.y-564)-6)*.6);
   }
+  rise=Math.min(rise,17+Math.max(0,Math.abs(p.x-15142)-34,Math.abs(p.y-10823)-25)*.5);
   for(const h of villageHomes){
    const gap=Math.max(0,h.x-p.x,p.x-h.x-h.w,h.y-p.y,p.y-h.y-h.h);
    if(h.floors===2)rise=Math.min(rise,16+gap*.6);
@@ -1600,17 +1619,24 @@ drawVolume=function(face,a,type,heading){
 </script>
 <script>
 let worldMapView=true;
-const villagePoint={x:15320,y:11265};
+const villagePoint={x:15098,y:10972};
 el('mapCard').querySelector('header').insertAdjacentHTML('beforeend','<button id="worldMapBtn">Ближняя карта</button>');
 const drawLocalMap=mapDraw;
 mapDraw=function(){
  if(!worldMapView){drawLocalMap();return}
  let sx=720/16000,sy=440/12000;
- mg.fillStyle='#455f3c';mg.fillRect(0,0,720,440);
- for(let i=0;i<600;i++){
-  mg.fillStyle=i%2?'#385339':'#527346';
-  mg.fillRect(rand(i+5000)*720,rand(i+6000)*440,4,4);
+ const canopy=mg.createLinearGradient(0,0,700,400);
+ canopy.addColorStop(0,'#527c55');canopy.addColorStop(.55,'#35654e');canopy.addColorStop(1,'#214c41');
+ mg.fillStyle=canopy;mg.fillRect(0,0,720,440);
+ for(let i=0;i<370;i++){
+  const x=rand(i+5000)*720,y=rand(i+6000)*440,h=5+rand(i+425)*8;
+  mg.fillStyle=i%2?'#21433180':'#90b77b55';
+  mg.beginPath();mg.moveTo(x-h*.55,y);mg.lineTo(x,y-h);mg.lineTo(x+h*.55,y);mg.fill();
  }
+ mg.save();mg.strokeStyle='#e7d19f88';mg.lineWidth=2;mg.setLineDash([5,7]);
+ mg.beginPath();mg.moveTo(480*sx,370*sy);
+ for(const v of [towns[0],towns[2],towns[1]])mg.lineTo(v.x*sx,v.y*sy);
+ mg.stroke();mg.restore();
  mg.font='bold 14px system-ui';mg.textAlign='left';
  for(let v of stations){mg.fillStyle='#ffdc95';mg.beginPath();mg.arc(v.x*sx,v.y*sy,4,0,7);mg.fill()}
  mg.fillStyle='#58ed79';mg.beginPath();mg.arc(villagePoint.x*sx,villagePoint.y*sy,8,0,7);mg.fill();
@@ -2247,6 +2273,8 @@ mapDraw=function(){
  const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100;
  if(worldMapView){
   townMarkers(sx,sy);
+  mg.fillStyle='#70fa98';mg.strokeStyle='#163a29';mg.lineWidth=2;
+  mg.beginPath();mg.arc(p.x*sx,p.y*sy,6,0,Math.PI*2);mg.fill();mg.stroke();
  }
  if(mapWaypoint){
   const x=mapWaypoint.x*sx,y=mapWaypoint.y*sy;
@@ -2269,6 +2297,7 @@ mapCanvas.onclick=e=>{
   const i=stations.findIndex(v=>Math.hypot(x-v.x,y-v.y)<100);
   if(i>=0){chooseStation(i);return}
  }
+ if(worldMapView&&x*720/16000<=161&&y*440/12000<34){setMapWaypoint(480,370);return}
  const town=worldMapView&&towns.find(v=>{
   const dx=(x-v.x)*720/16000,dy=(y-v.y)*440/12000;
   const left=townLabelLeft(v.x*720/16000);
@@ -2278,7 +2307,7 @@ mapCanvas.onclick=e=>{
 };
 const towns=[
  {id:'fight',name:'Деревня боёв',short:'Арена',x:5700,y:3040,color:'#ffa48b',activity:'Поединки',land:205},
- {id:'study',name:'Деревня учёбы',short:'Учёба',x:15320,y:11265,color:'#9edaff',activity:'Школа и вузы',land:0},
+ {id:'study',name:'Школа',short:'Школа',x:15098,y:10972,color:'#9edaff',activity:'Школа и вузы',land:0},
  {id:'trade',name:'Деревня торговли',short:'Рынок',x:9880,y:7220,color:'#ffdb80',activity:'Рынки',land:205}
 ];
 const townSquare=(x,y)=>towns.find(v=>v.id!=='study'&&Math.abs(v.x-x)<310&&Math.abs(v.y-y)<310);
@@ -2296,6 +2325,9 @@ function townAtPlayer(){
 }
 function townLabelLeft(x){return Math.round(Math.max(4,Math.min(x-80,554)))}
 function townMarkers(sx,sy){
+ mg.fillStyle='#ffde99';mg.beginPath();mg.roundRect(32,5,129,28,8);mg.fill();
+ mg.fillStyle='#17362d';mg.textAlign='center';mg.font='bold 16px system-ui';mg.fillText('Дом Раяна',97,25);
+ mg.fillStyle='#ffde99';mg.fillRect(17,15,10,9);mg.beginPath();mg.moveTo(13,15);mg.lineTo(22,7);mg.lineTo(31,15);mg.fill();
  for(const town of towns){
   const x=town.x*sx,y=town.y*sy;
   const left=townLabelLeft(x);
@@ -2315,7 +2347,11 @@ function chooseTown(town){
  worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';
  setMapWaypoint(town.x,town.y);
 }
-function routeTown(){return mapWaypoint&&towns.find(v=>v.x===mapWaypoint.x&&v.y===mapWaypoint.y)}
+const homeTrip={x:480,y:370,land:0,short:'Дом Раяна'};
+function routeTown(){
+ if(!mapWaypoint)return null;
+ return [homeTrip,...towns].find(v=>v.x===mapWaypoint.x&&v.y===mapWaypoint.y);
+}
 function paintRoute(){
  el('worldMapBtn').textContent=worldMapView?'Ближняя карта':'Весь лес';
  const target=routeTown();
@@ -2324,22 +2360,23 @@ function paintRoute(){
  el('ride').textContent=target?'Доехать · '+target.short:'Выбери деревню';
 }
 function rideTo(town){
- if(!town||startMenuOpen||mineOpen||gamePaused||s.hp<=0||el('mapPanel').hidden)return;
+ if(!town||startMenuOpen||mineOpen||gamePaused||s.hp<=0||el('mapPanel').hidden&&!townHall.open)return;
  const x=town.x,y=town.y+town.land;
  const free=[[0,0],[35,0],[-35,0],[0,38],[0,-38],[70,0],[-70,0]].filter(([dx,dy])=>
   !walls.some(b=>overlaps(x+dx,y+dy,13,b))&&!trees.some(a=>!a.cut&&Math.hypot(x+dx-a.x,y+dy-a.y)<18));
  const others=[...allyFigures(),...villageResidents,...animals];
  const landing=free.find(([dx,dy])=>!others.some(a=>(a.z||0)<65&&Math.hypot(x+dx-a.x,y+dy-a.y)<32))||free[0];
- if(!landing){el('ride').textContent='Путь перекрыт';return}
+ if(!landing){if(townHall.open)townStatus.textContent='Подход к дому занят.';else el('ride').textContent='Путь перекрыт';return}
+ if(townHall.open)townHall.close();
  stopField();keys={};drag=null;upstairs=false;jumpHeight=jumpSpeed=0;
  Object.assign(p,{x:x+landing[0],y:y+landing[1],z:0});
- angle=-Math.PI/2;window.viewPitch=town.id==='study'?.17:0;worldZoom=1;window.walkAngle=angle;
+ angle=town.id==='study'?Math.atan2(10812-p.y,15142-p.x):-Math.PI/2;window.viewPitch=town.id==='study'?.225:town.style!=null?.22:0;worldZoom=town.id==='study'?.67:town.style!=null?.76:1;window.walkAngle=angle;
  routeOn=false;mapWaypoint=null;followedFriend=null;el('mapPanel').hidden=true;
  paintRoute();refreshVisit();saveForestRun();
  say(town.id?town.name+' · нажми «Действие» или E.':'Ты снова дома.');
 }
 el('ride').onclick=()=>rideTo(routeTown());
-el('rideHome').onclick=()=>rideTo({x:480,y:370,land:0});
+el('rideHome').onclick=()=>rideTo(homeTrip);
 const contextBeforeVillageBeacon=window.drawContext;
 window.drawContext=()=>{
  contextBeforeVillageBeacon();
@@ -2350,7 +2387,7 @@ window.drawContext=()=>{
  const dir=Math.atan2(dy,dx)-angle;
  g.save();g.fillStyle='rgba(20,35,27,.88)';g.beginPath();g.roundRect(758,8,232,42,9);g.fill();
  g.translate(780,29);g.rotate(dir-Math.PI/2);g.fillStyle='#9dffae';g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-3,0);g.lineTo(-8,8);g.closePath();g.fill();g.restore();
- g.fillStyle='#c1ffbd';g.font='600 16px system-ui';g.textAlign='left';g.fillText((friend?'Друг '+friendName(friend.id):routeTown()?.short||(mapWaypoint?'Метка':here?.short||'Учёба'))+' · '+Math.round(d/40)+' м',800,35);
+ g.fillStyle='#c1ffbd';g.font='600 16px system-ui';g.textAlign='left';g.fillText((friend?'Друг '+friendName(friend.id):routeTown()?.short||(mapWaypoint?'Метка':here?.short||'Школа'))+' · '+Math.round(d/40)+' м',800,35);
 };
 </script><style>
 #allyPanel[hidden]{display:none}
@@ -3384,6 +3421,7 @@ function loadPlayer(w){
  w.pending=data.pending;w.claimed=data.claimed;
  p=data.p;s=data.s;angle=data.angle;chapter=data.chapter;inv=data.inv;farm=data.farm;crafted=data.crafted;
  seedCount=data.seedCount;hunger=data.hunger;bones=data.bones;eyes=data.eyes;webs=data.webs;rotten=data.rotten;t=data.t;
+ recoverCampusPosition();
  upstairs=p.z>=70;
  return true;
 }
@@ -4562,14 +4600,168 @@ function villageWallBox(face,x,y,z,X,Y,Z,col){
  face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],col);
  if(z>0)face([[x,y,z],[X,y,z],[X,Y,z],[x,Y,z]],col);
 }
+// The new atrium is in the open school square. Original buildings keep
+// their door coordinates, upstairs floors and numbered painting panels.
+const campusWalls=[
+ [15005,10680,15046,10788],[15046,10670,15238,10680],
+ [15046,10680,15054,10812],[15230,10680,15238,10812],
+ [15054,10804,15111,10812],[15173,10804,15230,10812],
+ [15238,10680,15286,10788],[15286,10670,15501,10806]
+];
+walls.push(...campusWalls);
+function recoverCampusPosition(){
+ if(campusWalls.some(w=>overlaps(p.x,p.y,10,w))){
+  Object.assign(p,{x:15142,y:10940,z:0});upstairs=false;
+ }
+}
+const studyHouses=[
+ {id:'math',name:'Математика',sign:'1+2',style:3,color:'#28788b',roof:'#275870',topic:'Числа и задачи'},
+ {id:'english',name:'Английский язык',sign:'ABC',style:5,color:'#bb503d',roof:'#793533',topic:'Слова и фразы'},
+ {id:'science',name:'Концепции современного естествознания',short:'Естествознание',sign:'H2O',style:4,color:'#357954',roof:'#225444',topic:'Опыты и наблюдения'}
+];
+for(const v of studyHouses){
+ const h=villageHomes[v.style];v.x=villageCX(h);v.y=villageFront(h);v.land=178;
+}
+function campusSign(face,word,x,y,z,k,color){
+ const letters={'1':'26227','2':'71747','+':'02720',A:'25755',B:'65656',C:'74447',H:'55755',E:'74647',I:'72227',J:'71152',L:'44447',N:'57775',O:'75557',R:'65655',T:'72222',U:'55557',V:'55552'};
+ let a=x-(word.length*4-1)*k/2;
+ for(const ch of word){
+  const grid=letters[ch];
+  if(grid)for(let i=0;i<5;i++){
+   const h=z+(4-i)*k;
+   for(let j=0;j<3;j++)if(grid[i]&(4>>j)){
+    const u=a+j*k;face([[u,y,h],[u+k,y,h],[u+k,y,h+k],[u,y,h+k]],color);
+   }
+  }
+  a+=4*k;
+ }
+}
+function drawCampus(face,box){
+ if(Math.hypot(p.x-15142,p.y-10812)>3200)return;
+ const detail=Math.hypot(p.x-15142,p.y-10812)<780;
+ const graphite='#243446',silver='#dde3df',tin='#84949f',oak='#b57640',night=t%180>60;
+ function front(l,r,y,b,h,color){face([[l,y,b],[r,y,b],[r,y,h],[l,y,h]],color)}
+ function pane(l,r,y,b,h,i){
+  const glass=night?['#334765','#eeb967','#36455c','#ffda91']:['#66899d','#50758f','#8aaebd','#567892'];
+  front(l,r,y,b,h,glass[i%4]);
+  if(!detail)return;
+  const m=(l+r)/2;
+  face([[l,y+.1,b+(h-b)*.5],[r,y+.1,b+(h-b)*.84],[r,y+.1,h],[l,y+.1,h]],night?'#ffffff16':'#cee9ed55');
+  front(m-.65,m+.65,y+.3,b,h,graphite);
+  front(l,r,y+.3,h-9,h-7,graphite);
+ }
+ function ridge(l,r,y,Y,b,h,edge,roof){
+  const m=(l+r)/2;
+  for(const a of [l,r]){
+   face([[a,y,b],[a,Y,b],[m,Y,h],[m,y,h]],a===l?roof:tin);
+   for(const v of [y,Y])face([[a,v,b],[m,v,h],[m,v,h-6],[a,v,b-6]],edge);
+  }
+  for(const v of [y+.5,Y-.5])face([[l,v,b],[r,v,b],[m,v,h]],'#466378');
+ }
+ // Low glass galleries linking a pair of taller school wings.
+ for(const [x,y,X,Y] of [campusWalls[0],campusWalls[6]]){
+  box(x,y,0,X,Y,70,[graphite,tin,silver]);
+  for(let i=0;i<3;i++)pane(x+i*(X-x)/3+1,x+(i+1)*(X-x)/3-1,Y+.3,4,66,i);
+ }
+ const x=15046,X=15238,y=10670,Y=10812;
+ box(x,y,-4,X,Y,1,['#97795a',tin,'#c7ae8d']);
+ box(x,y,0,X,y+10,151,[graphite,tin,'#926447']);
+ box(x,y+10,0,x+8,Y,151,[graphite,tin,silver]);
+ box(X-8,y+10,0,X,Y,151,[graphite,tin,silver]);
+ face([[x,y,149],[X,y,149],[X,Y,149],[x,Y,149]],'#cfb99f');
+ // Three classroom peaks. A continuous pale folded edge follows the roof.
+ for(let i=0;i<3;i++){
+  const l=x+i*64,r=l+64;
+  ridge(l,r,y-3,Y+4,155,182+(i===1?10:0),'#faf7ed',silver);
+  for(const v of [Y,y-1]){
+   const sign=v===Y?1:-1;
+   for(let j=0;j<3;j++){
+    const b=i===1&&v===Y&&j===1?73:j*50;
+    if(v===Y&&i===1&&j===0)continue;
+    front(l,r,v,b,j*50+51,graphite);
+    if(v===Y)front(l,r,v-7,b,j*50+51,'#dfcca9');
+    for(let n=0;n<3;n++){
+     const a=l+3+n*19.5;
+     if((i+j+n)%5===0){
+      front(a,a+18.5,v+sign,b+2,j*50+48,oak);
+      if(detail)for(let m=1;m<4;m++)front(a+m*4,a+m*4+1,v+2*sign,b+2,j*50+48,'#995b30');
+     }else pane(a,a+18.5,v+sign,b+3,j*50+47,n+i+j);
+    }
+   }
+   for(const u of [l,r])box(u-2,v-2,0,u+2,v+3,155,[silver,tin,silver]);
+  }
+ }
+ // Recessed main entrance, stone pillars and a dark projecting canopy.
+ front(15110,15174,Y+2,70,86,graphite);
+ front(15110,15174,Y-7,70,86,'#e1cbaa');
+ for(const a of [15106,15173])box(a,Y-3,0,a+5,Y+29,78,['#f6eadb','#abaaa4','#fcf8de']);
+ box(15099,Y-1,73,15185,Y+32,82,['#283444','#212f38','#526070']);
+ face([[15099,Y,73],[15185,Y,73],[15185,Y+32,73],[15099,Y+32,73]],'#825030');
+ if(detail)campusSign(face,'LETOVO JUNIOR',15142,Y+32.3,74,1.35,'#ffde91');
+ // Staff desk, pinboard and stacked books inside the lobby.
+ box(15065,10698,0,15107,10725,27,[oak,'#8e5d37','#e8c891']);
+ front(15087,15197,10681,30,87,'#e4be85');front(15092,15192,10682,35,82,'#1c534e');
+ if(detail)campusSign(face,'LETOVO',15142,10683,51,3,'#f8eadd');
+ for(let i=0;i<6;i++)box(15069+i*5,10705,27,15073+i*5,10719,39+i%3*3,[oak,graphite,'#ffdea4']);
+ // Sports hall with a sawtooth metal roof, blue trusses and a low glazed gallery.
+ const a=15286,A=15501,B=10806;
+ box(a,y,0,A,B,118,['#354b61','#8f9ca4','#9faeb9']);
+ for(let i=0;i<5;i++){
+  const u=a+i*43;
+  ridge(u,u+43,y-2,B+2,119,135,silver,'#e4e6e5');
+  pane(u+2,u+41,B+1,4,106,i);
+  if(detail)for(const d of [0,39]){
+   const k=u+d;
+   face([[k,B+2,4],[k+3,B+2,4],[u+42-d,B+2,106],[u+39-d,B+2,106]],graphite);
+  }
+  box(u,B,0,u+3,B+3,115,'#276194');
+ }
+ // Paved court, round seats and coloured play areas.
+ face([[15036,10812,.85],[15245,10812,.85],[15200,11090,.85],[15035,11090,.85]],'#c0b9ab');
+ const disk=(u,v,r,z,color)=>face(Array.from({length:20},(_,i)=>[u+r*Math.cos(i*Math.PI/10),v+r*Math.sin(i*Math.PI/10),z]),color);
+ for(const side of [-1,1]){
+  const u=15137+side*64;
+  if(detail){
+   const tx=15128+side*83,ty=10900;
+   box(tx-10,ty-10,0,tx+10,ty+10,14,['#a86438','#825030','#64442d']);
+   box(tx-2,ty-2,14,tx+2,ty+2,53,'#754a32');
+   for(const [dx,dz,r] of [[0,52,16],[-8,61,11],[7,65,12],[0,76,9]]){
+    box(tx+dx-r,ty-r,dz-r,tx+dx+r,ty+r,dz+r,['#4a8d62','#377657','#83b75d']);
+   }
+  }
+  disk(u,10875,40,1,side<0?'#dca932':'#70a88d');
+  disk(u,10875,32,1.1,'#eee4c6');disk(u,10875,30,1.2,side<0?'#dca932':'#70a88d');
+  for(const dx of [-13,13])box(u+dx-2,10868,1,u+dx+2,10878,12,graphite);
+  box(u-20,10865,12,u+20,10881,16,['#bb4b27','#923922','#f18742']);
+ }
+}
+function drawSubjectRoom(face,box,h,v){
+ if(Math.hypot(p.x-h.x,p.y-h.y)>1000)return;
+ const m=villageCX(h),Y=villageFront(h);
+ box(m-29,Y+3,72,m+29,Y+6,98,v.color);
+ campusSign(face,v.sign,m,Y+6.4,77,3,'#fff3cd');
+ if(!muralBuildings[h.style+1].slots.slice(6,9).some(w=>w.art)){
+ box(m-44,h.y+10,22,m+44,h.y+12,68,['#955634','#995c34','#cd9055']);
+ face([[m-40,h.y+13,26],[m+40,h.y+13,26],[m+40,h.y+13,64],[m-40,h.y+13,64]],'#1b5047');
+ campusSign(face,v.sign,m,h.y+14,36,3,'#fff6dc');
+ }
+ for(const a of [-45,45]){
+  const l=m+a-18,b=h.y+65;
+  for(const dx of [0,32])box(l+dx,b,0,l+dx+4,b+15,22,'#73422e');
+  box(l-2,b-2,22,l+38,b+18,25,['#84502f','#674429','#ce975e']);
+  box(l+8,b+3,25,l+25,b+14,27,['#e2cb98','#a99273','#fff2c7']);
+ }
+}
+
 drawVillage=function(face,box){
+ drawCampus(face,box);
  if(Math.hypot(p.x-15200,p.y-11100)>6500)return;
  face([[14790,11080,.4],[15790,11080,.4],[15790,11135,.4],[14790,11135,.4]],'#a58b5e');
  face([[15180,10690,.5],[15230,10690,.5],[15230,11600,.5],[15180,11600,.5]],'#a58b5e');
  const woods=['#9d7045','#80563a','#b48755','#91613e','#a7774d','#765035'];
  const roofs=['#744733','#67513d','#80513a','#5e543c','#89583c','#68503d'];
  for(const h of villageHomes){
-  const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),wood=woods[h.style%woods.length],roof=h.style===6?'#397fa5':h.style===7?'#78558e':h.style===1?'#357165':roofs[h.style%roofs.length],doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
+  const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),subject=studyHouses.find(v=>v.style===h.style),wood=h.style===6?'#445564':woods[h.style%woods.length],roof=subject?.roof??(h.style===6?'#3e4b59':h.style===7?'#78558e':h.style===1?'#357165':roofs[h.style%roofs.length]),doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
   box(x,y,-4,X,Y,.7,['#643f2a','#845238','#b68250']);
   face([[x,y,wallTop],[X,y,wallTop],[X,Y,wallTop],[x,Y,wallTop]],'#a8744a');
   const wallFace=muralFace(face,muralBuildings[h.style+1]);
@@ -4581,6 +4773,25 @@ drawVillage=function(face,box){
    if(hasWindow)villageWindow(face,lo,hi,(lo+hi)/2,Y-10,75,75,wood,true);
   }
   villageWallBox(face,door0,Y-10,68,door1,Y,wallTop,wood);
+  if((h.style===6||h.style===1||h.style===0)&&Math.hypot(p.x-x,p.y-y)<750){
+   // The corridor facing the square is glazed between mural panels.
+   const east=h.style!==1,edge=east?X:x,dir=east?1:-1;
+   const panel=(a,b,z,Z,offset,col)=>{
+    const u=edge+dir*offset;
+    face([[u,a,z],[u,b,z],[u,b,Z],[u,a,Z]],col);
+   };
+   for(let floor=0;floor<h.floors;floor++)for(let j=0;j<2;j++){
+    if(muralBuildings[h.style+1].slots[9*floor+(east?4:2)+j].art)continue;
+    const a=y+13+(d-20)*j/2,b=a+(d-20)/2-6,z=75*floor+16;
+    panel(a,b,z,z+47,.35,'#253e4b');
+    for(let i=0;i<3;i++){
+     const l=a+2+i*(b-a-2)/3,r=l+(b-a-2)/3-2;
+     panel(l,r,z+2,z+45,.6,t%180>60?'#dfb579':'#79a0b0');
+     panel(l,r,z+33,z+35,.9,'#354658');
+    }
+    panel(a-2,b+2,z-3,z,1.3,'#dcdfd6');
+   }
+  }
   if(h.floors===2)villageFloors(face,box,h);
   if(h.open){
    const doorX=door0,doorY=Y-58;villageWallBox(face,doorX,doorY,0,doorX+7,Y,68,'#8d5934');
@@ -4594,6 +4805,28 @@ drawVillage=function(face,box){
    }
    villageWallBox(face,door1-13,Y-9,29,door1-7,Y+2,35,'#f3bf5d');
   }
+  if(h.style===6){
+   // The original classrooms retain their murals. Glaze only blank panels.
+   for(const [a,b,slot] of [[x+10,door0,0],[door1,X-10,1]]){
+    if(muralBuildings[7].slots[slot].art)continue;
+    for(let n=0;n<3;n++){
+     const l=a+n*(b-a)/3;
+     face([[l,Y+.5,4],[l+18,Y+.5,4],[l+18,Y+.5,66],[l,Y+.5,66]],n===1?'#779bb1':'#416177');
+    }
+   }
+   for(let j=0;j<2;j++){
+    const a=x+j*w/2,b=a+w/2,m=(a+b)/2;
+    for(const end of [y,Y])face([[a,end,150],[b,end,150],[m,end,183]],'#557181');
+    for(const edge of [a,b]){
+     face([[edge,y,150],[edge,Y,150],[m,Y,183],[m,y,183]],edge===a?'#667686':'#344555');
+     face([[edge,Y+2,150],[m,Y+2,183],[m,Y+2,177],[edge,Y+2,144]],'#d6d9d4');
+     villageWallBox(face,edge-2,Y,0,edge+2,Y+2,150,'#dfe5e6');
+    }
+   }
+   box(door0-5,Y,69,door1+5,Y+16,75,'#263744');
+   if(Math.hypot(p.x-x,p.y-y)<750)campusSign(face,'LETOVO',villageCX(h),Y+2,96,2.4,'#ffe9aa');
+   continue;
+  }
   // The gables and both roof slopes meet at the same ridge.
   for(const end of [y,Y])face([[x,end,wallTop],[X,end,wallTop],[x+w/2,end,roofTop]],roof);
   for(const edge of [x,X]){
@@ -4605,7 +4838,7 @@ drawVillage=function(face,box){
   // Trim the door and give the three learning buildings an open-book sign.
   for(const u of [door0-3,door1])villageWallBox(face,u,Y,0,u+3,Y+3,69,'#553c2b');
   villageWallBox(face,door0-4,Y,68,door1+4,Y+3,72,'#553c2b');
-  if([1,6,7].includes(h.style)){
+  if([1,7].includes(h.style)){
    const mid=x+w/2,H=wallTop+5;
    villageWallBox(face,mid-27,Y,H,mid+27,Y+4,H+28,'#173835');
    for(const sign of [-1,1]){
@@ -4613,6 +4846,7 @@ drawVillage=function(face,box){
     face([[a,Y+4.1,H+5],[b,Y+4.1,H+8],[b,Y+4.1,H+23],[a,Y+4.1,H+19]],'#ffda8b');
    }
   }
+  if(subject){drawSubjectRoom(face,box,h,subject);continue}
   if(h.style%3===0){
    box(X-42,y+12,wallTop, X-25,y+25,wallTop+45,'#765038');
    box(x+w/2-doorW/2-9,Y+1,0,x+w/2+doorW/2+9,Y+28,8,'#9b7049');
@@ -4643,16 +4877,23 @@ drawVillage=function(face,box){
 };
 drawVillageTop=function(){
  if(Math.hypot(p.x-15200,p.y-11100)>1300)return;
+ rect(15046,10670,192,142,'#ceb18b');
+ for(const [x,y,X,Y] of campusWalls)rect(x,y,X-x,Y-y,'#486f84');
+ label('Кампус',15142,10735,17);label('Спортзал',15393,10735,16);
  for(const h of villageHomes){
   const x=h.x,y=h.y,w=villageW(h),d=villageH(h),roof=['#6b4432','#61523e','#754a36','#5c503a'][h.style%4];
   rect(x,y,w,d,h.style===6?'#397fa5':roof);rect(x+5,y+5,w-10,d-10,h.floors===2?'#8f6041':'#a57348');
+  const subject=studyHouses.find(v=>v.style===h.style);
+  if(subject){
+   rect(x+10,y+12,w-20,34,subject.color);label(subject.short||subject.name,villageCX(h),y+35,15);
+  }
   const upper=h.floors===2&&p.z>=70&&p.x>x&&p.x<x+w&&p.y>y&&p.y<y+d;
   if(upper){
    rect(x+19,y+25,46,29,'#673c25');
    for(let i=0;i<5;i++)rect(x+24+i*6,y+28,5,12,'#f6d799');
    label('2 этаж',x+20,y+79,15);
   }else{
-   rect(x+18,y+22,44,52,'#b65549');rect(x+21,y+25,38,14,'#e1d7bc');
+   if(!subject&&h.style!==6){rect(x+18,y+22,44,52,'#b65549');rect(x+21,y+25,38,14,'#e1d7bc')}
   }
   if(h.floors===2){
    const r=villageStair(h);
@@ -6841,8 +7082,8 @@ const lessons=[
  ['Сколько атомов всего в одной молекуле H₂O?','3','2','1','Два атома водорода и один кислорода.']
 ];
 el('schoolRoute').onclick=()=>{
- worldMapView=true;setMapWaypoint(villageCX(school),villageFront(school)+40);
- say('Школа с синей крышей. Войди и нажми «Действие» в центре класса.');
+ worldMapView=true;setMapWaypoint(villageCX(school),villageFront(school)+15);
+ say('Школьный корпус с двумя коньками. Войди и нажми «Действие» в центре класса.');
 };
 const practiceLessons=[
  ['У домика 8 зайцев. Трое убежали. Сколько осталось?','5','6','11','Отсчитай от восьми три шага назад.'],
@@ -6942,6 +7183,7 @@ function lessonQuestion(id,practice=false){
 // Keep tree array indices intact: multiplayer saves reference them by number.
 function clearVillageSquares(){
  for(const a of trees){
+  if(!a.garden&&a.y>=10636&&a.y<10820&&a.x>14770&&a.x<15540)a.y=10580-(a.x%50);
   const town=townSquare(a.x,a.y);
   if(!town||a.garden)continue;
   const dx=a.x-town.x,dy=a.y-town.y,k=345/Math.max(1,Math.abs(dx),Math.abs(dy));
@@ -7058,23 +7300,45 @@ function drawTownSquares(face,box){
 const townHall=el('townHall'),townOptions=el('townOptions'),townStatus=el('townStatus');
 const townVisit=document.createElement('button');
 townVisit.id='townVisit';townVisit.hidden=true;el('stage').before(townVisit);
+el('schoolRoute').textContent='Метка · учебный корпус';
+el('schoolRoute').insertAdjacentHTML('beforebegin','<button id="englishTrip">ABC · Английский</button> ');
+el('englishTrip').onclick=()=>rideTo(studyHouses[1]);
+const mapStops=document.createElement('div');
+mapStops.className='mapStops';
+for(const id of ['englishTrip','schoolRoute','station1','station2','station3','clearRoute'])mapStops.append(el(id));
+el('mapCard').append(mapStops);
 function visitTarget(){
+ if(mineOpen||s.hp<=0)return null;
  const home=playerVillageHouse();
+ if((p.z||0)<10){
+  const house=studyHouses.find(v=>home?.style===v.style&&p.y<v.y-55||
+   !home&&Math.abs(v.x-p.x)<85&&p.y>v.y+75&&p.y<v.y+243);
+  if(house)return house;
+  if(p.x>15053&&p.x<15230&&p.y>10679&&p.y<10914)return towns[1];
+ }
  if(home&&p.y<villageFront(home)-55&&[1,6,7].includes(home.style))return towns[1];
+ if(!home&&Math.hypot(p.x-15320,p.y-11265)<155)return towns[1];
  return home||nearbyVillageDoor()?null:townAtPlayer();
 }
+function counterAtPlayer(){
+ const v=towns[2],i=Math.round((p.x-v.x)/180);
+ return p.y<v.y-37&&p.y>v.y-100&&Math.abs(i)<=1&&Math.abs(p.x-v.x-i*180)<82?i+1:-1;
+}
 function refreshVisit(){
- const v=visitTarget();
+ const v=visitTarget(),counter=v?.id==='trade'?counterAtPlayer():-1;
  townVisit.hidden=!v||startMenuOpen;
- if(v&&townVisit.dataset.place!==v.id){
-  townVisit.dataset.place=v.id;
-  townVisit.textContent=v.name+' · '+({fight:'Выйти на сцену',trade:'Рынки и пир',study:'Выбрать занятие'})[v.id]+' · E';
+ if(v&&townVisit.dataset.place!==v.id+counter){
+  townVisit.dataset.place=v.id+counter;
+  if(counter>=0){townVisit.textContent=(stalls[counter]?.[0]||'Праздничный стол')+' · E';return}
+  townVisit.textContent=(v.short&&v.style!=null?v.short:v.name)+' · '+({fight:'Выйти на сцену',trade:'Рынки и пир',study:'Главный кампус'}[v.id]||'Начать урок')+' · E';
  }
 }
 function townButton(text,fn,parent=townOptions){
  const btn=document.createElement('button');btn.textContent=text;btn.onclick=fn;parent.append(btn);return btn;
 }
 function townPage(title,note){
+ stopWord();
+ townHall.querySelector('.schoolTrips')?.remove();
  el('townTitle').textContent=title;townStatus.textContent=note;townOptions.replaceChildren();
  townHall.scrollTop=0;
 }
@@ -7083,14 +7347,18 @@ function visitTown(){
  const v=visitTarget();
  if(!v||startMenuOpen||gamePaused||townHall.open)return;
  keys={};drag=null;stopField();closeInventory();
+ if(v.style!=null)subjectMenu(v);
  if(v.id==='fight')arenaMenu();
  if(v.id==='study')campusMenu();
- if(v.id==='trade')marketMenu();
+ if(v.id==='trade'){
+  const counter=counterAtPlayer();
+  if(counter===2)feast();else if(counter>=0)marketStall(counter);else marketMenu();
+ }
  townHall.showModal();
 }
 townVisit.onclick=visitTown;
 el('leaveTown').onclick=()=>townHall.close();
-townHall.onclose=()=>{last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
+townHall.onclose=()=>{stopWord();last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
 
 const champions=[
  {name:'Новичок Лёва',turns:[0,1,2],life:3},
@@ -7162,10 +7430,280 @@ const courses=[
   ['Участок 12 на 8 м. Сколько метров забора нужно по периметру?','40','96','20'],
   ['Из 60 саженцев прижилось 75 %. Сколько это деревьев?','45','15','50']]]
 ];
+// The first English grade is a three-session starter set. Each session
+// introduces four words, then tests both directions with spaced review.
+const firstWords=[
+ [['cat','кот','кэт'],['dog','собака','дог'],['bird','птица','бёрд'],['fish','рыба','фиш']],
+ [['house','дом','хаус'],['tree','дерево','три'],['book','книга','бук'],['ball','мяч','бол']],
+ [['red','красный','рэд'],['blue','синий','блу'],['green','зелёный','грин'],['yellow','жёлтый','йелоу']]
+];
+const englishPacks=[
+ ['Мир вокруг',firstWords.flat()],
+ ['Еда и питьё',[['water','вода'],['bread','хлеб'],['apple','яблоко'],['milk','молоко']]],
+ ['Действия',[['run','бежать'],['swim','плавать'],['jump','прыгать'],['read','читать']]],
+ ['В классе',[['pencil','карандаш'],['desk','парта'],['teacher','учитель'],['classmate','одноклассник']]],
+ ['Мой день',[['I wake up','я просыпаюсь'],['I have breakfast','я завтракаю'],['I go to school','я иду в школу'],['I go to bed','я ложусь спать']]],
+ ['Время и место',[['yesterday','вчера'],['tomorrow','завтра'],['behind the house','за домом'],['across the river','через реку']]],
+ ['В путешествии',[['Where is the station?','Где станция?'],['Turn right','Поверни направо'],['Go straight','Иди прямо'],['How far is it?','Как далеко это?']]],
+ ['Вчера и сейчас',[['I saw a fox','Я видел лису'],['I am looking for a fox','Я ищу лису'],['I will find a fox','Я найду лису'],['I have never seen a fox','Я никогда не видел лису']]],
+ ['Наука по-английски',[['compare results','сравнить результаты'],['observe changes','наблюдать изменения'],['test a hypothesis','проверить гипотезу'],['collect evidence','собрать доказательства']]],
+ ['Обсуждение',[['in my opinion','по моему мнению'],['on the other hand','с другой стороны'],['as a result','в результате'],['in spite of this','несмотря на это']]]
+];
+const mathPacks=[
+ ['Считаем в лесу',[
+  ['У Раяна 3 яблока. Нашёл ещё 2. Сколько теперь?','5','4','6','Считай от трёх ещё два шага.'],
+  ['Было 8 брёвен. Три ушло на мост. Сколько осталось?','5','6','4','Отними три от восьми.'],
+  ['На ветке 4 птицы. Сколько не хватает до 10?','6','5','7','Ищи число, которое в сумме с четырьмя даёт десять.']]],
+ ['Десятки',[
+  ['Утром собрали 27 шишек, вечером ещё 16. Всего?','43','33','42','Прибавь сначала 10, потом 6.'],
+  ['На рынке 50 монет. Покупки стоят 18. Остаток?','32','42','38','Вычти 20 и верни 2.'],
+  ['На 4 тарелках по 3 пирожка. Сколько всего?','12','7','16','Сложи четыре тройки.']]],
+ ['Умножение',[
+  ['6 рядов по 7 ёлок. Сколько ёлок?','42','36','49','Шесть семёрок.'],
+  ['Раздай 48 семян поровну 8 друзьям. Сколько каждому?','6','7','8','Проверь умножением на 8.'],
+  ['Сколько будет 9 + 3 × 5?','24','60','17','Сначала умножение.']]],
+ ['Мастерская',[
+  ['Доска 2 м. Отпилили 45 см. Осталось сантиметров?','155','165','145','В двух метрах 200 см.'],
+  ['Длина клумбы 8 м, ширина 3 м. Периметр?','22 м','24 м','11 м','Два раза по длине и ширине.'],
+  ['В 4 ящиках 120 яблок поровну. Сколько в трёх?','90','80','100','Найди сначала долю одного ящика.']]],
+ ['Доли и площади',[
+  ['Чему равна четверть от 60?','15','20','12','Раздели на 4.'],
+  ['Площадь пола 7 м на 9 м?','63 м²','32 м²','16 м²','Умножь длину на ширину.'],
+  ['2,5 + 0,75 = ?','3,25','2,80','3,75','Запиши 2,50 и сложи сотые.']]],
+ ['Проценты',[
+  ['25% от 80 монет?','20','25','40','Это одна четверть.'],
+  ['Цена 200 монет. Скидка 10%. Новая цена?','180','190','160','Вычти десятую часть.'],
+  ['Из 30 семян взошло 24. Какой процент?','80%','75%','60%','Раздели 24 на 30 и умножь на 100.']]],
+ ['Уравнения',[
+  ['3x + 5 = 26. Найди x.','7','9','6','Вычти 5 из обеих частей.'],
+  ['2(x − 4) = 10. Найди x.','9','1','7','Раздели обе части на 2.'],
+  ['y = 4x − 3. Найди y при x = −2.','−11','−5','5','Умножь 4 на минус 2.']]],
+ ['Геометрия',[
+  ['Катеты 3 и 4. Длина гипотенузы?','5','7','6','Сложи квадраты катетов и извлеки корень.'],
+  ['Площадь треугольника с основанием 8 и высотой 5?','20','40','13','Половина произведения основания и высоты.'],
+  ['Два угла треугольника по 45°. Третий?','90°','45°','100°','Сумма равна 180°.']]],
+ ['Функции',[
+  ['Положительный корень x² − 25 = 0?','5','10','25','Найди число, квадрат которого равен 25.'],
+  ['В ряду 2, 5, 8, 11 каждый шаг одинаков. Десятый член?','29','30','32','От начального числа сделай 9 шагов по 3.'],
+  ['У параболы y = (x − 2)² + 3 минимум при x = ?','2','−2','3','Квадрат должен стать нулём.']]],
+ ['Вероятность и степени',[
+  ['Монету подбросили дважды независимо. Вероятность двух орлов у честной монеты?','1/4','1/2','1/3','Перемножь две вероятности по 1/2.'],
+  ['2 в какой степени равно 32?','5','4','6','Последовательно удваивай единицу.'],
+  ['sin 30° равен…','1/2','1','0','В прямоугольном треугольнике катет напротив 30° равен половине гипотенузы.']]]
+];
+const sciencePacks=[
+ ['Живое вокруг',[
+  ['Что может вырасти из желудя?','Дуб','Ель','Берёза','Жёлудь — плод дуба.'],
+  ['Чем птица покрыта снаружи?','Перьями','Шерстью','Чешуёй рыбы','Перья помогают сохранять тепло.'],
+  ['Что из этого живое?','Гриб','Камень','Облако','Гриб растёт и питается.']]],
+ ['Вода',[
+  ['Чем станет лёд в тёплой комнате?','Водой','Песком','Солью','Лёд тает.'],
+  ['После дождя лужа высохла на солнце. Что произошло?','Испарение','Замерзание','Горение','Вода ушла в воздух в виде пара.'],
+  ['Что появится на холодном стекле от тёплого влажного воздуха?','Капельки','Пепел','Пыльца','Пар превращается в жидкость.']]],
+ ['Небо и Земля',[
+  ['Что даёт Земле дневной свет?','Солнце','Луна','Марс','Это наша ближайшая звезда.'],
+  ['Из-за чего сменяются день и ночь?','Вращение Земли вокруг оси','Смена облаков','Движение Луны','Разные стороны Земли поворачиваются к Солнцу.'],
+  ['За сколько Земля обходит Солнце?','За год','За сутки','За неделю','Один оборот по орбите определяет год.']]],
+ ['Лесные связи',[
+  ['Кто производит питательные вещества из воды и углекислого газа на свету?','Берёза','Заяц','Волк','Листья используют энергию света.'],
+  ['Кто ест траву и может стать добычей лисы?','Заяц','Щука','Сова','Найди травоядное.'],
+  ['Кто разлагает опавшие листья?','Грибы и бактерии','Камни','Лунный свет','Они возвращают вещества в круговорот.']]],
+ ['Как проверяют идеи',[
+  ['Чем измерить температуру воды?','Термометром','Весами','Линейкой','Нужна шкала градусов.'],
+  ['Проверяем влияние света на рост. Что меняем между группами?','Только освещение','Всё сразу','Только размер горшка','Остальные условия оставляют одинаковыми.'],
+  ['Как проверить, случаен ли результат?','Повторить измерение','Выбрать красивый ответ','Скрыть данные','Повторы помогают увидеть разброс.']]],
+ ['Частицы вещества',[
+  ['Формула воды?','H₂O','O₂','CO₂','Два атома водорода и один кислорода.'],
+  ['Что называют диффузией?','Перемешивание за счёт движения частиц','Падение камня','Отражение света','Частицы движутся беспорядочно.'],
+  ['В каком состоянии воздух заполняет весь сосуд?','Газообразном','Твёрдом','Жидком','Газ расширяется до границ сосуда.']]],
+ ['Движение',[
+  ['За 2 часа лодка прошла 12 км. Средняя скорость?','6 км/ч','24 км/ч','10 км/ч','Раздели путь на время.'],
+  ['Что замедляет скольжение санок по снегу?','Трение','Лунный свет','Эхо','Соприкасающиеся поверхности мешают скольжению.'],
+  ['Какая сила притягивает мяч к Земле?','Сила тяжести','Сила упругости','Сила трения','Притяжение действует и в полёте.']]],
+ ['Энергия',[
+  ['Какая энергия увеличивается при подъёме камня?','Потенциальная','Химическая','Ядерная','Она зависит от высоты.'],
+  ['Почему металлическая ложка нагревается в чае?','Теплопроводность','Электризация','Преломление','Тепло передаётся по металлу.'],
+  ['Что превращает солнечная батарея в электрическую энергию?','Энергию света','Энергию звука','Энергию ветра','Фотоэлемент реагирует на свет.']]],
+ ['Клетки и наследование',[
+  ['Где в растительной клетке идёт фотосинтез?','В хлоропластах','В вакуоли','В клеточной стенке','Здесь находится хлорофилл.'],
+  ['Какая молекула хранит наследственную информацию клетки?','ДНК','Вода','Глюкоза','В ней записана последовательность генов.'],
+  ['Что такое экосистема?','Организмы и их среда во взаимосвязи','Только растения','Один вид животных','Важны живые и неживые компоненты.']]],
+ ['Модели и законы',[
+  ['В замкнутой изолированной системе полная энергия…','Сохраняется','Всегда растёт','Исчезает','Энергия переходит из одной формы в другую.'],
+  ['Что такое научная модель?','Упрощённое описание объекта','Всегда точная копия','Непроверяемое мнение','Модель выделяет существенные свойства.'],
+  ['Почему модель меняют при новых наблюдениях?','Чтобы лучше описывать данные','Чтобы скрыть расхождения','Чтобы исключить проверку','Предсказания сравнивают с наблюдением.']]]
+];
+
+function studyState(v){
+ s.studies??={};
+ return s.studies[v.id]??={done:0,day:0};
+}
+function studyPack(v,grade){
+ return (v.id==='math'?mathPacks:v.id==='english'?englishPacks:sciencePacks)[grade];
+}
+function subjectMenu(v){
+ const rec=studyState(v),grade=Math.min(rec.done,9),english=v.id==='english';
+ const [title]=studyPack(v,grade);
+ townPage(v.name,rec.done===10?'Все 10 классов пройдены! Открыты все тренировки.':
+  (grade+1)+' класс · '+title+'\n'+(english&&!grade?'Три дня по четыре новых слова. Занимайся в своём темпе.':'Ответь на вопросы. За новый класс получишь 3 монеты.'));
+ if(rec.done<10){
+  const first=english&&!grade;
+  const action=townButton((rec.run?'Продолжить':'Начать')+(first?' · День '+(rec.day+1)+' из 3':' · '+(grade+1)+' класс'),()=>studyLesson(v,grade));
+  action.dataset.begin=v.id;
+ }
+ if(english&&!grade)townButton('Мои 12 слов',()=>wordBook(v,0)).className='muted';
+ const grid=document.createElement('div');grid.className='schoolGrades';townOptions.append(grid);
+ for(let i=0;i<10;i++){
+  const btn=townButton((i<rec.done?'✓ ':'')+(i+1),()=>studyLesson(v,i),grid);
+  btn.dataset.grade=i+1;btn.disabled=i>rec.done;
+  btn.setAttribute('aria-label',(i+1)+' класс · '+studyPack(v,i)[0]);
+  if(i<rec.done)btn.className='passed';
+ }
+ const info=document.createElement('small');
+ info.textContent='Пройдено классов · '+rec.done+'/10. Зелёные можно повторить.';
+ townOptions.append(info);
+ townButton('Все домики и кампус',campusMenu).className='muted';
+}
+let speakingWord=null;
+function stopWord(){
+ if(speakingWord){window.speechSynthesis?.cancel();speakingWord=null}
+}
+function wordAudio(word,place){
+ const engine=window.speechSynthesis;
+ const voice=engine?.getVoices().find(v=>v.localService&&/^en(-|$)/i.test(v.lang));
+ if(!voice)return;
+ const btn=townButton('Слушать',()=>{
+  stopWord();
+  const speech=new SpeechSynthesisUtterance(word);
+  speech.voice=voice;speech.lang=voice.lang;speech.rate=.78;
+  speech.onend=speech.onerror=()=>{if(speakingWord===speech)speakingWord=null};
+  speakingWord=speech;engine.speak(speech);
+ },place);
+ btn.className='muted';
+}
+// Short cues drawn locally, independent of emoji font support.
+const wordPictures={
+ cat:'<path fill="#ed9043" d="M11 45 12 9 29 22Q40 18 51 22L68 9 69 45Q69 69 40 69T11 45"/><path fill="#ffe2b0" d="M19 54q21-24 42 0-22 25-42 0"/><path d="M32 52q4 5 8 0 4 5 8 0M40 52v-5m-3 0h6M22 49 5 45m17 9L5 57m53-8 17-4m-17 9 17 3"/>',
+ dog:'<path fill="#b46b3c" d="M21 19 5 37Q1 65 23 48h34Q79 65 75 37L59 19Z"/><rect x="16" y="13" width="48" height="55" rx="22" fill="#edb96f"/><path fill="#f5897b" d="M34 54v8q6 10 12 0v-8"/><path d="M32 53q8 6 16 0M37 47h6l-3 4z"/>',
+ bird:'<path fill="#e69f3a" d="m55 24 19 7-20 6M37 56v12m10-12v12"/><path fill="#5bbed9" d="M11 28 8 44q26 35 48 11 15-17 1-35Q35 8 28 38Z"/><path fill="#397fbd" d="M16 39q19 1 32-1-2 24-32 1"/><circle cx="49" cy="27" r="2" fill="#273938"/>',
+ fish:'<path fill="#f69642" d="M22 38 6 22v36l16-15Q45 80 74 40 47 0 22 38Z"/><path fill="#ffdf96" d="M36 25q8 15 0 30l-7-6q6-10 0-18Z"/><circle cx="58" cy="36" r="2" fill="#24354b"/>',
+ house:'<path fill="#f8d49c" d="M14 35h52v33H14Z"/><path fill="#c9644d" d="M5 34 40 7l35 27-6 7-29-22-29 22Z"/><path fill="#8c583f" d="M33 68V46h14v22"/><path fill="#85cede" d="M19 42h9v12h-9zm33 0h9v12h-9Z"/>',
+ tree:'<path fill="#a96c41" d="M34 51h12v21H34Z"/><path fill="#379372" d="M40 5 17 34h10L10 57h60L53 34h10Z"/><path d="m25 39 15-6 14 6"/>',
+ book:'<path fill="#6ba6c0" d="M6 17q20-6 34 3 14-9 34-3v48q-19-5-34 2-15-7-34-2Z"/><path fill="#fffdf3" d="M10 12q18-4 30 5 12-9 30-5v46q-16-3-30 4-14-7-30-4Z"/><path d="M40 17v45M17 25l14 2m-14 8 14 2m18-10 14-2M49 37l14-2"/>',
+ ball:'<circle cx="40" cy="40" r="31" fill="#ef945a"/><path d="M9 40h62M40 9v62M19 18q22 22 0 44m42-44q-22 22 0 44"/>'
+};
+function wordPicture(word){
+ const swatch={red:'#e75246',green:'#35965d',blue:'#3380d5',yellow:'#ffd329'}[word];
+ const eyes=word==='cat'||word==='dog'?'<circle cx="29" cy="38" r="2" fill="#2c2924"/><circle cx="51" cy="38" r="2" fill="#2c2924"/>':'';
+ const picture=swatch?'<circle cx="40" cy="40" r="30" fill="'+swatch+'"/>':wordPictures[word];
+ return picture?'<svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="#343734" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+picture+eyes+'</svg>':'';
+}
+
+function wordCard([word,ru,hint]){
+ const card=document.createElement('div');card.className='wordCard';
+ const name=document.createElement('strong');name.lang='en';name.textContent=word;
+ const translation=document.createElement('span');translation.textContent=ru;
+ card.append(name,translation);
+ card.insertAdjacentHTML('beforeend',wordPicture(word));
+ if(hint){
+  const read=document.createElement('small');read.textContent='Примерно «'+hint+'»';card.append(read);
+ }
+ wordAudio(word,card);townOptions.append(card);
+}
+function wordBook(v,n){
+ const [title,words]=englishPacks[n];
+ townPage('Словарик',title+' · '+words.length+' слов');
+ wordCard(words[0]);for(const row of words.slice(1))wordCard(row);
+ townBack(()=>subjectMenu(v));
+}
+function studyLesson(v,n){
+ const rec=studyState(v);
+ if(n<0||n>rec.done||n>=10)return;
+ const replay=n<rec.done,english=v.id==='english',starter=english&&n===0&&!replay;
+ const [name,items]=studyPack(v,n);
+ const day=starter?rec.day:0,begin=day*4,end=starter?begin+4:items.length;
+ const heading=starter?'День '+(day+1)+' · '+['Животные','Вокруг дома','Цвета'][day]:(n+1)+' класс · '+name;
+ const indices=Array.from({length:end-begin},(_,i)=>i+begin);
+ // A wrong answer puts the same question at the end of the queue.
+ const questions=english?[...indices,...indices.map(i=>i+items.length),...Array.from({length:begin},(_,i)=>i+(i%2?items.length:0))]:indices;
+ const run=!replay&&rec.run||{card:english?begin:end,queue:questions,total:questions.length};
+ if(!replay)rec.run=run;
+ const persist=()=>{if(!replay)saveForestRun()};
+ function next(){
+  persist();
+  if(run.card<end){
+   townPage(heading,'Посмотри, прочитай и повтори вслух · '+(run.card-begin+1)+' из '+(end-begin));
+   wordCard(items[run.card]);
+   townButton(run.card+1===end?'Играем!':'Следующее слово',()=>{run.card++;next()}).dataset.next='card';
+   townBack(()=>subjectMenu(v));return;
+  }
+  if(!run.queue.length){
+   let result='Повторение завершено! Награда за этот класс уже получена.';
+   if(!replay&&rec.run===run&&rec.done===n){
+    delete rec.run;
+    if(starter&&day<2){
+     rec.day++;result='Выучили '+end+' из 12 слов. Завтра добавим ещё четыре. Можно продолжить и сейчас.';
+    }else{
+     rec.done++;s.coins+=3;
+     result=(n===9?'Все 10 классов пройдены!':(n+1)+' класс пройден! Открыт '+(n+2)+' класс.')+' +3 монеты.';
+    }
+    persist();
+   }
+   townPage('Отлично!',result);townButton('К занятиям',()=>subjectMenu(v)).dataset.done='yes';return;
+  }
+  const id=run.queue[0],index=id%items.length,reverse=id>=items.length;
+  let q,right,wrong,hint;
+  if(english){
+   const row=items[index],col=reverse?0:1;
+   q=reverse?'Как по-английски «'+row[1]+'»?':'Что значит «'+row[0]+'»?';
+   right=row[col];
+   wrong=items.slice(0,end).filter(a=>a!==row).map(a=>a[col]);
+   hint=row[0]+' — '+row[1]+'.';
+  }else{
+   const row=items[index];q=row[0];right=row[1];wrong=row.slice(2,4);hint=row[4];
+  }
+  townPage(heading,q);
+  const bar=document.createElement('progress');bar.max=run.total;bar.value=run.total-run.queue.length;
+  bar.setAttribute('aria-label','Правильные ответы');townOptions.append(bar);
+  const shuffle=list=>{
+   for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+   return list;
+  };
+  if(english&&!reverse)wordAudio(items[index][0],townOptions);
+  for(const answer of shuffle([right,...shuffle(wrong).slice(0,2)])){
+   const btn=townButton(answer,()=>{
+    const ok=answer===right;
+    if(!ok){
+     run.queue.push(run.queue.shift());persist();
+     townPage('Запомним вместе',q+'\n'+(english?hint:hint+' Ответ — '+right+'.'));
+     if(english)wordAudio(items[index][0],townOptions);
+     townButton('Попробую ещё',next).dataset.next='retry';
+    }else{
+     run.queue.shift();
+     if(!run.queue.length){next();return}
+     persist();townPage('Верно!',english?hint:hint+' Ответ — '+right+'.');
+     townButton('Дальше · осталось '+run.queue.length,next).dataset.next='correct';
+    }
+    townBack(()=>subjectMenu(v));
+   });
+   btn.dataset.answer='yes';
+   if(english&&reverse)btn.lang='en';
+  }
+  townBack(()=>subjectMenu(v));
+ }
+ next();
+}
+
+function gradeTitle(v){const n=s.studies?.[v.id]?.done||0;return n>=10?'Выпускник':(n+1)+' класс'}
 function campusMenu(){
  const passed=s.exams??0;
- townPage('Деревня учёбы','Школа · '+(s.lessons?.length||0)+' из 20 уроков. Экзамены · '+passed+' из 3. За три верных ответа подряд — диплом и 3 монеты один раз.');
+ townPage('Школа · Главный кампус','Выбери домик для поездки.\nШкола · '+(s.lessons?.length||0)+' из 20 уроков. Экзамены · '+passed+' из 3. За три верных ответа подряд — диплом и 3 монеты один раз.');
  townButton('Школа · Уроки и дневник',()=>{townHall.close();lessonMenu();el('classroom').showModal()});
+ const trips=document.createElement('div');trips.className='schoolTrips';townOptions.before(trips);
+ for(const v of studyHouses){
+  const btn=townButton((v.short||v.name)+' · '+gradeTitle(v),()=>rideTo(v),trips);
+  btn.dataset.subject=v.id;btn.style.background=v.color;
+ }
  courses.forEach(([name],i)=>{
   townButton(name+(i<passed?' · Сдано':i>passed?' · Закрыто':''),()=>exam(i)).disabled=i>passed;
  });
@@ -7191,7 +7729,7 @@ function exam(i,n=0){
  townBack(campusMenu);
 }
 const stalls=[
- ['Продуктовый рынок',[['Еда','food',2,1],['Плоды','fruit',3,1],['Аптечка','med',5,2]]],
+ ['Продуктовый рынок',[['Еда','food',2,1],['Мясо','meat',2,1],['Плоды','fruit',3,1],['Аптечка','med',5,2]]],
  ['Строительный рынок',[['Бревно','wood',5,2],['Доска','planks',2,1],['Семена','seed',2,1]]]
 ];
 function marketMenu(){
@@ -7292,7 +7830,7 @@ function restoreForestRun(){
   if(Array.isArray(save.cameraZoom))save.cameraZoom.forEach((v,i)=>{if(Number.isFinite(v)&&i<cameraZoom.length)cameraZoom[i]=v});
   if(typeof save.firstPerson==='boolean')window.firstPerson=save.firstPerson;if(Number.isFinite(save.walkAngle))window.walkAngle=save.walkAngle;if(Number.isFinite(save.viewPitch))window.viewPitch=Math.max(-.72,Math.min(.72,save.viewPitch));if(Number.isFinite(save.worldZoom))worldZoom=save.worldZoom;
   if(mineOpen){mineToolbar.hidden=true;mineToggleButton.hidden=false;mineToggleButton.textContent='⚒ Управление';updateMineInfo()}else{mineToolbar.hidden=true;mineToggleButton.hidden=true}
-  loadedForestSave=true;return true;
+  recoverCampusPosition();loadedForestSave=true;return true;
  }catch(error){console.warn('Сохранение не удалось открыть.',error);return false}
 }
 if(restoreForestRun()&&!incomingRoom){
@@ -7635,7 +8173,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   map:['basics','Как найти дорогу и друзей','карта маршрут метка заблудился деревня игрок тропа куда идти бой арена рынок пир доехать лестница','mapBtn',
    'Открой «Карта» (M) и выбери деревню. Иди по стрелке или нажми «Доехать». Кнопка «Домой» вернёт тебя в лесной дом.',
    'В комнате выбери друга в списке на карте. Указатель будет следовать за ним, пока он в игре.',
-   'На площади нажми E. В деревне боёв тебя ждёт сцена, в деревне учёбы — уроки и экзамены, в торговой — рынки и пир. В двухэтажных домах ищи лестницу справа от входа.'],
+   'На площади нажми E. В деревне боёв тебя ждёт сцена, в деревне «Школа» — уроки и экзамены, в торговой — рынки и пир. В двухэтажных домах ищи лестницу справа от входа.'],
   save:['basics','Как сохранить игру и вернуться','потерял прогресс продолжить выход загрузка сохранение сброс новая игра','',
    'Одиночная игра сохраняется автоматически в этом браузере. Открой игру снова в том же профиле. «Новая игра» начинает всё сначала.',
    'Постройки постоянной комнаты хранятся на сервере. Перед выходом дождись «Мир сохранён». Вернись по коду или через список «Мои комнаты на этом устройстве».',
@@ -7689,8 +8227,9 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Приручи корову угощением. В рюкзаке появится ведро. Подходи к корове и нажимай «Действие», чтобы собрать три порции молока.',
    'Подойди к взрослой курице за яйцом и пером. Собери два тростника кнопкой «Действие».',
    'На верстаке выбери «Торт», нажми «По образцу» и «Скрафтить». Съешь торт из инвентаря, чтобы пополнить запас еды.'],
-  lessons:['school','Как найти школу и перейти в новый класс','школа урок математика русский язык биология химия учиться задачи деревня','mapBtn',
-   'Открой «Карта» (M) → «Деревня учёбы» → «Доехать». На площади нажми E, чтобы выбрать урок, контрольную или вуз. Школа под синей крышей.',
+  lessons:['school','Как найти школу и перейти в новый класс','школа кампус английский слова математика естествознание урок русский язык биология химия учиться задачи деревня','mapBtn',
+   'Открой «Карта» (M) → «Школа» → «Доехать». На площади нажми E. В кампусе выбери урок, экзамен или один из трёх учебных домиков.',
+   'В домиках 1+2, ABC и H2O по 10 классов. Получай по 3 монеты за каждый новый класс. Прогресс по предметам отдельный. Кнопка «ABC · Английский» на карте ведёт сразу к словам.',
    'Войди, пройди к середине класса и нажми «Действие» (E). Выбери предмет и ответ. Если ошибёшься, прочитай подсказку и попробуй снова.',
    'За каждый новый урок получишь монету. Пройди четыре предмета, чтобы закончить класс и получить аптечку. Всего пять классов.'],
   diary:['school','Где получить звёзды за тренировку','дневник школа повторить задания обучение награды семена','mapBtn',
