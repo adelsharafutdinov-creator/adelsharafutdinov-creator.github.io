@@ -4,7 +4,7 @@
 
 body{background:#101d19}main{max-width:1450px;padding:10px}header{margin-bottom:5px}h1{font-size:23px}.hud{padding:6px 10px;gap:14px}.controls{margin:7px 0;gap:5px}.controls button{padding:7px 11px;font-size:14px}
 #stage{position:relative}#msg{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:80%;background:#172820e8;pointer-events:none;min-height:0;padding:8px 13px;font-size:15px;z-index:2}#msg:empty{display:none}.small{font-size:13px;margin:5px 0;color:#b8cdbb}
-#mapPanel{position:fixed;inset:0;background:#101b16bd;z-index:5;display:grid;place-items:center;padding:12px}#mapPanel[hidden]{display:none}#mapCard{max-height:94dvh;overflow:auto;max-width:100%;background:#263e32;border:2px solid #718564;border-radius:15px;padding:14px;width:min(760px,96vw)}#mapCanvas{border-radius:8px;cursor:crosshair}#mapCard header{margin-bottom:8px}#mapCard p{margin:6px 0}
+#mapPanel{position:fixed;inset:0;background:#101b16bd;z-index:19;display:grid;place-items:center;padding:12px}#mapPanel[hidden]{display:none}#mapCard{max-height:94dvh;overflow:auto;max-width:100%;background:#263e32;border:2px solid #718564;border-radius:15px;padding:14px;width:min(760px,96vw)}#mapCanvas{border-radius:8px;cursor:crosshair}#mapCard header{margin-bottom:8px}#mapCard p{margin:6px 0}
 #friendMap{padding:10px 12px;border-radius:10px;background:#142f32;margin:9px 0;font-size:14px;color:#c3edf2}
 #friendList{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
 #friendList button{padding:10px;color:#18323c;background:#99e8ef}
@@ -2629,6 +2629,24 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 #radioPanel[data-sending=true]{border-color:#ff997e;background:#472821}
 #radioPanel #radioMic[aria-pressed=true]{background:#ff997e;color:#321b11}
 #radioHint{font-size:14px}
+#roomDirectory{margin:12px 0;padding:12px;border:1px solid #618267;background:#192f26;border-radius:14px}
+#roomDirectory .heading,#roomList button{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#roomDirectory .heading{font-weight:750;font-size:18px}
+#roomDirectory button{font:600 14px system-ui;padding:9px;background:#385d48;color:#f6ffeb}
+#roomDirectory #directoryStatus{display:block;color:#ccdcc6;font:14px/1.35 system-ui;margin:6px 0}
+#roomList{display:grid;gap:6px;max-height:min(310px,33vh);overflow:auto}
+#roomList button{min-height:46px;background:#2c4b3b;text-align:left}
+#roomList button:hover,#roomList button:focus-visible,#roomList button.here{background:#436a52}
+#roomList span{margin-left:auto;white-space:nowrap;color:#c0d7c7;font-weight:500}
+#roomList span.busy{color:#aeffbb}
+#roomList b{color:#ffda92;padding-left:4px}
+#moreRooms{margin-top:7px;width:100%}
+@media(max-width:440px){#startCard h2{font-size:21px}#roomDirectory{padding:9px}#roomList button{font-size:13px;padding:8px 6px}}
+#roomRoster{position:sticky;top:0;z-index:4;max-height:24vh;overflow:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;margin-bottom:6px;background:#19382e;color:#cdf5d0;border-radius:10px;font:600 14px system-ui}
+#roomRoster[hidden]{display:none}
+#roomRoster strong{margin-right:3px}
+#roomRoster span{border-radius:8px;background:#305844;color:#e5ffeb;padding:4px 8px;white-space:nowrap}
+#roomRoster .me{background:#ffda92;color:#342617}
 #roomBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#304b35;padding:8px;border-radius:9px;color:#ffedc8;margin:6px 0}
 </style>
 <script>
@@ -2639,13 +2657,34 @@ const hostedRooms=!forestApi&&['https://rayan.im','https://www.rayan.im'].includ
  ?{host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"}:null;
 let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
 let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0,roomMessageRef=1,roomMobSerial=0;
-document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2>🌲 Лесной дом</h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать комнату</button></div><p>Копия построек останется в комнате. Любой с кодом сможет войти и строить без тебя.</p><div id="savedRooms"></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="19" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
+document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2><span><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path fill="#f3c878" d="M8 16h4v6H8z"/><path fill="#94daa2" d="M10 0 3 10h3l-6 8h20l-6-8h3z"/></svg> Лесной дом</span></h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать открытую комнату</button></div><section id="roomDirectory" aria-label="Открытые комнаты"><div class="heading">Открытые комнаты<button id="refreshRooms">Обновить</button></div><small id="directoryStatus">Ищем комнаты…</small><div id="roomList"></div><button id="moreRooms" hidden>Ещё комнаты</button></section><div id="savedRooms"></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="19" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
 el('roomInput').maxLength=24;
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
 document.querySelector('main > header').before(roomBar);
+const roomRoster=document.createElement('div');
+roomRoster.id='roomRoster';roomRoster.hidden=true;roomRoster.setAttribute('aria-live','polite');roomBar.after(roomRoster);
+let rosterStamp='';
+function updateRoster(){
+ const active=roomReady&&(roomJoined||roomRole==='host');
+ roomRoster.hidden=!active;
+ if(!active){rosterStamp='';roomRoster.replaceChildren();return}
+ const peers=roomRole==='guest'?remoteFigures.map(v=>v.id):[...roomPeers.keys()];
+ const ids=[roomId,...new Set(peers.filter(id=>typeof id==='string'&&id!==roomId&&!id.startsWith('bot-')).sort())];
+ const stamp=JSON.stringify(ids);
+ if(stamp===rosterStamp)return;
+ rosterStamp=stamp;
+ const count=document.createElement('strong');count.textContent='Игроки · '+ids.length;
+ roomRoster.replaceChildren(count);
+ for(const id of ids){
+  const tag=document.createElement('span');
+  if(id===roomId)tag.className='me';
+  tag.textContent=(id===roomId?'Ты · ':id.startsWith('local-')?'Рядом · ':'')+friendName(id);
+  roomRoster.append(tag);
+ }
+}
 const roomLabel=document.createElement('span');roomBar.append(roomLabel);
 roomLabel.style.cssText='font-size:20px;font-weight:700;user-select:all';
-const createRoomBarButton=document.createElement('button');createRoomBarButton.textContent='Создать комнату';roomBar.append(createRoomBarButton);
+const createRoomBarButton=document.createElement('button');createRoomBarButton.textContent='Создать открытую комнату';roomBar.append(createRoomBarButton);
 createRoomBarButton.onclick=()=>el('startHost').click();
 const joinBarInput=document.createElement('input');joinBarInput.id='roomJoinBarInput';joinBarInput.placeholder='Код друга';joinBarInput.maxLength=24;
 joinBarInput.setAttribute('aria-label','Код комнаты друга');
@@ -2664,9 +2703,9 @@ roomLabel.tabIndex=0;
 const shareRoom=document.createElement('button');shareRoom.textContent='Скопировать ссылку';roomBar.append(shareRoom);
 const roomMenu=document.createElement('button');roomMenu.textContent='Меню';roomBar.append(roomMenu);
 function refreshRoomBar(){
- drawRadio();
+ drawRadio();updateRoster();
  roomBar.hidden=false;
- roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?((world&&localRoomName(roomCode))||'Код комнаты')+' · '+roomCode:'Игра без комнаты';
+ roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?(world?.number?'Комната №'+world.number+(localRoomName(roomCode)?' · '+localRoomName(roomCode):''):'Код комнаты · '+roomCode):'Игра без комнаты';
  createRoomBarButton.hidden=!!roomReady;
  joinBarInput.hidden=!!roomReady;joinBarButton.hidden=!!roomReady;
  copyCodeButton.hidden=!roomReady;copyCodeButton.textContent='Скопировать код';
@@ -2680,6 +2719,7 @@ function showStartMenu(){
  endRadio();
  startMenuOpen=true;el('startMenu').hidden=false;el('resumeGame').hidden=false;keys={};allyHeld.clear();
  startStatus(roomCode?'Комната '+roomCode:'');
+ refreshDirectory();
 }
 function hideStartMenu(){
  startMenuOpen=false;el('startMenu').hidden=true;keys={};allyHeld.clear();el('resumeGame').hidden=false;
@@ -2823,9 +2863,89 @@ function receiveBuildings(msg){
 // Permanent rooms use server snapshots and per-cell compare-and-swap. Realtime
 // only carries positions, enemies and revision notifications, never save authority.
 let world=null,joiningWorld=false;
-const worldPattern=/^[A-HJ-NP-Z2-9]{16}$/;
+const worldPattern=/^(?:[A-HJ-NP-Z2-9]{16}|@[1-9][0-9]{0,14})$/;
 const roomHistoryKey='forest-invitations-v1';
 const savedRooms=el('savedRooms');
+// The menu shows aggregate counts only. No world snapshots are fetched until entry.
+const directoryList=el('roomList'),directoryStatus=el('directoryStatus');
+let directoryBusy=false,directoryLimit=50;
+function drawDirectory(rooms,more){
+ const keep=new Set();
+ for(const {number,online} of rooms){
+  const key=String(number);
+  keep.add(key);
+  let row=directoryList.querySelector('[data-room="'+key+'"]');
+  if(!row){
+   row=document.createElement('button');row.dataset.room=key;
+   row.innerHTML='<strong></strong><span></span><b></b>';
+   row.firstChild.textContent='Комната №'+number;
+   row.onclick=()=>enterWorld('@'+number);
+   directoryList.append(row);
+  }
+  const current=world?.number===number;
+  row.classList.toggle('here',current);
+  row.children[1].textContent='Онлайн · '+online;
+  row.children[1].classList.toggle('busy',online>0);
+  row.lastChild.textContent=current?'Вернуться':'Войти';
+ }
+ for(const row of [...directoryList.children])if(!keep.has(row.dataset.room))row.remove();
+ el('moreRooms').hidden=!more;
+ directoryStatus.textContent=rooms.length?'Войти может любой. Изменения общие.':'Здесь пока пусто. Создай первую комнату!';
+}
+function directoryOffline(){
+ for(const row of directoryList.children)row.children[1].textContent='Онлайн · —';
+ directoryStatus.textContent='Нет свежих данных. Обновим при восстановлении связи.';
+}
+async function refreshDirectory(){
+ if(!startMenuOpen||document.hidden||directoryBusy||joiningWorld)return;
+ directoryBusy=true;
+ try{
+  const rooms=[];
+  let more;
+  do{
+   const after=rooms.at(-1)?.number||0;
+   const page=await roomApi({op:'list',after});
+   if(!Array.isArray(page.rooms)||page.rooms.length>50||page.more&&!page.rooms.length)throw Error('directory');
+   for(const r of page.rooms){
+    if(!Number.isSafeInteger(r.number)||r.number<=(rooms.at(-1)?.number||0)||!Number.isSafeInteger(r.online)||r.online<0)throw Error('directory');
+    rooms.push(r);
+   }
+   more=page.more;
+  }while(more&&rooms.length<directoryLimit&&startMenuOpen);
+  drawDirectory(rooms,more);
+ }catch{directoryOffline()}
+ finally{directoryBusy=false}
+}
+el('refreshRooms').onclick=refreshDirectory;
+el('moreRooms').onclick=()=>{directoryLimit+=50;refreshDirectory()};
+setInterval(refreshDirectory,6000);
+addEventListener('DOMContentLoaded',refreshDirectory);
+addEventListener('offline',directoryOffline);
+addEventListener('online',refreshDirectory);
+addEventListener('visibilitychange',refreshDirectory);
+
+// Room numbers are public aliases. Reuse an existing invitation on this browser
+// so protected art and pending trades still belong to the same player.
+async function rememberedInvite(tag){
+ if(!tag||!crypto.subtle)return;
+ const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
+ let codes;
+ try{codes=JSON.parse(localStorage.getItem(roomHistoryKey)||'[]')}catch{return}
+ if(Array.isArray(codes))for(const code of codes.slice(0,8)){
+  if(typeof code==='string'&&/^[A-HJ-NP-Z2-9]{16}$/.test(code)&&await digest('remember:'+await digest(code))===tag)return code;
+ }
+}
+function reportAttendance(leaving=false){
+ if(!world?.number||!hostedRooms||(!leaving&&(!roomJoined||!roomReady)))return;
+ const w=world;
+ if(leaving&&!w.attendance)return;
+ const session=w.attendance??=crypto.randomUUID();
+ if(leaving)delete w.attendance;
+ roomApi({op:leaving?'leave':'arrive',channel:w.channel,session},leaving).catch(()=>{});
+}
+setInterval(()=>reportAttendance(),10000);
+addEventListener('pageshow',()=>reportAttendance());
+addEventListener('visibilitychange',()=>{if(!document.hidden)reportAttendance()});
 const roomStatuses=[];
 function addRoomStatus(after,id){
  const box=document.createElement('div'),label=document.createElement('span'),retry=document.createElement('button');
@@ -2886,7 +3006,7 @@ async function reconnectWorld(w){
   if(w!==world||!roomReady)return;
   roomJoined=true;roomCode=w.code;w.restoredUntil=Date.now()+6500;
   w.checkAt=0;w.retryAt=0;w.recheck={};
-  refreshRoomBar();startStatus('');residentTick();
+  refreshRoomBar();startStatus('');reportAttendance();residentTick();
  }catch{
   if(w===world)scheduleReconnect(w);
  }finally{
@@ -2916,7 +3036,7 @@ function recentRooms(add){
   row.className='entry';form.hidden=true;
   const btn=document.createElement('button'),edit=document.createElement('button');
   const label=localRoomName(code),short=document.createElement('small');
-  short.textContent='Код · '+code;
+  short.textContent=code.startsWith('@')?'Комната №'+code.slice(1):'Код · '+code;
   btn.append(label||'Войти в комнату',short);btn.onclick=()=>enterWorld(code);
   edit.className='rename';edit.textContent=label?'Изменить':'Назвать';
   const input=document.createElement('input'),submit=document.createElement('button');
@@ -2980,7 +3100,7 @@ function recoverWorld(w){
 }
 function savePlayer(w){
  try{
-  localStorage.setItem(worldKey(w),JSON.stringify({p,s,angle,chapter,inv,farm,crafted,seedCount,hunger,bones,eyes,webs,rotten,t,pending:w.pending,claimed:w.claimed}));
+  localStorage.setItem(worldKey(w),JSON.stringify({byNumber:w.code.startsWith('@'),p,s,angle,chapter,inv,farm,crafted,seedCount,hunger,bones,eyes,webs,rotten,t,pending:w.pending,claimed:w.claimed}));
   lastForestSave=performance.now();
   if(w.playerError){w.playerError='';paintRoomStatus()}
   return true;
@@ -3004,7 +3124,12 @@ async function worldRequest(w,op,changes,leaving=false){
   clone[index]=[row[index][0],'0'.repeat(36),row[index][2]];
   return [old,clone];
  });
- const body=JSON.stringify({op,player:w.player,code:w.code,version:w.version,changes,fixedArt:true});
+ const data=await roomApi({op,player:w.player,code:w.code,version:w.version,changes,fixedArt:true},leaving);
+ if(!Number.isSafeInteger(data.version))throw Error('response');
+ return data;
+}
+async function roomApi(request,leaving=false){
+ const body=JSON.stringify(request);
  const url=hostedRooms?'https://'+hostedRooms.host+'/functions/v1/forest-world':forestOrigin+'/api/forest-world';
  const headers={'Content-Type':'application/json'};
  if(hostedRooms)headers.apikey=hostedRooms.key;
@@ -3014,7 +3139,6 @@ async function worldRequest(w,op,changes,leaving=false){
  });
  if(!res.ok&&res.status!==409)throw Error(String(res.status));
  const data=await res.json();
- if(!Number.isSafeInteger(data.version))throw Error('response');
  return {...data,conflict:res.status===409};
 }
 function cellKey(r){
@@ -3352,7 +3476,7 @@ addEventListener('visibilitychange',()=>{if(document.hidden)endRadio()});
 function worldPeer(msg){
  if(msg.type==='radio'){receiveRadio(msg);return}
  if(msg.type==='left'){
-  roomPeers.delete(msg.id);
+  roomPeers.delete(msg.id);updateRoster();
   if(radio?.peer===msg.id)endRadio('Друг вышел из комнаты.',false);
   return;
  }
@@ -3374,7 +3498,7 @@ function residentTick(){
  for(const [id,v] of roomPeers)if(Date.now()-v.seen>5000)roomPeers.delete(id);
  if(radio&&!roomPeers.has(radio.peer))endRadio('Связь с другом потеряна.',false);
  if(!radioPanel.hidden&&!radio)drawRadio();
- remoteFigures=[...roomPeers.values()].map(v=>v.figure);updateFriends();refreshExchange();
+ remoteFigures=[...roomPeers.values()].map(v=>v.figure);updateRoster();updateFriends();refreshExchange();
  // One active peer animates enemies. No player controls persistence.
  remoteMode=remoteFigures.some(v=>v.id<roomId);
  const msg={type:'resident',...roomPosition(),version:world.version,author:world.author};
@@ -3386,7 +3510,7 @@ function residentTick(){
 }
 async function enterWorld(code){
  if(joiningWorld)return;
- if(world&&world.code===code){
+ if(world&&(world.code===code||code==='@'+world.number)){
   if(!roomReady)await reconnectWorld(world);
   if(roomReady)hideStartMenu();
   return;
@@ -3401,8 +3525,20 @@ async function enterWorld(code){
   let player=localStorage.getItem('forest-device-v1');
   if(!player){player=crypto.randomUUID();localStorage.setItem('forest-device-v1',player)}
   const w={code,player,version:0,wanted:0,checkAt:Date.now()+30000,retryAt:0};
-  const data=await worldRequest(w,code?'read':'new',code?undefined:buildDelta(new Map(),worldRows()));
-  Object.assign(w,{channel:data.channel,fixedArt:data.fixedArt===true,author:data.author,code:code||data.code,version:data.version});
+  let data=await worldRequest(w,code?'read':'new',code?undefined:buildDelta(new Map(),worldRows()));
+  if(code&&data.number){
+   // Both entry paths must keep the same author and the same pending transfers.
+   let byNumber=false;
+   try{byNumber=JSON.parse(localStorage.getItem(worldKey(data)))?.byNumber}catch{}
+   const known=byNumber?'@'+data.number:await rememberedInvite(data.remembered);
+   if(known&&known!==code){
+    const channel=data.channel;
+    w.code=code=known;
+    data=await worldRequest(w,'read');
+    if(data.channel!==channel)throw Error('room');
+   }
+  }
+  Object.assign(w,{channel:data.channel,number:data.number,fixedArt:data.fixedArt===true,author:data.author,code:code||data.code,version:data.version});
   recentRooms(w.code);
   await connectRoom(w.channel,'resident',w);
   if(!roomReady)throw Error('connection');
@@ -3413,7 +3549,7 @@ async function enterWorld(code){
   }
   w.base=readCells(data);recoverWorld(w);receiveCargo(w,data.cargo);
   setCompanions(false,false);paintTrades();paintInventory();paintHunger();hideStartMenu();startStatus('');
-  refreshRoomBar();savePlayer(w);residentTick();
+  refreshRoomBar();savePlayer(w);reportAttendance();residentTick();
  }catch(error){
   closeRoom();
   startStatus(({'404':'Комната не найдена. Проверь код.','save':'Не удалось сохранить личный мир.','429':'Слишком много новых комнат. Попробуй позже.'})[error.message]||'Не удалось открыть комнату. Проверь связь и повтори вход.');
@@ -3421,7 +3557,7 @@ async function enterWorld(code){
 }
 
 function closeRoom(){
- endRadio();
+ reportAttendance(true);endRadio();
  followedFriend=null;el("friendMap").hidden=true;el("friendList").replaceChildren();
  if(world){
   visitors=[];spiders=[];
@@ -3503,6 +3639,7 @@ function roomReceive(msg){
   }
   remoteFigures=msg.players.filter(v=>v.id!==roomId&&Number.isFinite(v.x)&&Number.isFinite(v.y))
    .map(v=>receivedFigure(v,remoteFigures.find(old=>old.id===v.id)));
+  updateRoster();
   remoteVisitors=Array.isArray(msg.visitors)?msg.visitors.slice(0,20).map(v=>receivedFigure(v,remoteVisitors.find(old=>old.mobId===v.mobId))):[];
   remoteSpiders=Array.isArray(msg.spiders)?msg.spiders.slice(0,20).map(v=>receivedFigure(v,remoteSpiders.find(old=>old.mobId===v.mobId))):[];
   if(Array.isArray(msg.cuts))applyTreeCuts(msg.cuts);
@@ -3550,7 +3687,7 @@ function connectRoom(code,role,credentials){
    if(roomSocket!==ws){reject(Error('closed'));return}
    clearInterval(roomHeartbeat);
    if(!roomReady){reject(Error('connection'));return}
-   roomReady=false;endRadio('',false);roomBar.hidden=true;
+   reportAttendance(true);roomReady=false;updateRoster();endRadio('',false);roomBar.hidden=true;
    if(world){
     if(easel.open)easel.close();
     if(wallPicker.open)wallPicker.close();
@@ -3575,7 +3712,7 @@ el('startJoin').onclick=async()=>{
  const code=el('roomInput').value.replace(/[\s-]/g,'').toUpperCase();
  if(worldPattern.test(code))return enterWorld(code);
  if(!hostedRooms){startStatus('Для постоянной комнаты нужен новый код из 16 символов.');return}
- if(!/^[A-Z0-9]{8}$/.test(code)){startStatus('Введи код комнаты целиком.');return}
+ if(!/^[A-Z0-9]{8}$/.test(code)){startStatus('Выбери комнату в списке или введи код целиком.');return}
  if(!await canLeaveWorld())return;
  closeRoom();startStatus('Ищем комнату…');
  try{
@@ -3608,7 +3745,7 @@ syncAllies=function(){
  if(roomRole!=='host')return;
  for(const [id,v] of roomPeers)if(Date.now()-v.seen>12000)roomPeers.delete(id);
  const others=[...roomPeers.values()].map(v=>v.figure);
- remoteFigures=others;
+ remoteFigures=others;updateRoster();
  const players=[roomPosition(),...others];
  if(botAlly)players.push({...botAlly,id:'bot-'+roomId});
  if(localAlly)players.push({...localAlly,id:'local-'+roomId});
@@ -6500,7 +6637,7 @@ addEventListener('online',()=>{
  if(!roomReady)reconnectWorld(world);
  world.checkAt=0;world.retryAt=0;flushWorld();
 });
-addEventListener('pagehide',()=>{saveForestRun();if(world){roomSend({type:'left',id:roomId});flushWorld(true)}});
+addEventListener('pagehide',()=>{reportAttendance(true);saveForestRun();if(world){roomSend({type:'left',id:roomId});flushWorld(true)}});
 addEventListener('visibilitychange',()=>{if(world){world.checkAt=0;flushWorld(document.hidden)}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveForestRun()});
 setInterval(()=>{if(!startMenuOpen&&performance.now()-lastForestSave>700)saveForestRun()},700);
@@ -6716,13 +6853,13 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'В школе открой «Дневник». Столбцы показывают классы, строки — предметы. Галочка означает, что урок пройден.',
    'Нажми галочку и реши новое задание. За первую победу в каждой тренировке получишь звезду и семя. Собери все 20 звёзд!'],
   room:['online','Как позвать друга и строить вместе','онлайн создать комнату войти по коду сеть мультиплеер пригласить играть вдвоем ссылка друг','',
-   'Нажми «Создать комнату». В неё попадёт копия твоих построек. Изменения в комнате останутся отдельно от одиночной игры.',
-   'Нажми «Скопировать код» или «Скопировать ссылку». Отправь только друзьям. Любой, у кого есть код, может менять постройки.',
-   'Друг вводит код и нажимает «Войти по коду». Комната останется и без создателя. Кнопкой «Назвать» в меню можно дать ей личное имя.'],
+   'В меню выбери «Открытые комнаты». Рядом с номером видно, сколько игроков онлайн. Нажми «Войти». Код и разрешение не нужны.',
+   'Нажми «Создать открытую комнату», чтобы начать с копии своих построек. Любой сможет войти, строить и пользоваться общими сундуками.',
+   'Строка «Игроки» показывает всех в комнате. Твоя метка выделена. Метки друзей помогут найти их на карте и в рации.'],
   team:['online','Как играть с помощником или вдвоём на одном компьютере','бот помощник игрок рядом второй клавиатура локально вместе','',
    'В стартовом меню выбери «Играть с помощником». Если игра уже идёт, открой «Меню» или «Вместе».',
    'Для двух игроков на одной клавиатуре выбери «Игрок рядом». Первый ходит клавишами W, A, S, D, второй — 8, 4, 2, 6 на цифровом блоке.',
-   'Для двух разных телефонов выбери «Создать комнату».'],
+   'На двух телефонах выбери один номер в списке комнат.'],
   chest:['online','Как пользоваться общим сундуком','сундук хранить положить взять вещи предметы склад','act',
    'На верстаке разложи восемь досок по краю сетки. Поставь сундук через «Построить».',
    'Подойди и нажми «Действие». В постоянной комнате нажимай «Положить» или «Взять» по одной вещи. Дождись подтверждения.',
