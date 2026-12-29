@@ -162,7 +162,6 @@ function safeFrame(now){
  if(el('trailLesson')?.open||el('friendsHub')?.open||el('displayOptions')?.open||el('playTools')?.open||el('fieldGuide')?.open||el('townHall')?.open||el('wallPicker')?.open||el('easel')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{
-  tickTrail(Math.min(.1,(now-last)/1000));
   checkMissions();frame(now);refreshVisit();
   const inClass=playerVillageHouse()===school&&p.y<villageFront(school)-55;
   if(inClass&&!schoolHint)say('Школа · нажми «Действие» для урока');
@@ -1560,8 +1559,7 @@ act=function(){
  if(s.hp<=0)return;
  let node=resources.find(r=>r.type!=='sand'&&r.left>0&&dist(r,p)<95);
  if(node){
-  const gather=()=>{if(node.left>0&&dist(node,p)<95){node.left--;mineYield(node.type,say)}};
-  if(!trailBefore('Собрать ресурс',gather))gather();
+  node.left--;mineYield(node.type,say);
   return;
  }
  
@@ -2575,7 +2573,6 @@ function closeToDoor(){
 }
 function toggleNearbyDoor(){
  if(!closeToDoor())return false;
- if(!doorOpen&&trailBefore('Открыть дверь',()=>{if(!doorOpen)toggleNearbyDoor()}))return true;
  doorOpen=!doorOpen;mainDoorManualUntil=t+15;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true;
 }
 const actBeforeDoorPriority=act;
@@ -3324,8 +3321,7 @@ act=function(){
  if(f&&s.hp>0){
   if(friendLocked(cellOf(f.x),cellOf(f.y)))return say('Это грядка защищённого проекта.');
   if(f.planted&&t>=f.readyAt){
-   const gather=()=>{if(nearbyField()===f&&f.planted&&t>=f.readyAt)say(harvestFields([f]))};
-   if(!trailBefore('Собрать урожай',gather))gather();
+   say(harvestFields([f]));
    return;
   }
   if(f.planted){say('Урожай ещё растёт.');return}
@@ -5010,7 +5006,6 @@ function houseContains(x,y,margin=15){
 
 function togglePlayerHouseDoor(){
  if(!playerHouse||Math.hypot(p.x-(playerHouse.x+110),p.y-(playerHouse.y+playerHouseHeight))>82)return false;
- if(!playerHouse.open&&trailBefore('Открыть дверь',()=>{if(playerHouse&&!playerHouse.open)togglePlayerHouseDoor()}))return true;
  if(playerHouse.open){
   if(overlaps(p.x,p.y,11,playerHouse.doorWall)){say('Отойди от двери, чтобы закрыть её.');return true}
   if(!walls.includes(playerHouse.doorWall))walls.push(playerHouse.doorWall);
@@ -5618,7 +5613,6 @@ playerVillageHouse=function(){
 };
 toggleVillageDoor=function(h){
  if(!h)return;
- if(!h.open&&trailBefore('Открыть дверь',()=>{if(!h.open&&nearbyVillageDoor()===h)toggleVillageDoor(h)}))return;
  if(h.open){if(overlaps(p.x,p.y,11,h.doorWall)){say('Отойди от двери.');return}if(!walls.includes(h.doorWall))walls.push(h.doorWall)}
  else{const i=walls.indexOf(h.doorWall);if(i>=0)walls.splice(i,1)}
  h.open=!h.open;h.manualUntil=t+15;say(h.open?'Дверь открыта.':'Дверь закрыта.');
@@ -7087,12 +7081,6 @@ function nearbyHouseUse(){
  return best;
 }
 function useHouseThing({kind,a}){
- const prompt=kind==='door'&&!a.open?'Открыть дверь':kind==='chest'?'Открыть сундук':kind==='sand'?'Собрать песок':'';
- if(prompt&&trailBefore(prompt,()=>{
-  const current=nearbyHouseUse();
-  if(current?.a===a&&current.kind===kind&&(kind!=='door'||a.part==='door'&&!a.open))useHouseThing(current);
-  else say('Здесь уже что-то изменилось. Посмотри ещё раз.');
- }))return;
  if(kind==='door'){
   const x=midCell(a.i),y=midCell(a.j),dx=a.vertical?5:28,dy=a.vertical?28:5;
   if(a.open&&[p,...spiders,...visitors].some(v=>!v.climb&&overlaps(v.x,v.y,15,[x-dx,y-dy,x+dx,y+dy])))return say('В проёме кто-то стоит.');
@@ -7611,10 +7599,6 @@ el('objective').onclick=()=>{
 function chopTree(a){
  if(a.garden&&friendLocked(cellOf(a.x),cellOf(a.y)))return say('Эта ёлка в защищённом проекте.');
  if(a.grownAt>t)return say('Ёлка растёт. Ещё '+Math.ceil(a.grownAt-t)+' с.');
- if(trailBefore('Срубить дерево',()=>{
-  if(!a.cut&&trees.includes(a)&&dist(p,a)<=60)chopTree(a);
-  else say('Дерево уже срублено или далеко.');
- }))return;
  const n=(s.trade==='logger'?5:3)+(crafted.axe?1:0);
  a.cut=true;markWorldEdit();awardMission('tree');s.wood+=n;seedCount++;say('Брёвна +'+n+' · семя +1. Посадить ёлку можно в меню стройки.');
 }
@@ -8430,6 +8414,7 @@ function subjectMenu(v){
   action.dataset.begin=v.id;
  }
  if(english&&!grade)townButton('Мои 12 слов',()=>wordBook(v,0)).className='muted';
+ if(english||v.id==='math')schoolPracticeButton();
  const grid=document.createElement('div');grid.className='schoolGrades';townOptions.append(grid);
  for(let i=0;i<10;i++){
   const btn=townButton((i<rec.done?'✓ ':'')+(i+1),()=>studyLesson(v,i),grid);
@@ -8585,6 +8570,7 @@ function campusMenu(){
  courses.forEach(([name],i)=>{
   townButton(name+(i<passed?' · Сдано':i>passed?' · Закрыто':''),()=>exam(i)).disabled=i>passed;
  });
+ schoolPracticeButton();
 }
 function exam(i,n=0){
  const [name,questions]=courses[i];
@@ -9007,10 +8993,10 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'В домиках 1+2, ABC и H2O по 10 классов. Получай по 3 монеты за каждый новый класс. Прогресс по предметам отдельный. Кнопка «ABC · Английский» на карте ведёт сразу к словам.',
    'Войди, пройди к середине класса и нажми «Действие» (E). Выбери предмет и ответ. Если ошибёшься, прочитай подсказку и попробуй снова.',
    'За каждый новый урок получишь монету. Пройди четыре предмета, чтобы закончить класс и получить аптечку. Всего пять классов.'],
-  trail:['school','Как учить слова и считать по пути','английские слова три математика примеры вопрос дверь успехи родители отключить по пути','trailOpen',
-   'Открой «Меню» → «Учимся по пути». Посмотри три слова, затем попробуй перевести их в обе стороны. После трёх верных ответов подряд появится новое слово.',
-   'За игрой иногда появляется один вопрос перед открытием двери, сбором ресурсов или урожая. Можно пропустить его и продолжить игру.',
-   'В меню тренировки выбери предметы и частоту вопросов. В разделе «Мои успехи» можно показать взрослым выученные слова и результаты по математике.'],
+  trail:['school','Как тренировать слова и счёт в школе','английские слова три математика примеры тренировка успехи родители школа','mapBtn',
+   'Открой карту, выбери «Школа» и нажми «Доехать». На площади открой главный кампус и выбери «Тренировка · слова и счёт».',
+   'Нажми «Проверить слова» или «Решить пример». После трёх верных переводов одного слова подряд появится новое слово.',
+   'В разделе «Мои успехи» можно показать взрослым выученные слова и результаты по математике.'],
   diary:['school','Где получить звёзды за тренировку','дневник школа повторить задания обучение награды семена','mapBtn',
    'В школе открой «Дневник». Столбцы показывают классы, строки — предметы. Галочка означает, что урок пройден.',
    'Нажми галочку и реши новое задание. За первую победу в каждой тренировке получишь звезду и семя. Собери все 20 звёзд!'],
@@ -9022,7 +9008,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'В открытой комнате нажми «Мир друзей» рядом со списком игроков. Выбери имя. Пусть друг один раз сделает то же самое в этой комнате.',
    'Подойди к дому и выбери «Дневник» → «Показать достижение». Когда друг зайдёт, он увидит новость и сможет ответить.',
    'В «Проектах» начни домик или поделись своим чертежом из «По плану». Открой «Кто может строить» и добавь друга. Он сможет ставить и разбирать детали.',
-   'В «Почте» выбери друга, фразу и проект. Приложи подарок, если хочешь. Друг сможет открыть письмо и продолжить стройку, даже когда ты выйдешь.'],
+   'В «Почте» выбери друга и напиши письмо. Нажми на рисунок со стены или из альбома, чтобы отправить копию. Можно добавить подарок и чертёж с доски «Проекты». Друг увидит письмо, даже когда ты выйдешь.'],
   team:['online','Как играть с помощником или вдвоём на одном компьютере','бот помощник игрок рядом второй клавиатура локально вместе','',
    'В стартовом меню выбери «Играть с помощником». Если игра уже идёт, открой «Меню» или «Вместе».',
    'Для двух игроков на одной клавиатуре выбери «Игрок рядом». Первый ходит клавишами W, A, S, D, второй — 8, 4, 2, 6 на цифровом блоке.',
@@ -9713,9 +9699,9 @@ main{max-width:none;padding:0}
 #friendsHub #friendsClose{margin-left:auto;background:#0c322a;font-size:22px;width:44px}
 #friendsHub nav{display:grid;grid-template-columns:repeat(4,1fr);padding:6px;gap:4px;background:#0c2821}
 #friendsHub nav button{padding:4px;line-height:1.15;min-width:0;border-color:transparent;border-radius:9px}
-#friendsHub button,#friendsHub input,#friendsHub select{box-sizing:border-box;font:inherit;min-height:43px;max-width:100%;border:1px solid #53796c;border-radius:10px;padding:8px 11px;background:#234b41;color:#fff4d8;touch-action:manipulation}
+#friendsHub button,#friendsHub input,#friendsHub select,#friendsHub textarea{box-sizing:border-box;font:inherit;min-height:43px;max-width:100%;border:1px solid #53796c;border-radius:10px;padding:8px 11px;background:#234b41;color:#fff4d8;touch-action:manipulation}
 #friendsHub button{font-weight:700;font-size:14px}
-#friendsHub select,#friendsHub input{width:100%;font-size:16px;background:#0e302b}
+#friendsHub select,#friendsHub input,#friendsHub textarea{width:100%;font-size:16px;background:#0e302b}
 #friendsHub button[aria-pressed=true],#friendsHub .primary{background:#ffda8c;border-color:#ffc468;color:#382611}
 #friendsHub button:disabled{opacity:.55}
 #friendsHub button:hover{border-color:#ffdb91}
@@ -9738,6 +9724,15 @@ main{max-width:none;padding:0}
 #friendBody .icon svg{width:34px;height:34px}
 #friendBody canvas{max-width:100%;width:220px;border-radius:10px;justify-self:center}
 #friendBody canvas.art{width:108px;image-rendering:pixelated}
+#friendsHub textarea::placeholder{color:#aac9be}
+#friendsHub textarea{resize:vertical;min-height:96px;line-height:1.35;touch-action:auto}
+#friendBody .letterText{white-space:pre-wrap;line-height:1.4}
+#friendBody .letterPaper{background:#ffefd0;color:#433020;border-radius:12px;padding:14px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#friendBody .letterPaper canvas.art{width:156px;border:4px solid #fff9eb;box-shadow:0 2px 6px #57341933}
+#friendBody .mailCount{margin-left:auto;font-variant-numeric:tabular-nums}
+#friendBody .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px;max-height:240px;overflow:auto}
+#friendBody .gallery button{display:grid;align-content:start;gap:6px;padding:7px 4px;line-height:1.2;font-size:12px;white-space:normal}
+#friendBody .gallery canvas.art{width:69px;border-radius:6px}
 #friendBody .reactions button{min-height:38px;border-radius:18px;padding:5px 10px;font-size:13px}
 #friendBody progress{width:100%;height:14px;accent-color:#b9da7a}
 #friendBody .linkTag{font-size:28px;letter-spacing:5px;color:#ffdd95}
@@ -9777,6 +9772,7 @@ function friendLocked(i,j){
 (()=>{
  const hub=el('friendsHub'),nav=hub.querySelector('nav'),body=el('friendBody'),note=el('friendsNote');
  let tab='feed',lastBoard=null,lastRoom=null,afterCommand='',draftMessage='',newPlan=null;
+ let mailDraft=null;
  const tabs={feed:'Дневник',plans:'Проекты',mail:'Почта',profile:'Профиль'};
  const phrases=['Посмотри, что я построил!','Помоги достроить крышу.','Продолжи по моему чертежу.','Оставил материалы в сундуке.','Спасибо за помощь!','Давай украсим дом вместе!'];
  const reactions={like:'Нравится',wow:'Здорово!',help:'Помогу',seen:'Видел'};
@@ -9854,10 +9850,10 @@ function friendLocked(i,j){
   const b=btn(nav,key,title,()=>openTab(key));b.dataset.tab=key;
  }
  const ok={friendProfile:'Профиль сохранён в этой комнате.',friendPost:'Достижение в дневнике!',friendPlan:'Проект появился в комнате.',friendAccess:'Права обновлены.',friendArchive:'Чертёж снят с доски. Постройка осталась.',friendLetter:'Письмо отправлено.',friendOpen:'Письмо получено.',friendReturn:'Письмо возвращено.',friendRecall:'Письмо отозвано.',friendSeen:'Все события просмотрены.',friendReact:'Автор увидит твою реакцию.',friendPair:'Покажи номер на первом устройстве.',friendApprove:'Второе устройство подключено.',friendUnlink:'Дополнительные устройства отключены.'};
- const fail={invalid:'Проверь выбор или срок запроса.',stale:'Действие устарело. Проверь дневник.',full:'Нет места. Разбери почту или закрой старый проект.',missing:'Пока нечего показать. Подойди к своей постройке.',taken:'Имя уже занято. Выбери другое.',occupied:'Здесь уже есть постройка или проект. Перенеси чертёж на свободное место.',closed:'Письмо уже получено или возвращено.',wait:'Подожди несколько секунд перед новой записью.'};
+ const fail={painting:'Рисунок изменился. Выбери его заново.',contact:'Убери из письма телефон, электронную почту и ссылки.',invalid:'Проверь выбор или срок запроса.',stale:'Действие устарело. Проверь дневник.',full:'Нет места. Разбери почту или закрой старый проект.',missing:'Пока нечего показать. Подойди к своей постройке.',taken:'Имя уже занято. Выбери другое.',occupied:'Здесь уже есть постройка или проект. Перенеси чертёж на свободное место.',closed:'Письмо уже получено или возвращено.',wait:'Подожди несколько секунд перед новой записью.'};
  window.friendsRefresh=()=>{
   const b=board();menuButton.hidden=rosterButton.hidden=!b;
-  if(!b){lastBoard=null;return}
+  if(!b){lastBoard=null;mailDraft=null;return}
   if(!rosterButton.isConnected)roomRoster.prepend(rosterButton);
   const unread=inbox().length+b.feed.filter(recent).length;
   rosterButton.textContent=unread&&me()?'Друзья · +'+unread:'Мир друзей';
@@ -9869,6 +9865,7 @@ function friendLocked(i,j){
    if(reply.result==='ok'){
     if(afterCommand)tab=afterCommand;
     if(reply.kind==='friendPlan')newPlan=null;
+    if(reply.kind==='friendLetter')mailDraft=null;
    }
    afterCommand='';
   }
@@ -9882,8 +9879,10 @@ function friendLocked(i,j){
   const b=board();if(!b)return;
   const scroll=body.scrollTop;
   const focused=keep&&body.contains(document.activeElement)?document.activeElement.id:'';
+  const cursor=focused==='mailText'?[el(focused).selectionStart,el(focused).selectionEnd]:null;
+  const galleryScroll=keep?el('mailGallery')?.scrollTop:0;
   const expanded=keep?[...body.querySelectorAll('details[open]')].map(e=>e.id):[];
-  const old=keep?Array.from(body.querySelectorAll('input,select'),e=>[e.id,e.value]):[];
+  const old=keep&&tab!=='mail'?Array.from(body.querySelectorAll('input,select'),e=>[e.id,e.value]):[];
   body.replaceChildren();
   el('friendSubtitle').textContent='Комната №'+world.number+(me()?' · '+user(me()).name:'');
   note.textContent=world.pending?(world.storageError||'Ждём подтверждения…'):draftMessage;
@@ -9908,6 +9907,8 @@ function friendLocked(i,j){
   }
   for(const id of expanded)if(el(id))el(id).open=true;
   if(focused)el(focused)?.focus({preventScroll:true});
+  if(cursor)el(focused)?.setSelectionRange(...cursor);
+  if(galleryScroll&&el('mailGallery'))el('mailGallery').scrollTop=galleryScroll;
   body.scrollTop=keep?scroll:0;
  }
  function profile(){
@@ -10134,13 +10135,74 @@ function friendLocked(i,j){
   }
  }
 
+ function mailGallery(box,draft){
+  const pictures=new Map();
+  for(const key of board().painted||[]){
+   const row=world.base.get(key);
+   if(!row)continue;
+   const [x,y,type]=row;
+   if(type==='mural'){
+    const house=muralBuildings[x],wall=house.slots[y];
+    pictures.set(row[3][0],house.name+' · '+wall.level+' этаж · '+wall.label.toLowerCase());
+   }else pictures.set(row[7][0],'Стена · '+x+', '+y);
+  }
+  for(const f of board().feed)if(f.by===me()&&f.pixels&&!pictures.has(f.pixels))pictures.set(f.pixels,'Из дневника');
+  for(const pixels of readAlbum())if(!pictures.has(pixels))pictures.set(pixels,'Из альбома');
+  node(box,'strong','Рисунки со стен и из альбома');
+  const hint=node(box,'small');
+  if(draft.pixels&&!pictures.has(draft.pixels))pictures.set(draft.pixels,'Из черновика');
+  if(!pictures.size){
+   hint.textContent='Нарисуй что-нибудь на стене через «Роспись» в этой комнате. Здесь появится твой рисунок.';
+   return;
+  }
+  const gallery=node(box,'div','','gallery');gallery.id='mailGallery';
+  const remove=btn(box,'removeArt','Убрать рисунок',()=>{draft.pixels=null;update()});
+  const choices=new Map();
+  function update(){
+   for(const [pixels,button] of choices)button.setAttribute('aria-pressed',String(draft.pixels===pixels));
+   hint.textContent=draft.pixels?'Приложен рисунок · '+pictures.get(draft.pixels):'Нажми на рисунок, чтобы приложить его копию.';
+   remove.hidden=!draft.pixels;
+  }
+  // Bound the number of canvases created at once in large rooms.
+  const entries=[...pictures];
+  let page=Math.min(draft.page||0,Math.floor((entries.length-1)/12));
+  function display(){
+   choices.clear();gallery.replaceChildren();
+   for(const [pixels,label] of entries.slice(page*12,page*12+12)){
+    const button=btn(gallery,'attachArt','',()=>{
+     draft.pixels=draft.pixels===pixels?null:pixels;update();
+    });
+    picture(button,null,pixels);node(button,'span',label);
+    choices.set(pixels,button);
+   }
+   update();
+  }
+  display();
+  if(entries.length>12){
+   const row=node(box,'div','','line');
+   const prev=btn(row,'earlierArt','Назад',()=>move(-1));
+   const label=node(row,'small');
+   const next=btn(row,'laterArt','Дальше',()=>move(1));
+   function move(delta){
+    page+=delta;draft.page=page;
+    prev.disabled=!page;next.disabled=(page+1)*12>=entries.length;
+    label.textContent=(page+1)+' из '+Math.ceil(entries.length/12);
+    if(delta){display();gallery.scrollTop=0}
+   }
+   move(0);
+  }
+ }
  function mail(){
   const b=board();
   const messages=(incoming)=>{
    for(const letter of b.letters.filter(n=>incoming?n.to===me():n.by===me())){
     const box=card(incoming?'new':''),peer=incoming?letter.by:letter.to;
     heading(box,peer,(incoming?'От кого · ':'Кому · ')+name(peer),age(letter.at));
-    node(box,'p',phrases[letter.phrase]);
+    const paper=node(box,'div','','letterPaper');
+    const text=letter.text??phrases[letter.phrase];
+    if(text)node(paper,'p',text,'letterText');
+    if(letter.pixels)picture(paper,null,letter.pixels);
+    if(!text&&!letter.pixels)paper.remove();
     if(letter.item)node(box,'strong','Подарок · '+labelsProgress[letter.item]+' × 1');
     const plan=project(letter.project),line=node(box,'div','','line');
     if(plan){
@@ -10149,6 +10211,18 @@ function friendLocked(i,j){
     }else if(letter.project)node(box,'small','Проект уже снят с доски.');
     const act=kind=>()=>write({kind,letter:letter.id},'mail');
     if(incoming){
+     if(letter.pixels){
+      const save=btn(line,'saveArt','Сохранить в альбом',()=>{
+       const album=readAlbum();
+       if(!album.includes(letter.pixels)){
+        if(album.length>=6){note.textContent='В альбоме уже 6 рисунков. Освободи место в «Росписи».';return}
+        try{localStorage.setItem(albumKey,JSON.stringify([letter.pixels,...album]))}
+        catch{note.textContent='Браузер не смог сохранить альбом.';return}
+       }
+       save.textContent='Уже в альбоме';save.disabled=true;
+      });
+      if(readAlbum().includes(letter.pixels)){save.textContent='Уже в альбоме';save.disabled=true}
+     }
      btn(line,'collect',letter.item?'Забрать подарок':'Прочитано',act('friendOpen'),'primary');
      if(letter.item)btn(line,'return','Вернуть подарок',act('friendReturn'));
     }else btn(line,'recall','Отозвать письмо',act('friendRecall'));
@@ -10160,21 +10234,49 @@ function friendLocked(i,j){
   if(!others().length){
    node(box,'p','Друг появится здесь, когда выберет имя в этой комнате. Потом можно писать, даже когда его нет в игре.');return;
   }
-  const to=select(box,'mailTo','Кому',others().map(p=>[p.id,p.name]));
-  const phrase=select(box,'mailPhrase','Что передать',phrases.map((p,i)=>[i,p]));
+  if(!mailDraft||mailDraft.room!==world||mailDraft.by!==me()){
+   mailDraft={room:world,by:me(),to:others()[0].id,text:'',pixels:null,project:'',item:''};
+  }
+  const draft=mailDraft;
+  function field(key,id,title,items){
+   const input=select(box,id,title,items);
+   input.value=draft[key];input.onchange=()=>draft[key]=input.value;
+   return input;
+  }
+  const to=field('to','mailTo','Кому',others().map(p=>[p.id,p.name]));
+  const label=node(box,'label'),line=node(label,'span','','line');
+  node(line,'strong','Твоё письмо');
+  const count=node(line,'small','','mailCount');
+  const text=node(label,'textarea');text.id='mailText';text.rows=3;text.maxLength=300;
+  text.placeholder='Например, я достроил дом! Загляни во двор.';
+  text.value=draft.text;
+  text.oninput=()=>{draft.text=text.value;count.textContent=text.value.length+' / '+text.maxLength};
+  text.oninput();
+  node(box,'small','Пиши об игре. Не указывай свой адрес, телефон или пароль.');
+  mailGallery(box,draft);
   const plans=b.plans.filter(p=>teamCanBuild(p,me()));
-  const plan=select(box,'mailProject','Приложить чертёж',[['','Без проекта'],...plans.map(p=>[p.id,'Проект №'+p.id+' · '+name(p.by)])]);
-  const item=select(box,'mailItem','Подарить одну вещь из рюкзака',[['','Без подарка'],...cargoItems.filter(k=>stockProgress(k)>0).map(k=>[k,labelsProgress[k]+' · '+stockProgress(k)])]);
+  const plan=field('project','mailProject','Чертёж дома из «Проектов»',[['','Без чертежа'],...plans.map(p=>[p.id,'Проект №'+p.id+' · '+name(p.by)])]);
+  const item=field('item','mailItem','Подарок из рюкзака',[['','Без подарка'],...cargoItems.filter(k=>stockProgress(k)>0||k===draft.item).map(k=>[k,labelsProgress[k]+' · '+stockProgress(k)])]);
   node(box,'small','Письмо можно отозвать, пока его не забрали. Чтобы друг мог строить, добавь его в проект.');
-  btn(box,'send','Отправить письмо',()=>write({kind:'friendLetter',to:to.value,phrase:Number(phrase.value),project:Number(plan.value)||null,item:item.value||null},'mail',item.value),'primary');
+  btn(box,'send','Отправить письмо',()=>{
+   if(!to.value||plan.selectedIndex<0){note.textContent='Проверь получателя и чертёж.';return}
+   if(!text.value.trim()&&!draft.pixels&&!plan.value&&!item.value){
+    note.textContent='Напиши пару слов или приложи рисунок, чертёж или подарок.';text.focus();return;
+   }
+   write({kind:'friendLetter',to:to.value,text:text.value.trim(),pixels:draft.pixels,
+    fromAlbum:readAlbum().includes(draft.pixels),project:Number(plan.value)||null,item:item.value||null},'mail',item.value);
+   if(world.pending?.kind==='friendLetter')lockLetter();
+  },'primary');
+  function lockLetter(){
+   for(const input of box.querySelectorAll('select,textarea,button'))input.disabled=true;
+  }
+  if(world.pending?.kind==='friendLetter')lockLetter();
   messages(false);
  }
  window.friendsRefresh();
 })();
 </script>
 <style>
-#playTools #trailOpen{color:#153b31;background:#aee6c5;font-weight:800}
-#trailOpen svg{width:26px;height:26px;flex-shrink:0}
 #trailLesson{box-sizing:border-box;width:min(516px,95vw);max-width:95vw;max-height:94dvh;padding:0;border:1px solid #8fc0a7;border-radius:20px;background:#fcf4da;color:#16382e;box-shadow:0 12px 64px #03191888;font:16px/1.38 system-ui;overflow:auto;overscroll-behavior:contain}
 #trailLesson::backdrop{background:#041a18aa}
 #trailLesson header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#164436;color:#fff4d6;margin:0}
@@ -10182,11 +10284,11 @@ function friendLocked(i,j){
 #trailLesson h2,#trailLesson h3,#trailLesson p{margin:0}
 #trailLesson h2{font-size:20px;line-height:1.2;color:#ffdf98}
 #trailLesson header small{display:block;color:#ceebd8;font-size:13px;margin-top:3px}
-#trailLesson button,#trailLesson select{box-sizing:border-box;min-height:44px;background:#1f5a46;color:#fff7df;font:700 15px/1.2 system-ui;cursor:pointer;max-width:100%;padding:10px 12px;border-radius:12px;border:1px solid #124432;touch-action:manipulation;white-space:normal}
+#trailLesson button{box-sizing:border-box;min-height:44px;background:#1f5a46;color:#fff7df;font:700 15px/1.2 system-ui;cursor:pointer;max-width:100%;padding:10px 12px;border-radius:12px;border:1px solid #124432;touch-action:manipulation;white-space:normal}
 #trailLesson button:hover{filter:brightness(1.09)}
 #trailLesson button:focus-visible,#trailLesson select:focus-visible{outline:3px solid #d77f28;outline-offset:2px}
 #trailLesson #trailClose{font-size:21px;padding:4px 10px;margin-left:auto;min-width:44px;background:#10392e}
-#trailLesson .soft,#trailLesson select,#trailLesson .muted{background:#fffaf0;color:#265344;border-color:#acc3a6}
+#trailLesson .soft,#trailLesson .muted{background:#fffaf0;color:#265344;border-color:#acc3a6}
 #trailLesson .gold{color:#492e10;background:#ffd17d;border-color:#da9d42}
 #trailBody{padding:18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);text-align:left}
 #trailBody h3{font-size:20px;color:#183d32;line-height:1.24}
@@ -10214,7 +10316,6 @@ function friendLocked(i,j){
 #trailBody .introWord svg{width:52px;height:52px}
 #trailBody summary{cursor:pointer;font-weight:700;padding:10px 0;width:auto;line-height:24px}
 #trailBody details[open]>*:not(summary){display:block;margin-top:10px}
-#trailBody select{display:block;margin-top:5px;width:100%;font-size:16px}
 #trailBody progress{width:100%;accent-color:#28734f}
 @media(max-width:425px),(max-height:500px){
  #trailBody{padding:12px;gap:10px}#trailLesson header{padding:6px 10px;gap:7px}
@@ -10233,14 +10334,14 @@ function friendLocked(i,j){
 <dialog id="trailLesson" aria-labelledby="trailHeading">
  <header>
   <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#b9df98" d="M2 10q11-6 22 2 11-8 22-2v32q-13-5-22 0Q15 37 2 42Z"/><path fill="#ffefba" d="M5 6q9-4 18 2v29Q14 31 5 35ZM43 6Q34 2 25 8v29q9-6 18-2Z"/><path fill="#2b7856" d="m14 11-6 11h3l-4 6h14l-4-6h3Z"/><path stroke="#b87738" stroke-width="2.5" d="M29 14h10m-10 6h10m-10 6h6"/></svg>
-  <div><h2 id="trailHeading">Учимся по пути</h2><small id="trailTag"></small></div>
-  <button type="button" id="trailClose" aria-label="Закрыть и продолжить игру">×</button>
+  <div><h2 id="trailHeading">Школьная тренировка</h2><small id="trailTag"></small></div>
+  <button type="button" id="trailClose" aria-label="Вернуться в школу">×</button>
  </header>
  <section id="trailBody"></section>
 </dialog>
 <script>
 // Mini-lessons belong to the same personal save as the player's schoolwork.
-// Only the local action pauses. Other room participants keep playing.
+// Older saves may contain timer settings. Only an explicit choice at school starts practice.
 const trailWords=[
  firstWords[1][0],['door','дверь','дор'],firstWords[1][1],
  ...firstWords[0],...firstWords[1].slice(2),...firstWords[2],
@@ -10256,25 +10357,9 @@ Object.assign(wordPictures,{
 });
 const trailLevels=['В пределах 10','В пределах 20','В пределах 100','Умножение до 5','Таблица умножения'];
 function trailState(){
- return s.trail??={delay:20,pace:75,mode:'both',next:'en',introduced:false,
+ return s.trail??={
   words:[0,1,2],unlocked:3,hits:{},known:[],review:[],turn:0,
   math:{level:0,stars:0,total:0,right:0,missed:[]},english:{total:0,right:0}};
-}
-function tickTrail(dt){
- if(dt<=0||s.hp<=0||document.hidden||!mapPanel.hidden||!invPanel.hidden||!el('market').hidden||!el('monitor').hidden)return;
- const d=trailState();
- if(d.delay>0&&d.mode!=='off')d.delay=Math.max(0,d.delay-dt);
-}
-function trailBefore(label,action){
- if(trailSession)return true;
- const d=trailState();
- if(d.delay>0||d.mode==='off'||s.hp<=0||gamePaused||startMenuOpen||mineOpen||fieldMode||radio||
-    document.hidden||document.querySelector('dialog[open]')||!invPanel.hidden||!mapPanel.hidden||
-    !el('market').hidden||!el('monitor').hidden||!el('allyPanel').hidden||t-lastSurvivalHit<5||
-    [...spiders,...visitors,...remoteSpiders,...remoteVisitors].some(a=>(a.hp??1)>0&&dist(a,p)<360))return false;
- d.delay=d.pace;
- showTrail(label,action);
- return true;
 }
 function trailShuffle(values){
  const out=values.slice();
@@ -10370,10 +10455,6 @@ function markTrailMath(d,q,correct){
 }
 
 const trailDialog=el('trailLesson'),trailBody=el('trailBody');
-const trailOpen=document.createElement('button');
-trailOpen.id='trailOpen';trailOpen.append(trailDialog.querySelector('svg').cloneNode(true),'Учимся по пути');
-quickPlay.append(trailOpen);
-trailOpen.onclick=()=>showTrail();
 let trailSession=null;
 function trailNode(parent,tag,text='',cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
@@ -10392,29 +10473,22 @@ function trailSave(){
 }
 function finishTrail(resume=true){
  if(!trailSession)return;
- const {action,player,room}=trailSession;
+ const {player,room}=trailSession;
  trailSession=null;stopWord();trailDialog.close();
  last=performance.now();releaseWorldInput();
  if(!resume||player!==s||world!==room||startMenuOpen)return;
- if(action&&s.hp>0)action();
  saveForestRun();
 }
 window.dismissTrail=()=>finishTrail(false);
 el('trailClose').onclick=()=>finishTrail();
 trailDialog.oncancel=e=>{e.preventDefault();finishTrail()};
-function showTrail(label='',action=null){
- if(trailSession)return;
- const d=trailState();
- trailSession={label,action,player:s,room:world};
- releaseWorldInput();
- if(!action)trailMenu();
- else{
-  const subject=d.mode==='both'?d.next:d.mode;
-  if(subject==='en'&&!d.introduced){d.next='math';trailIntro()}
-  else trailAsk(subject);
-  trailSave();
- }
- trailDialog.showModal();
+function schoolPracticeButton(){
+ const button=townButton('Тренировка · слова и счёт',()=>{
+  if(!townHall.open||trailSession)return;
+  trailSession={player:s,room:world};
+  releaseWorldInput();trailMenu();trailDialog.showModal();
+ });
+ button.id='schoolPractice';
 }
 function trailCard(parent,id,d){
  const [word,ru]=trailWords[id],box=trailNode(parent,'div','','wordTile');
@@ -10433,25 +10507,14 @@ function trailTrio(d){
  const trio=trailNode(trailBody,'div','','trio');
  for(const id of d.words.length?d.words:d.review.slice(0,3))trailCard(trio,id,d);
 }
-function trailIntro(){
- const d=trailState();
- trailPage('Первые три слова','Английский · по пути');
- trailNode(trailBody,'h3','Посмотри и повтори вслух');
- trailTrio(d);
- trailNode(trailBody,'p','Чуть позже игра спросит перевод. За каждый верный ответ загорится одна точка.');
- trailButton(trailBody,'ready','Запомнил · '+trailSession.label.toLowerCase(),()=>{
-  d.introduced=true;d.next='en';finishTrail();
- });
- trailButton(trailBody,'skip','Пропустить',()=>finishTrail(),'soft');
-}
 function trailMenu(){
  const d=trailState(),m=d.math;
- trailPage('Учимся по пути','Английский и математика');
+ trailPage('Школьная тренировка','Английский и математика');
  trailNode(trailBody,'h3',d.words.length?'Слова в работе':'Все слова пройдены! Повторим?');
  trailTrio(d);
  trailNode(trailBody,'small',d.words.length?'Переведи каждое слово верно три раза подряд. Тогда на его месте появится следующее.':'Иногда будем возвращаться к знакомым словам, чтобы их не забыть.');
  const play=trailNode(trailBody,'div','','pair');
- trailButton(play,'english','Проверить слова',()=>{d.introduced=true;trailAsk('en')});
+ trailButton(play,'english','Проверить слова',()=>trailAsk('en'));
  trailButton(play,'math','Решить пример',()=>trailAsk('math'),'gold');
  const stats=trailNode(trailBody,'div','','explain good');
  trailNode(stats,'strong','Мои успехи');
@@ -10468,37 +10531,18 @@ function trailMenu(){
  trailNode(report,'p','Математика · '+trailLevels[m.level]+'. За правильное решение добавляется звезда, за ошибку снимается одна. Шесть звёзд и исправленные ошибки открывают следующую ступень.');
  if(m.missed.length)trailNode(report,'p','Повторим · '+m.missed.map(r=>r.a+' '+r.op+' '+r.b).join(', '));
  trailNode(report,'small','Это результаты тренировок в этом сохранении на устройстве. Школьные классы проходят отдельно.');
- const settings=trailNode(trailBody,'details');settings.id='trailSettings';
- trailNode(settings,'summary',d.mode==='off'?'Вопросы выключены · настроить':'Настроить вопросы в игре');
- function choose(title,key,values){
-  const field=trailNode(settings,'label',title),select=trailNode(field,'select');
-  select.id='trail-'+key;
-  for(const [id,text] of values)select.add(new Option(text,id));
-  select.value=d[key];
-  select.onchange=()=>{
-   d[key]=key==='pace'?Number(select.value):select.value;
-   d.delay=d.pace;settings.querySelector('summary').textContent=d.mode==='off'?'Вопросы выключены · настроить':'Настроить вопросы в игре';
-   trailSave();
-  };
- }
- choose('Какие вопросы задавать','mode',[['both','По очереди оба предмета'],['en','Только английский'],['math','Только математика'],['off','Только по моей просьбе']]);
- choose('Перерыв между вопросами','pace',[[45,'От 45 секунд'],[75,'От 1 минуты 15 секунд'],[180,'От 3 минут']]);
- trailNode(settings,'small','Вопрос может появиться перед открытием двери или сундука, сбором ресурсов или урожая. Можно пропустить и идти дальше.');
- trailButton(trailBody,'back','Вернуться в игру',()=>finishTrail(),'soft');
+ trailButton(trailBody,'back','Вернуться в школу',()=>finishTrail(),'soft');
 }
 function trailAsk(subject){
  const d=trailState(),en=subject==='en',q=en?trailEnglish(d):trailMath(d);
- const {action,label}=trailSession;
- d.delay=d.pace;
- if(action)d.next=en?'math':'en';
- trailPage(en?'Английский':'Математика',action?'По пути · '+label:'Тренировка');
+ trailPage(en?'Английский':'Математика','Школьная тренировка');
  const box=trailNode(trailBody,'div','','challenge');
  trailNode(box,'small',en?(q.from?'Как сказать по-английски?':'Как перевести на русский?'):trailLevels[d.math.level]);
  trailNode(box,'strong',q.prompt).lang=en&&!q.from?'en':'ru';
  if(en&&!q.from)wordAudio(q.prompt,box);
  const answers=trailNode(trailBody,'div','','answers');
  const feedback=trailNode(trailBody,'div');feedback.setAttribute('role','status');feedback.hidden=true;
- const exit=trailButton(trailBody,'skip',action?'Пропустить и продолжить':'Назад',()=>action?finishTrail():trailMenu(),'soft');
+ const exit=trailButton(trailBody,'skip','Назад',trailMenu,'soft');
  let answered=false;
  for(const choice of q.choices){
   const button=trailButton(answers,'answer',choice,()=>{
@@ -10535,10 +10579,9 @@ function trailAsk(subject){
     else trailNode(feedback,'small',promoted?'Новая ступень · '+trailLevels[d.math.level]:'Звёзды · '+d.math.stars+' из 6');
    }
    exit.remove();trailSave();
-   const row=trailNode(trailBody,'div','',action?'':'pair');
-   if(action)row.style.display='grid';
-   const next=trailButton(row,'continue',action?label:'Ещё задание',()=>action?finishTrail():trailAsk(subject));
-   if(!action)trailButton(row,'menu','Мои успехи',trailMenu,'soft');
+   const row=trailNode(trailBody,'div','','pair');
+   const next=trailButton(row,'continue','Ещё задание',()=>trailAsk(subject));
+   trailButton(row,'menu','Мои успехи',trailMenu,'soft');
    next.focus({preventScroll:true});
    row.scrollIntoView({block:'nearest'});
   },'soft');
