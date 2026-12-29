@@ -81,22 +81,77 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 #townOptions .offer strong{flex:1 0 100%}
 #townOptions .offer button{font-size:14px;flex:1;padding:8px}
 #townOptions canvas{width:100%;height:auto;display:block;border:0;border-radius:12px}
-#townOptions .moves{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#townOptions .moves button{padding:8px 4px}
+#townOptions .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#townOptions .scores details{grid-column:1/-1;color:#ffe9ad;font-size:16px}
+#townOptions .scores details div{padding:5px}
+@media(max-width:440px){#townOptions .scores{grid-template-columns:1fr}}
+#townHall.watching{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden;padding:0;border:0;border-radius:0;box-shadow:none}
+#townHall.watching::backdrop{background:transparent}
+#townHall.watching>:not(#watchRing){display:none!important}
+#watchRing{text-align:center}
+#watchTitle,#fightNotice{background:#113434f5;color:#ffdd97;border:1px solid #b9eec7;border-radius:16px;box-shadow:0 3px 9px #13202e33;font-weight:bold}
+#watchTitle{margin:5dvh auto;padding:10px 20px;width:fit-content;font-size:clamp(17px,4vw,25px)}
+#watchRing footer{position:absolute;bottom:5dvh;width:100%;display:flex;justify-content:center;gap:6px}
+#stage #fightNotice{position:absolute;top:36%;left:50%;transform:translateX(-50%);z-index:6;max-width:90vw;width:max-content;font-size:15px;min-height:44px;padding:8px 14px}
+#townHall.fighting{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden;padding:0;border:0;border-radius:0;box-shadow:none;touch-action:none;user-select:none;outline:none}
+#townHall.fighting::backdrop{background:transparent}
+#townHall.fighting>:not(#ringHUD),body.inRing #stage>:not(#game){display:none!important}
+#ringHUD{position:absolute;inset:0;cursor:crosshair;touch-action:none;-webkit-touch-callout:none;--pad:max(10px,env(safe-area-inset-bottom))}
+#ringHUD #ringBars{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px;max-width:560px;margin:max(8px,env(safe-area-inset-top)) auto 0;padding-inline:max(8px,env(safe-area-inset-left),env(safe-area-inset-right))}
+#ringBars>div,#ringHUD #leaveRing,#ringCue{background:#10232ded;color:#fff4d8;border:1px solid #fff4d849;border-radius:14px;box-shadow:0 3px 8px #13202e33}
+#ringBars>div{padding:7px 10px;display:grid;gap:5px;font:bold clamp(12px,3.2vw,16px)/1.2 system-ui}
+#ringBars>div+div{text-align:right}
+#ringBars span{display:flex;gap:3px}
+#ringBars i{height:8px;flex:1;background:#65e8c8;border-radius:2px}
+#ringBars #rivalLife i{background:#ff977c}
+#ringBars span i.lost{opacity:.18}
+#ringHUD #leaveRing{font:26px/1 system-ui;padding:0}
+#ringCue{margin:8px auto;width:fit-content;max-width:92%;padding:6px 12px;text-align:center;font:700 clamp(13px,3.5vw,16px)/1.3 system-ui;pointer-events:none}
+#ringCue.alert{background:#a5321d;color:white;border-color:#ffc787}
+#ringCue.good{background:#15584c;color:#b9ffde}
+#ringMoves,#ringStick{position:absolute;bottom:var(--pad)}
+#ringMoves{right:max(12px,env(safe-area-inset-right));display:flex;align-items:end;gap:8px}
+#ringMoves button{display:grid;gap:2px;padding:12px 16px;min-height:54px;border:2px solid #fff6cf88;border-radius:20px;box-shadow:0 4px 0 #0005;font-size:17px}
+#ringMoves #evade{color:#102d32;background:#94e4e6}
+#ringMoves small{font-size:11px}
+#ringMoves button.rest{filter:saturate(.38) brightness(.77)}
+#ringMoves button:active{transform:translateY(2px)}
+#ringStick{left:max(12px,env(safe-area-inset-left));width:clamp(82px,24vw,118px);aspect-ratio:1;border:2px solid #fff8cc91;background:#10232d88;border-radius:50%;display:grid;place-items:center;touch-action:none}
+#ringStick i{width:46%;aspect-ratio:1;border-radius:50%;background:#ffedc8e0;box-shadow:0 3px 5px #0005}
+@media(pointer:coarse),(max-width:600px){#ringMoves small{display:none}#ringMoves button{align-content:center;padding:10px 12px;font-size:16px}}
+@media(max-height:460px){#ringHUD #ringBars{margin-top:5px;max-width:420px}#ringBars>div{font-size:13px}#ringCue{margin:4px auto;padding:4px 9px;font-size:13px}#ringStick{width:84px}}
 @media(max-width:540px){#tripList button{font-size:13px}#tripList small{font-size:12px}#townHall{padding:13px}}
 </style>
 <dialog id="townHall" aria-labelledby="townTitle">
  <header><h2 id="townTitle"></h2><button class="muted" id="leaveTown">Закрыть</button></header>
+ <div id="watchRing" hidden><div id="watchTitle" role="status"></div><footer><button id="watchLeave">Назад</button><button id="watchSkip">Начать сейчас</button></footer></div>
+ <div id="ringHUD" hidden>
+  <div id="ringBars">
+   <div><b>Ты</b><span id="ringLife"></span></div>
+   <div><b id="rivalName"></b><span id="rivalLife"></span></div>
+   <button id="leaveRing" aria-label="Выйти с арены">×</button>
+  </div>
+  <div id="ringCue" role="status"></div>
+  <div id="ringStick" aria-label="Передвижение по сцене"><i></i></div>
+  <div id="ringMoves">
+   <button id="evade">Уклон<small>ПКМ · Shift</small></button>
+   <button id="strike">Удар<small>ЛКМ · Пробел</small></button>
+  </div>
+ </div>
  <p id="townStatus" role="status"></p><div id="townOptions"></div>
 </dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
 <div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
-let gamePaused=false;
+let gamePaused=false,bout=null;
 addEventListener('keydown',e=>{
  if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey){
   e.stopImmediatePropagation();return;
  }
+ if(el('heroMaker')?.open&&!hero&&e.code==='Escape')e.preventDefault();
+ if(el('heroMaker')?.open||el('cinema')?.open){e.stopImmediatePropagation();return}
+ if(broadcast){e.stopImmediatePropagation();return}
+ if(bout){ringKey(e);return}
  if(el('trailLesson')?.open){
   e.stopImmediatePropagation();
   if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault();
@@ -159,10 +214,22 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
+ if(el('heroMaker')?.open||el('cinema')?.open){last=now;requestAnimationFrame(safeFrame);return}
+ if(broadcast){
+  last=now;requestAnimationFrame(safeFrame);renderShow();return;
+ }
+ if(bout){
+  const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;
+  if(!townHall.open||startMenuOpen){clearRing();if(townHall.open)townHall.close()}
+  else if(!document.hidden){
+   try{ringFrame(dt)}catch(error){console.error(error);clearRing();townHall.close()}
+  }
+  requestAnimationFrame(safeFrame);return;
+ }
  if(el('trailLesson')?.open||el('friendsHub')?.open||el('displayOptions')?.open||el('playTools')?.open||el('fieldGuide')?.open||el('townHall')?.open||el('wallPicker')?.open||el('easel')?.open||gamePaused||startMenuOpen||siteDialog.open||trades.open||el('classroom').open||el('journal').open){last=now;requestAnimationFrame(safeFrame);return}
  if(mineOpen){last=now;renderMine();requestAnimationFrame(safeFrame);return}
  try{
-  checkMissions();frame(now);refreshVisit();
+  checkMissions();frame(now);refreshVisit();window.villageFilm?.();
   const inClass=playerVillageHouse()===school&&p.y<villageFront(school)-55;
   if(inClass&&!schoolHint)say('Школа · нажми «Действие» для урока');
   schoolHint=inClass;
@@ -179,6 +246,14 @@ function safeFrame(now){
  }
 }
 const c=document.querySelector('canvas'),g=c.getContext('2d'),el=id=>document.getElementById(id);
+let sharedTime=null;
+function forestTime(){
+ return sharedTime?sharedTime.elapsed+Math.min(30,(performance.now()-sharedTime.at)/1000):t;
+}
+function restUntilMorning(){
+ if(!world)t=(Math.floor(forestTime()/180)+1)*180;
+ s.hp=100;say(world?'Ты отдохнул. Время в комнате общее.':'Доброе утро! Здоровье восстановлено.');
+}
 let supplies=[];let upstairs=false,chapter=1,cam=0, p, s, keys={},last=0,t=0, trees=[],animals=[],shadows=[],pet=null,notice=0;
 let messageTimer;function say(m){el('msg').textContent=m;clearTimeout(messageTimer);messageTimer=setTimeout(()=>el('msg').textContent='',3500);notice=t}
 function rand(i){let x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
@@ -241,7 +316,7 @@ circle(a.x+9,a.y+15,37,'#263d2b');rect(a.x-6,a.y-4,12,27,'#714b30');circle(a.x,a
 function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;t+=dt;updateSurvival(dt);if(window.turnView)window.turnView(((keys.turnRight?1:0)-(keys.turnLeft?1:0))*dt*2);
 if(s.hp>0){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0),n=Math.hypot(dx,dy)||1;if(window.firstPerson){let a=window.walkAngle||0;let forward=-dy,side=dx;dx=Math.cos(a)*forward-Math.sin(a)*side;dy=Math.sin(a)*forward+Math.cos(a)*side}movePlayer(dx/n*170*dt,dy/n*170*dt);
 if(!upstairs&&p.x>14920&&p.y>10850&&chapter===1){chapter=2;s.coins+=3;say('Глава 2. Ты вышел к деревне и получил 3 монеты!')}if(window.updatePets)window.updatePets(dt);if(window.updateWildlife)window.updateWildlife(dt);
-updateAllies(dt);updateVillageResidents(dt);if(window.updateVisitors)window.updateVisitors(dt);let night=t%180>60;
+updateAllies(dt);updateVillageResidents(dt);if(window.updateVisitors)window.updateVisitors(dt);let night=forestTime()%180>60;
 updateArrows(dt);
 if(!window.updateVisitors&&night&&!nearHouse()){for(let a of shadows){let d=dist(a,p);if(d<260&&d>1){let speed=pet?25:44;a.x+=(p.x-a.x)/d*speed*dt;a.y+=(p.y-a.y)/d*speed*dt;if(d<32){takeSurvivalHit(a)}}}}
 }
@@ -254,20 +329,20 @@ if(Math.hypot(p.x-15200,p.y-11100)<1800){
 }
 for(let a of supplies)if(!a.taken)icon('📦',a.x,a.y,30);house();drawVillageTop();drawTownsTop();drawFieldsTop();drawTileMap();for(const m of dugMines){circle(m.x,m.y,47,'#88775b');circle(m.x,m.y,34,'#242821')}for(let a of trees)if(a.x>ox-50&&a.x<ox+1050&&a.y>oy-50&&a.y<oy+630)tree(a);
  for(let a of animals){if(a.flashUntil>performance.now())circle(a.x,a.y,22,'#f05248');if(!a.tamed){circle(a.x,a.y+8,18,'#30452d');icon(a.type,a.x,a.y,a.youngUntil>t?22:32)}else{circle(a.x,a.y+8,15,'#30452d');icon(a.type,a.x,a.y,28)}}
-if(t%180>60){
+if(forestTime()%180>60){
  for(const v of visitors)icon(v.skeleton?'💀':'🧟',v.x,v.y,32);
  for(const a of spiders)if((a.z||0)>=0)icon('🕷️',a.x,a.y,32);
  drawShots();
 }
 circle(p.x,p.y+9,15,'#253c2b');circle(p.x,p.y-4,13,'#edc296');rect(p.x-10,p.y+4,20,16,'#e1a34e');circle(p.x,p.y-13,12,'#5b3b29');g.restore();
-if(t%180>60){rect(0,0,1000,580,'rgba(24,30,69,.31)')}
+if(forestTime()%180>60){rect(0,0,1000,580,'rgba(24,30,69,.31)')}
 }if(window.drawContext){
  const view=forestViewBounds(),scale=Math.min(1,(view.right-view.left)/330);
  g.save();g.translate(500,view.bottom-(view.bottom-view.top)*.23);g.scale(scale,scale);g.translate(-500,-545);
  window.drawContext();g.restore();
-}if(s.hp<=0){rect(0,0,1000,580,'rgba(20,25,20,.75)');label('Ты устал. Начни новую игру.',500,290,30)}
+}showDefeat();
 el('fruit').textContent=s.fruit||0;el('seeds').textContent=seedCount;
-el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k of ['med','wood','food','meat'])el(k).textContent=s[k];el('coins').textContent=s.coins;el('mineDiamonds').textContent=inv.diamond;el('clock').textContent='Глава '+chapter+' · '+(t%180>60?'🌙 Ночь':'☀️ День')+' · '+(Math.floor(t/180)+1);requestAnimationFrame(safeFrame)}
+el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k of ['med','wood','food','meat'])el(k).textContent=s[k];el('coins').textContent=s.coins;el('mineDiamonds').textContent=inv.diamond;el('clock').textContent='Глава '+chapter+' · '+(forestTime()%180>60?'🌙 Ночь':'☀️ День')+' · '+(Math.floor(forestTime()/180)+1);requestAnimationFrame(safeFrame)}
 
 const points=[[950,430],[1600,850],[2350,1450]];
 function drawFeed(){if(el('monitor').hidden)return;if(window.computerMap){mapDraw();let screen=el('feed').getContext('2d');screen.clearRect(0,0,600,280);screen.drawImage(mapCanvas,0,0,600,280);return;}let q=el('feed').getContext('2d'),[x,y]=points[cam];q.fillStyle='#39563b';q.fillRect(0,0,600,280);for(let a of trees){let X=a.x-x+300,Y=a.y-y+140;if(X<0||X>600||Y<0||Y>280||a.cut)continue;q.fillStyle='#64452d';q.fillRect(X-4,Y,8,18);q.fillStyle='#527b4a';q.beginPath();q.arc(X,Y-8,20,0,7);q.fill()}for(let a of [...animals,p]){let X=a.x-x+300,Y=a.y-y+140;q.font='26px system-ui';q.fillText(a.type||'●',X,Y)}q.fillStyle='#fff0c9';q.font='15px system-ui';q.fillText('● Камера '+(cam+1),12,22)}
@@ -441,11 +516,12 @@ function followDistance(cs,sn,render){
  return back;
 }
 function forestCamera(render=false){
- const cs=Math.cos(angle),sn=Math.sin(angle),centre=245;
- const back=followDistance(cs,sn,render),chase=followBlend(back/110);
+ const yaw=broadcast?-Math.PI/2:bout?bout.heading:angle,cs=Math.cos(yaw),sn=Math.sin(yaw),centre=245;
+ const back=bout||broadcast?0:followDistance(cs,sn,render),chase=followBlend(back/110);
  const hero=followBlend((back-54)/66);
- const focal=570*forestFitScale()*(window.thirdPerson?Math.min(worldZoom,1):worldZoom);
- const eyeX=p.x-cs*back,eyeY=p.y-sn*back;
+ const ringView=(bout||broadcast)&&forestViewBounds();
+ const focal=broadcast?Math.min((ringView.right-ringView.left)*.95,(ringView.bottom-ringView.top)*1.05):bout?Math.min(450*forestFitScale(),(ringView.bottom-ringView.top)*.69):570*forestFitScale()*(window.thirdPerson?Math.min(worldZoom,1):worldZoom);
+ const eyeX=broadcast?towns[0].x:bout?bout.you.x:p.x-cs*back,eyeY=broadcast?towns[0].y+253:bout?bout.you.y:p.y-sn*back;
  // Let the eye clear a lintel gradually. Switching the jump limit on the
  // exact threshold used to jerk the view vertically when crossing a door.
  let rise=jumpHeight;
@@ -465,6 +541,8 @@ function forestCamera(render=false){
  // Rotate around the shoulders. Keep the eye below lintels and ceilings in
  // either direction and avoid cropping the avatar on a landscape phone.
  let eye=(p.z||0)+47+rise,pitch=look;
+ if(broadcast){eye=99;pitch=Math.atan(45/focal)-.07}
+ if(bout){eye=70-(forestStill()?0:7)*Math.sin(Math.PI*bout.dash/.48);pitch=Math.atan(45/focal)-(c.clientHeight<460?.085:.16)}
  if(back){
   // Check clearance along the camera path at a doorway.
   const X=Math.max(p.x,eyeX),x=Math.min(p.x,eyeX),Y=Math.max(p.y,eyeY),y=Math.min(p.y,eyeY);
@@ -502,12 +580,14 @@ function forestCamera(render=false){
    if(a[2]>=near){
     const point=proj(a);
     if(depth)point.push(1/a[2]);
+    if(a.length===5)point.push(a[3]/a[2],a[4]/a[2]);
     out.push(point);
    }
    if((a[2]>=near)!==(b[2]>=near)){
     const k=(near-a[2])/(b[2]-a[2]);
     const point=proj([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),near]);
     if(depth)point.push(1/near);
+    if(a.length===5)point.push((a[3]+k*(b[3]-a[3]))/near,(a[4]+k*(b[4]-a[4]))/near);
     out.push(point);
    }
   }
@@ -614,7 +694,7 @@ const skyStars=Array.from({length:220},(_,i)=>{
  return [Math.cos(a),Math.sin(a),.12+rand(2177+i)*1.5];
 });
 function forestLight(){
- const hour=t%180;
+ const hour=forestTime()%180;
  const darkness=Math.min(1,Math.max(0,(Math.min(hour-60,180-hour)+7)/14,(7-hour)/14));
  const twilight=Math.max(0,1-Math.min(Math.abs(hour-60),hour,180-hour)/11);
  return {hour,twilight,darkness};
@@ -712,24 +792,39 @@ const worldPixels=(()=>{
   }
   return colors.get(color);
  }
- function fill(points,paint){
+ // The two screens interpolate u/depth and v/depth, sharing the scene's depth test.
+ function fill(points,paint,texture){
   let low=height,high=0;
   for(const a of points){low=Math.min(low,a[1]);high=Math.max(high,a[1])}
   const end=Math.min(height,Math.ceil(high-.5)),{rgba,data}=paint,alpha=data[3];
   for(let y=Math.max(0,Math.ceil(low-.5));y<end;y++){
-   let left=Infinity,right=-Infinity,near=0,far=0;
+   let left=Infinity,right=-Infinity,near=0,far=0,u0,v0,u1,v1;
    for(let i=0,j=points.length-1;i<points.length;j=i++){
     const a=points[j],b=points[i],line=y+.5;
     if((a[1]>line)===(b[1]>line))continue;
     const k=(line-a[1])/(b[1]-a[1]),x=a[0]+k*(b[0]-a[0]),z=a[2]+k*(b[2]-a[2]);
-    if(x<left){left=x;near=z}
-    if(x>right){right=x;far=z}
+    if(x<left){
+     left=x;near=z;
+     if(texture){u0=a[3]+k*(b[3]-a[3]);v0=a[4]+k*(b[4]-a[4])}
+    }
+    if(x>right){
+     right=x;far=z;
+     if(texture){u1=a[3]+k*(b[3]-a[3]);v1=a[4]+k*(b[4]-a[4])}
+    }
    }
    if(right<=left)continue;
    const start=Math.max(0,Math.ceil(left-.5)),stop=Math.min(width,Math.ceil(right-.5)),dz=(far-near)/(right-left);
    let z=near+(start+.5-left)*dz;
    let i=y*width+start;
    const limit=y*width+stop;
+   if(texture){
+    const du=(u1-u0)/(right-left),dv=(v1-v0)/(right-left);
+    let u=u0+du*(start+.5-left),v=v0+dv*(start+.5-left);
+    for(;i<limit;i++,z+=dz,u+=du,v+=dv)if(z+1e-8>=depth[i]){
+     pixels[i]=texture[Math.min(299,Math.max(0,v/z|0))*480+Math.min(479,Math.max(0,u/z|0))];depth[i]=z;
+    }
+    continue;
+   }
    if(alpha===255){
     for(;i<limit;i++,z+=dz)if(z+1e-8>=depth[i]){pixels[i]=rgba;depth[i]=z}
     continue;
@@ -763,6 +858,7 @@ const worldPixels=(()=>{
     v[0]=(v[0]-view.left)*width/view.width;v[1]=(v[1]-view.top)*height/view.height;
    }
    if(item.self&&hero<1){fading.push(item);continue}
+   if(item.color.texels){fill(item.xy,pigment('#112538'),item.color.texels);continue}
    const paint=pigment(item.color);
    if(paint.data[3]<255)transparent.push(item);else fill(item.xy,paint);
   }
@@ -796,7 +892,7 @@ const pineColors=[false,true].map(night=>Array.from({length:25},(_,d)=>{
 // consume random numbers, touch colliders or add objects to a shared room.
 const forestMotion=matchMedia('(prefers-reduced-motion: reduce)');
 window.forestStill=()=>forestMotion.matches;
-window.forestSeason=()=>Math.floor(t/360)%4;
+window.forestSeason=()=>Math.floor(forestTime()/360)%4;
 window.forestSeasons=night=>{
  const season=forestSeason();
  if(season===3)return night?['#647d93','#526a81','#384c61']:['#d9e8ed','#c7dce4','#97b6c8'];
@@ -805,7 +901,7 @@ window.forestSeasons=night=>{
  return null;
 };
 function forestWeather(){
- const day=Math.floor(t/180),clock=t%180,season=forestSeason();
+ const day=Math.floor(forestTime()/180),clock=forestTime()%180,season=forestSeason();
  const storm=season===3?1:[27,11,45,95,20,5][day%8];
  const fade=(a,b)=>Math.max(0,Math.min(1,(clock-a)/5,(b-clock)/5));
  const wet=fade(storm,storm+(season===3?82:season===1?20:36));
@@ -864,7 +960,7 @@ function forestPrecipitation(){
  const {rain,snow,mist}=forestWeather(),wet=rain+snow;
  if(!(mist||wet)||forestSheltered())return;
  g.save();
- g.globalAlpha=.32*mist;g.fillStyle=t%180>60?'#8291b1':'#c3d6e0';g.fillRect(0,0,1000,580);
+ g.globalAlpha=.32*mist;g.fillStyle=forestTime()%180>60?'#8291b1':'#c3d6e0';g.fillRect(0,0,1000,580);
  if(wet&&!forestStill()){
   const count=[54,108,178][lifeDetail()];
   g.fillStyle='#fffeee';g.strokeStyle='#e7f4ff';g.lineWidth=1.5;
@@ -1019,7 +1115,7 @@ function forestTexture(pts,surface,quality,draw){
  }
 }
 window.renderForest=function(){
-const camera=forestCamera(true),{cam,proj,polygon,focal,cs,sn}=camera,night=t%180>60;
+const camera=forestCamera(true),{cam,proj,polygon,focal,cs,sn}=camera,night=forestTime()%180>60;
 const light=forestLight(),quality=window.forestQuality?.()??1;
 forestBackdrop(camera,night,light);
 const bounds=forestViewBounds();
@@ -1029,7 +1125,9 @@ const top=startMenuOpen?0:Math.max(0,Math.floor(bounds.top)-2);
 const view={left,top,right:c.width-left,bottom:c.height-top,width:c.width-left*2,height:c.height-top*2};
 let list=[];
 function face(pts,color,plane,detail=false,self=false){
- const a=pts.map(cam),xy=polygon(a,true);
+ const a=pts.map(cam);
+ if(color.texels)for(let i=0;i<4;i++)a[i].push(i===1||i===2?480:0,i>1?300:0);
+ const xy=polygon(a,true);
  if(xy.length<3||xy.every(q=>q[0]<view.left)||xy.every(q=>q[0]>view.right)||xy.every(q=>q[1]<view.top)||xy.every(q=>q[1]>view.bottom))return;
  const z=plane?cam(plane)[2]:a[0][2];
  list.push({z,xy,color,self});
@@ -1235,7 +1333,8 @@ if(Math.hypot(p.x-15200,p.y-11100)<11000){
 }drawAllAllies(face,camera);drawForestLights(face,box,light,quality);worldPixels(list,view,camera.hero);
 if(light.darkness){g.fillStyle='rgba(20,25,55,'+(.18*light.darkness)+')';g.fillRect(0,0,1000,580)}
 forestPrecipitation();
-if(camera.hero<1){
+if(bout)ringHands(bout);
+else if(!broadcast&&camera.hero<1){
  g.save();g.globalAlpha=1-camera.hero;
  if(forestReach())drawReach();else drawHeldBow();
  g.restore();
@@ -1292,17 +1391,18 @@ function nearbyHomeBed(){
 }
 window.houseAction=()=>{
 if((p.z||0)<15&&Math.hypot(p.x-480,p.y-564)<75||doorOpen&&(p.z||0)<15&&Math.hypot(p.x-440,p.y-615)<45){doorOpen=!doorOpen;say(doorOpen?'Дверь открыта.':'Дверь закрыта.');return true}
-if(nearbyHomeBed()){t=(Math.floor(t/180)+1)*180; s.hp=100;visitors=[];visitorTimer=0;say('Доброе утро! Здоровье восстановлено.');return true}
+if(nearbyHomeBed()){restUntilMorning();return true}
 return false};
 
 window.updateVisitors=dt=>{
-let nightNow=t%180>60;
+let nightNow=forestTime()%180>60;
 if(wasNight&&!nightNow){dawnFlares=visitors.map(v=>({...v,ttl:3}));visitors=[];visitorTimer=0;say("Взошло солнце! Зомби вспыхивают и исчезают.")}
 wasNight=nightNow;
 for(let v of dawnFlares)v.ttl-=dt;dawnFlares=dawnFlares.filter(v=>v.ttl>0);
 doorSwing+=Math.max(-dt*3,Math.min(dt*3,(doorOpen?1:0)-doorSwing));
-visitorTimer+=dt;
-if(nightNow&&visitorTimer>8&&visitors.length<8){
+const firstNight=forestTime()<180;
+visitorTimer=nightNow?visitorTimer+dt:0;
+if(nightNow&&visitorTimer>(firstNight?30:18)&&visitors.length<(firstNight?2:4)){
  visitorTimer=0;
  const a=Math.random()*Math.PI*2,range=(p.x>150&&p.x<790&&p.y>110&&p.y<620?650:900)+Math.random()*1800;
  const x=Math.max(50,Math.min(15950,p.x+Math.cos(a)*range)),y=Math.max(50,Math.min(11950,p.y+Math.sin(a)*range));
@@ -1488,12 +1588,17 @@ window.updateWildlife=dt=>{
 
  // Start a new game directly inside the game window.
  el('reset').onclick=()=>{
+  if(roomRole||world){
+   if(s.hp<=0)reviveAtHome();
+   else say('Чтобы начать новую игру, сначала выйди из комнаты.');
+   return;
+  }
   reset();
   el('pet').textContent='Нет спутника';
   el('monitor').hidden=true;el('mapPanel').hidden=true;
   el('market').hidden=true;
   if(window.walkAngle!==undefined){angle=Math.PI/2;window.walkAngle=angle}
-  say('Новая игра началась.');
+  showDefeat();if(s.hp>0)say('Новая игра началась.');
  };
 </script><style>
 #inventoryPanel{position:fixed;inset:0;z-index:20;background:#101b16bb;display:grid;place-items:center;padding:12px}
@@ -1665,12 +1770,12 @@ function keepSpiderOutside(a){
 const updateBeforeSpiders=window.updateVisitors;
 window.updateVisitors=dt=>{
  updateBeforeSpiders(dt);
- if(t%180<=60){spiders=[];nextWeb=0;return}
+ if(forestTime()<180||forestTime()%180<=60){spiders=[];return}
  if(!spiders.length&&t>=nextBrood){
-  nextBrood=t+12;
-  for(let i=0;i<5;i++){
-   const heading=i*1.256+.4;
-   for(let r=280;r<=700;r+=56){
+  nextBrood=t+40;
+  for(let i=0;i<5&&!spiders.length;i++){
+   const heading=Math.random()*Math.PI*2;
+   for(let r=360;r<=700;r+=56){
     const x=p.x+Math.cos(heading)*r,y=p.y+Math.sin(heading)*r;
     if(spiderSpawn(x,y)){spiders.push({x,y,heading});break}
    }
@@ -1751,7 +1856,7 @@ reset=function(){
 const beforeFarmAct=act;
 function milkCow(cow){
  if(!farm.bucket){say('Нужно пустое ведро.');return}
- const day=Math.floor(t/180);
+ const day=Math.floor(forestTime()/180);
  if(cow.milkDay!==day){cow.milkDay=day;cow.milkCount=0}
  if((cow.milkCount||0)>=3){say('Корова отдохнёт до завтра.');return}
  cow.milkCount=(cow.milkCount||0)+1;
@@ -1772,7 +1877,7 @@ act=function(){
 const beforeFarmUpdate=window.updateWildlife;
 window.updateWildlife=dt=>{
  beforeFarmUpdate(dt);
- let day=Math.floor(t/180);
+ let day=Math.floor(forestTime()/180);
  for(let a of animals){
   if(a.type==='🐄'&&a.tamed&&!a.bucketGiven){a.bucketGiven=true;farm.bucket++;say('Ведро появилось в рюкзаке.')}
   if(a.type==='🐔'&&!(a.youngUntil>t)&&dist(a,p)<60&&a.eggDay!==day){a.eggDay=day;farm.eggs++;s.feather=(s.feather||0)+1;say('Курица дала яйцо и перо!')}
@@ -2098,7 +2203,7 @@ window.updateVisitors=dt=>{
  let held=[...visitors,...spiders].filter(v=>(v.stunUntil||0)>t).map(v=>({v,x:v.x,y:v.y}));
  updateBeforeMobPets(dt);
  for(let h of held){h.v.x=h.x;h.v.y=h.y}
- for(let v of visitors)if(v.skeleton===undefined){v.skeleton=(mobSerial++%3===0)}
+ for(let v of visitors)if(v.skeleton===undefined){v.skeleton=forestTime()>=180&&mobSerial++%3===0}
  for(let a of animals){
   if(!a.tamed||a.resting||!['🐕','🐇','🐔'].includes(a.type))continue;
   if(a.type==='🐕'&&!(a.energy>0))continue;
@@ -2651,7 +2756,7 @@ drawWorkshop=function(face){
   cube(x-7,y-7,z+32,x+7,y+7,z+40,['#d08b37','#ac672c','#f5c55e']);
   face([[x-8,y,z+40],[x+8,y,z+40],[x+2,y,z+59]],'#ffad35');
   face([[x,y-8,z+40],[x,y+8,z+40],[x,y,z+59]],'#ffd16a');
-  const radius=t%180>60?100:38;
+  const radius=forestTime()%180>60?100:38;
   for(let i=0;i<16;i++){
    const q=i*Math.PI/8,Q=(i+1)*Math.PI/8;
    face([[x,y,z+.7],[x+radius*Math.cos(q),y+radius*Math.sin(q),z+.7],[x+radius*Math.cos(Q),y+radius*Math.sin(Q),z+.7]],'rgba(255,185,75,.045)');
@@ -2803,13 +2908,13 @@ reset=function(){
 };
 window.updateVisitors=dt=>{
  updateBeforeCameraGathering(dt);
- const night=t%180>60;
+ const night=forestTime()%180>60;
  for(let i=0;i<cameraVisits.length;i++){
   const visit=cameraVisits[i],[cx,cy]=points[i];
-  if(!night){visit.next=0;visit.visitor=null;continue}
+  if(!night||forestTime()<180){visit.next=0;visit.visitor=null;continue}
   if(!visit.next)visit.next=t+8+Math.random()*24;
   if(visit.visitor&&!visitors.includes(visit.visitor)){visit.visitor=null;visit.next=t+cameraVisitDelay()}
-  if(!visit.visitor&&t>=visit.next&&visitors.length<12){
+  if(!visit.visitor&&t>=visit.next&&visitors.length<4){
    const direction=Math.random()*Math.PI*2,r=155+Math.random()*65;
    const v={x:cx+Math.cos(direction)*r,y:cy+Math.sin(direction)*r,heading:direction+Math.PI,kind:Math.floor(Math.random()*3),skeleton:false,cameraVisit:i};
    if(walls.some(b=>overlaps(v.x,v.y,10,b))){visit.next=t+5;continue}
@@ -2985,8 +3090,8 @@ function paintRoute(){
  el('ride').disabled=!target;
  el('ride').textContent=target?'Доехать · '+target.short:'Выбери деревню';
 }
-function rideTo(town){
- if(!town||startMenuOpen||mineOpen||gamePaused||s.hp<=0||el('mapPanel').hidden&&!townHall.open)return;
+function rideTo(town,arenaTrip=false){
+ if(!town||startMenuOpen||mineOpen||gamePaused||s.hp<=0||!arenaTrip&&el('mapPanel').hidden&&!townHall.open)return;
  const x=town.x,y=town.y+town.land;
  const free=[[0,0],[35,0],[-35,0],[0,38],[0,-38],[70,0],[-70,0]].filter(([dx,dy])=>
   !walls.some(b=>overlaps(x+dx,y+dy,13,b))&&!trees.some(a=>!a.cut&&Math.hypot(x+dx-a.x,y+dy-a.y)<18));
@@ -3063,6 +3168,7 @@ function drawAllAllies(face,camera){
  const cast=allyFigures().slice();
  if(camera?.hero>0)cast.push({x:p.x,y:p.y,z:(p.z||0)+jumpHeight,heading:angle,self:true});
  for(const a of cast){
+  if(a.id&&a.id===arenaLive()?.actor)continue;
   const distance=Math.hypot(a.x-p.x,a.y-p.y);
   // Never draw the inside of a teammate's head around the camera.
   if(distance>950||!a.self&&distance<19&&Math.abs((a.z||0)-(p.z||0))<65)continue;
@@ -3176,7 +3282,7 @@ function syncAllies(){
 }
 const visitorsBeforeRemote=window.updateVisitors;
 window.updateVisitors=dt=>{
- if(remoteMode){visitors=remoteVisitors;spiders=remoteSpiders;return}
+ if(remoteMode){visitors=remoteVisitors.slice(0,forestTime()<180?2:4);spiders=forestTime()<180?[]:remoteSpiders.slice(0,1);return}
  visitorsBeforeRemote(dt);
 };
 const resetBeforeAllies=reset;
@@ -3249,7 +3355,7 @@ const actBeforeVillage=act;
 act=function(){
  const f=villageFurniture();
  if(f==='bench'){openInventory('bench');return}
- if(f==='bed'){t=(Math.floor(t/180)+1)*180;s.hp=100;say('Доброе утро!');return}
+ if(f==='bed'){restUntilMorning();return}
  return actBeforeVillage();
 };
 el('act').onclick=()=>act();
@@ -3296,10 +3402,33 @@ function eatFood(){
 }
 eatButton.onclick=eatFood;
 addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&invPanel.hidden&&el('allyPanel').hidden){e.preventDefault();e.stopImmediatePropagation();eatFood()}},true);
+const defeat=document.createElement('section');
+defeat.id='defeat';defeat.hidden=true;
+defeat.innerHTML='<strong>Ты погиб</strong><span></span><button>Возродиться дома</button>';
+el('stage').append(defeat);
+defeat.querySelector('button').onclick=reviveAtHome;
+function showDefeat(){
+ if(s.hp>0){if(!defeat.hidden)defeat.hidden=true;return}
+ const text=s.defeat||'В старом сохранении нет сведений о последнем ударе.';
+ if(!defeat.hidden&&defeat.children[1].textContent===text)return;
+ releaseWorldInput();defeat.children[1].textContent=text;defeat.hidden=false;
+}
+function reviveAtHome(){
+ if(s.hp>0)return;
+ releaseWorldInput();p={x:480,y:370,z:0};upstairs=false;
+ jumpHeight=jumpSpeed=0;lastFollow=null;angle=window.walkAngle=Math.PI/2;window.viewPitch=0;
+ s.hp=100;delete s.defeat;lastSurvivalHit=t;playerFlashUntil=0;
+ showDefeat();saveForestRun();say('Ты дома. Здоровье восстановлено.');
+}
 function takeSurvivalHit(source,damage=10){
  if(s.hp<=0||t-lastSurvivalHit<1.2)return;
  const points=Math.max(1,Math.ceil(Math.min(30,Number.isFinite(damage)?damage:10)*(s.trade==='guard' ? .7 : 1)));
  lastSurvivalHit=t;s.hp=Math.max(0,s.hp-points);regenClock=0;
+ if(!s.hp){
+  const area=towns.find(v=>dist(v,p)<550)?.name||(nearHouse()?'Лесной дом':'Лес');
+  const cause=source?.playerHit?'другой игрок':source?.enemy?'стрела скелета':spiders.includes(source)?'паук':source?.skeleton?'скелет':'зомби';
+  s.defeat='Место гибели — '+area+' ('+Math.round(p.x)+', '+Math.round(p.y)+'). Последний удар — '+cause+'.';
+ }
  playerFlashUntil=performance.now()+350;playerHitSerial++;
  if(source)pushPlayerAway(source,22);
 }
@@ -3624,7 +3753,8 @@ function updateRoster(){
   roomRoster.append(tag);
  }
 }
-const roomLabel=document.createElement('span');roomBar.append(roomLabel);
+const roomDays=document.createElement('span');roomDays.id='roomDays';roomDays.hidden=true;
+const roomLabel=document.createElement('span');roomBar.append(roomLabel,roomDays);
 roomLabel.style.cssText='font-size:20px;font-weight:700;user-select:all';
 const createRoomBarButton=document.createElement('button');createRoomBarButton.textContent='Создать открытую комнату';roomBar.append(createRoomBarButton);
 createRoomBarButton.onclick=()=>el('startHost').click();
@@ -3812,7 +3942,7 @@ const directoryList=el('roomList'),directoryStatus=el('directoryStatus');
 let directoryBusy=false,directoryLimit=50;
 function drawDirectory(rooms,more){
  const keep=new Set();
- for(const {number,online} of rooms){
+ for(const {number,online,elapsed} of rooms){
   const key=String(number);
   keep.add(key);
   let row=directoryList.querySelector('[data-room="'+key+'"]');
@@ -3822,6 +3952,11 @@ function drawDirectory(rooms,more){
    row.firstChild.textContent='Комната №'+number;
    row.onclick=()=>enterWorld('@'+number);
    directoryList.append(row);
+  }
+  if(Number.isFinite(elapsed)){
+   const days=document.createElement('small');days.style.display='block';
+   days.textContent='Дней прошло · '+Math.floor(elapsed/180);
+   row.firstChild.replaceChildren('Комната №'+number,days);
   }
   const current=world?.number===number;
   row.classList.toggle('here',current);
@@ -3882,7 +4017,18 @@ function reportAttendance(leaving=false){
  if(leaving&&!w.attendance)return;
  const session=w.attendance??=crypto.randomUUID();
  if(leaving)delete w.attendance;
- roomApi({op:leaving?'leave':'arrive',channel:w.channel,session},leaving).catch(()=>{});
+ roomApi({op:leaving?'leave':'arrive',channel:w.channel,session},leaving).then(data=>{
+  if(leaving||world!==w||session!==w.attendance||!Number.isFinite(data.elapsed)||data.elapsed<(sharedTime?.elapsed||0))return;
+  sharedTime={elapsed:data.elapsed,at:performance.now()};paintDays();
+ }).catch(()=>{});
+}
+function paintDays(){
+ roomDays.hidden=!sharedTime;
+ if(sharedTime)roomDays.textContent='Дней прошло · '+Math.floor(forestTime()/180);
+}
+setInterval(paintDays,1000);
+function clearClock(){
+ sharedTime=null;paintDays();visitorTimer=0;wasNight=false;nextBrood=0;
 }
 setInterval(()=>reportAttendance(),10000);
 addEventListener('pageshow',()=>reportAttendance());
@@ -4078,7 +4224,9 @@ async function worldRequest(w,op,changes,leaving=false){
   clone[index]=[row[index][0],'0'.repeat(36),row[index][2]];
   return [old,clone];
  });
+ const sent=Date.now();
  const data=await roomApi({op,player:w.player,code:w.code,version:w.version,changes,fixedArt:true},leaving);
+ if(Number.isFinite(data.serverTime))w.arenaOffset=data.serverTime-(sent+Date.now())/2;
  if(!Number.isSafeInteger(data.version))throw Error('response');
  return data;
 }
@@ -4450,6 +4598,7 @@ addEventListener('pagehide',()=>endRadio());
 addEventListener('visibilitychange',()=>{if(document.hidden)endRadio()});
 
 function worldPeer(msg){
+ if(msg.type==='arenaFrame'){acceptRingFrame(msg);return}
  if(msg.type==='radio'){receiveRadio(msg);return}
  if(msg.type==='left'){
   roomPeers.delete(msg.id);updateRoster();
@@ -4545,8 +4694,11 @@ async function enterWorld(code){
 }
 
 function closeRoom(){
+ if(broadcast||bout||booking){
+  booking=false;stopWatching();clearRing();townHall.close();
+ }
  window.dismissTrail?.();
- reportAttendance(true);endRadio();
+ reportAttendance(true);clearClock();endRadio();
  followedFriend=null;el("friendMap").hidden=true;el("friendList").replaceChildren();
  if(world){
   visitors=[];spiders=[];
@@ -4820,7 +4972,7 @@ function residentStep(v,tx,ty,dt,speed){
  return false;
 }
 function updateVillageResidents(dt){
- const night=t%180>60;
+ const night=forestTime()%180>60;
  for(let i=0;i<villageResidents.length;i++){
   const v=villageResidents[i],h=v.home,cx=h.x+90,front=h.y+150;
   if(!characterCanMove(v,30))continue;
@@ -4900,6 +5052,13 @@ function receivedFigure(v,previous){
  const changed=previous&&v.hitSerial!==undefined&&v.hitSerial!==previous.hitSerial;
  return {...v,flashUntil:changed?performance.now()+350:(previous?.flashUntil||0)};
 }
+function meleeReach(){return crafted.spear?165:125}
+function aimedAt(camera,a,screenX,screenY){
+ const {cam,cs,sn,polygon}=camera;
+ const point=(u,h)=>cam([a.x-sn*u,a.y+cs*u,(a.z||0)+h]);
+ const outline=polygon([point(-18,0),point(18,0),point(18,60),point(-18,60)]);
+ return outline.length>=3&&pointInsidePolygon(screenX,screenY,outline);
+}
 function visibleHitTarget(screenX,screenY){
  const targets=[
   ...[botAlly,localAlly].filter(Boolean).map(a=>({a,type:'ally'})),
@@ -4912,14 +5071,11 @@ function visibleHitTarget(screenX,screenY){
  let best=null,depth=Infinity;
  for(const target of targets){
   const a=target.a,dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);
-  const range=target.type==='mob'?(crafted.spear?165:125):target.type==='animal'&&a.type==='🐄'?120:90;
+  const range=target.type==='mob'?meleeReach():target.type==='animal'&&a.type==='🐄'?120:90;
   if(a.climb||!clearPath(p,a)||d>range||Math.abs((a.z||0)-(p.z||0))>20)continue;
   let hit=false;
   if(window.firstPerson){
-   const {cam,cs,sn,polygon}=camera;
-   const point=(u,h)=>cam([a.x-sn*u,a.y+cs*u,(a.z||0)+h]);
-   const outline=polygon([point(-18,0),point(18,0),point(18,60),point(-18,60)]);
-   hit=outline.length>=3&&pointInsidePolygon(screenX,screenY,outline);
+   hit=aimedAt(camera,a,screenX,screenY);
   }else{
    const ox=p.x-500,oy=p.y-290;
    hit=Math.hypot(screenX-(a.x-ox),screenY-(a.y-oy))<22;
@@ -4960,7 +5116,7 @@ roomReceive=function(msg){
   return;
  }
  if(msg&&msg.type==='nudge'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
-  const source={x:msg.x,y:msg.y};
+  const source={x:msg.x,y:msg.y,playerHit:true};
   if(msg.target===roomId&&Math.hypot(p.x-msg.x,p.y-msg.y)<120)takeSurvivalHit(source,msg.damage);
   else if(msg.target==='bot-'+roomId&&botAlly&&Math.hypot(botAlly.x-msg.x,botAlly.y-msg.y)<120)hitCharacter(botAlly,'ally',source,true,msg.damage);
   else if(msg.target==='local-'+roomId&&localAlly&&Math.hypot(localAlly.x-msg.x,localAlly.y-msg.y)<120)hitCharacter(localAlly,'ally',source,true,msg.damage);
@@ -5257,7 +5413,7 @@ function villageWindow(face,lo,hi,mid,y,z,height,wood,front=false){
  const out=front?y+10:y;
  villageWallBox(face,l-3,out-(front?0:4),z+20,r+3,out+(front?4:0),z+24,'#edbb75');
  villageWallBox(face,l-2,out-(front?0:2),z+59,r+2,out+(front?2:0),z+62,'#edbb75');
- const night=t%180>60;
+ const night=forestTime()%180>60;
  face([[l+3,y+5,z+26],[r-3,y+5,z+26],[r-3,y+5,z+57],[l+3,y+5,z+57]],night?'#ffcd70ae':'rgba(140,207,230,.38)');
  if(!night&&Math.abs(p.x-mid)<250&&Math.abs(p.y-y)<220){
   const patch=(u,d)=>[u+d*.2,front?y-d:y+10+d,z+1];
@@ -5329,7 +5485,7 @@ function campusSign(face,word,x,y,z,k,color){
 function drawCampus(face,box){
  if(Math.hypot(p.x-15142,p.y-10812)>3200)return;
  const detail=Math.hypot(p.x-15142,p.y-10812)<780;
- const graphite='#243446',silver='#dde3df',tin='#84949f',oak='#b57640',night=t%180>60;
+ const graphite='#243446',silver='#dde3df',tin='#84949f',oak='#b57640',night=forestTime()%180>60;
  function front(l,r,y,b,h,color){face([[l,y,b],[r,y,b],[r,y,h],[l,y,h]],color)}
  function pane(l,r,y,b,h,i){
   const glass=night?['#334765','#eeb967','#36455c','#ffda91']:['#66899d','#50758f','#8aaebd','#567892'];
@@ -5476,7 +5632,7 @@ drawVillage=function(face,box){
     panel(a,b,z,z+47,.35,'#253e4b');
     for(let i=0;i<3;i++){
      const l=a+2+i*(b-a-2)/3,r=l+(b-a-2)/3-2;
-     panel(l,r,z+2,z+45,.6,t%180>60?'#dfb579':'#79a0b0');
+     panel(l,r,z+2,z+45,.6,forestTime()%180>60?'#dfb579':'#79a0b0');
      panel(l,r,z+33,z+35,.9,'#354658');
     }
     panel(a-2,b+2,z-3,z,1.3,'#dcdfd6');
@@ -5635,7 +5791,7 @@ lockVillageHouseDoors=function(){
  }
 };
 updateVillageResidents=function(dt){
- const night=t%180>60;
+ const night=forestTime()%180>60;
  for(let i=0;i<villageResidents.length;i++){
   const v=villageResidents[i],h=v.home,cx=villageCX(h),front=villageFront(h);
   if(!characterCanMove(v,30)||v.nudgedUntil>t)continue;
@@ -6772,7 +6928,7 @@ function siteMessage(message){if(wallPicker.open)el('pickerStatus').textContent=
 function toolsNote(k){
  const labels={
  paint:'Нажми на деревянную стену с золотой рамкой. Если её ещё нет, сначала поставь стену.',
- wall:'Стена · одна доска. От пауков нужны стены, пол, крыша и закрытая дверь.',
+ wall:'Стена · одна доска. Пауков остановят стены и закрытая дверь.',
  floor:'Пол · одна доска. На него можно поставить мебель.',
  roof:'Крыша · одна доска. Её можно класть над полом или стеной.',
  glass:'Стекло · переплавь песок с углём в печке. Жёлтые кучки песка ищи за домом.',
@@ -7088,7 +7244,7 @@ function useHouseThing({kind,a}){
  }else if(kind==='sand'){
   a.left--;farm.sand++;say('Песок +1 · переплавь его в печке с углём.');
  }else if(kind==='bed'){
-  t=(Math.floor(t/180)+1)*180;s.hp=100;say('Ты поспал. Утро наступило!');
+  restUntilMorning();
  }else if(kind==='chest'){
   if(world&&!world.pending)world.itemNote='';
   if(roomRole==='guest')return say('Содержимое сундука доступно хозяину комнаты.');
@@ -7198,7 +7354,9 @@ function receiveCargo(w,cargo){
   const success={put:'Предмет в сундуке.',take:'Предмет в рюкзаке.',offer:'Предложение отправлено.',accept:'Обмен завершён.',decline:'Предложение отклонено.',cancel:'Предложение отменено.'};
   w.itemNote=({ok:success[pending.kind],closed:'Предложение уже закрыто.',empty:'Последний предмет уже забрали.',missing:'Сундук убрали.',full:'Нет места в сундуке.'})[result]||'Действие отменено. Проверь содержимое.';
  }
- if(pending&&!w.pending&&pending.kind.startsWith('friend')){
+ if(pending&&!w.pending&&['friendAnnounce','friendFinish','friendWithdraw'].includes(pending.kind)){
+  onArenaReceipt(w,pending,receipt?.id===pending.id?receipt.result:'stale');
+ }else if(pending&&!w.pending&&pending.kind.startsWith('friend')){
   w.socialResult={kind:pending.kind,result:receipt?.id===pending.id?receipt.result:'stale'};w.itemNote='';
  }
  const received=[];
@@ -7660,32 +7818,12 @@ function moveSpider(a,dt){
  if(a.stunUntil>t)return;
  keepSpiderOutside(a);
  const d=dist(a,p);
- if(d>850&&!a.climb)return;
+ if(d>520)return;
  let target=p;
- if(a.climb||!clearPath(a,p,15)){
-  const map=spiderRoutes(),here=map.seen.get(lotKey(cellOf(a.x),cellOf(a.y)));
-  if(a.climb){
-   const hole=map.breach;
-   if(!hole||hole.i!==a.climb.i||hole.j!==a.climb.j||hole.roof!==a.climb.roof){
-    Object.assign(a,{x:a.climb.fromX,y:a.climb.fromY,z:0,climb:null});return;
-   }
-   const u=Math.min(1,(t-a.climb.start)/a.climb.duration);
-   const q=Math.max(0,Math.min(1,(u-.2)/.6));
-   a.x=a.climb.fromX+(hole.x-a.climb.fromX)*q;a.y=a.climb.fromY+(hole.y-a.climb.fromY)*q;
-   a.z=(hole.roof?108:-34)*Math.min(1,u*5,(1-u)*5);
-   if(u>=1){a.climb=null;a.z=0}
-   return;
-  }
-  if(here){
-   if(here.next)target=clearPath(a,here.next,15)?here.next:here;
-  }else if(map.breach&&d<320){
-   const {i,j,roof}=map.breach;
-   if(t>=nextWeb){
-    a.climb={i,j,roof,fromX:a.x,fromY:a.y,start:t,duration:3+dist(a,map.breach)/60};
-    nextWeb=t+12;say(roof?'Паук лезет через дыру в крыше!':'Паук пробирается под полом!');
-   }
-   return;
-  }
+ if(!clearPath(a,p,15)){
+  const here=spiderRoutes().seen.get(lotKey(cellOf(a.x),cellOf(a.y)));
+  if(!here)return;
+  if(here.next)target=clearPath(a,here.next,15)?here.next:here;
  }
  a.heading=Math.atan2(target.y-a.y,target.x-a.x);
  if(d<=31&&Math.abs(p.z||0)<20&&clearPath(a,p)){takeSurvivalHit(a,6);return}
@@ -7693,7 +7831,7 @@ function moveSpider(a,dt){
  if(!(x>176&&x<764&&y>136&&y<584)&&clearPath(a,{x,y},15)){a.x=x;a.y=y}
 }
 
-let shots=[],nextShot=0,nextWeb=0,nextBrood=0;
+let shots=[],nextShot=0,nextBrood=0;
 const shootButton=document.createElement('button');
 shootButton.id='shoot';shootButton.hidden=true;document.querySelector('.controls').prepend(shootButton);
 function shoot(source,target,enemy){
@@ -7744,7 +7882,7 @@ function updateArrows(dt){
  shootButton.hidden=!crafted.bow;
  const text='🏹 Стрелять · Y · '+(crafted.arrows||0);
  if(shootButton.textContent!==text)shootButton.textContent=text;
- if(t%180<=60){shots=[];return}
+ if(forestTime()%180<=60){shots=[];return}
  if(!remoteMode)for(const a of visitors){
   if(!a.skeleton||a.stunUntil>t||(p.z||0)>20)continue;
   const d=dist(a,p);if(d<45||d>490||!clearPath(a,p,2))continue;
@@ -7782,7 +7920,7 @@ function drawShots(face){
 const beforeSiteReset=reset;
 reset=function(){
  restorePlan(null);stopField();
- restoreTiles([]);beforeSiteReset();restoreMurals([]);prepareMaterials();activeChest=null;equipKit();shots=[];nextShot=0;nextWeb=0;nextBrood=0;paintTrades();closeInventory();
+ restoreTiles([]);beforeSiteReset();restoreMurals([]);prepareMaterials();activeChest=null;equipKit();shots=[];nextShot=0;nextBrood=0;paintTrades();closeInventory();
 };
 
 // Keep the full forest run in this browser so a page refresh can resume it.
@@ -7985,7 +8123,7 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0){
  }
 }
 function drawSchoolWalk(face){
- const clock=forestStill()&&t%180<=60?30:t%180;
+ const clock=forestStill()&&forestTime()%180<=60?30:forestTime()%180;
  if(clock>60||dist(p,towns[1])>1200)return;
  // The north-south lane at x=15080 is clear between the school buildings.
  const count=lifeDetail()===2?3:2;
@@ -8022,7 +8160,7 @@ function drawHearths(face,box){
   chimney(h.x+h.w*.68,h.y+h.h*.4,h.floors===2?211:143);
 }
 function drawTownSquares(face,box){
- const motion=forestStill()?0:t;
+ const motion=forestStill()?0:arenaLive()?performance.now()/1000:t;
  for(const town of towns){
   if(town.id==='study'||dist(town,p)>1250)continue;
   const x=town.x,y=town.y,fight=town.id==='fight';
@@ -8069,8 +8207,9 @@ function drawTownSquares(face,box){
   }
   for(let i=0;i<3;i++)stall((i-1)*180,-160,palette[i],i);
   for(const side of [-1,1])flag(side*141,12,palette[0]);
+  const match=fight&&arenaLive();
   if(dist(town,p)<690){
-   const q=lifeDetail(),clock=forestStill()&&t%180<=60?30:t%180;
+   const q=lifeDetail(),clock=match?Math.min(30,Math.max(0,1+(1-secondsToStart(match)/(world?15:4))*17)):bout||forestStill()&&forestTime()%180<=60?30:forestTime()%180;
    // Bunting hangs between the flag poles.
    {
     const width=141,d=12;
@@ -8101,7 +8240,7 @@ function drawTownSquares(face,box){
      const color=['#dd9537','#399985','#964c77','#526da3'][j];
      const [a,b,heading]=lifeRoute([[j*1.5,side*201,17],[4+2*j,side*193,-65],[8+2*j,u,v],
       [50-j*2,u,v],[56-j*2,side*193,-65],[60-j*1.5,side*201,17]],clock);
-     const gesture=heading===null?(fight?1.5+Math.sin(t*5+j*3+side)*.9:.7+Math.sin(t*2+j)*.5):0;
+     const gesture=heading===null?(fight?1.5+Math.sin(motion*5+j*3+side)*.9:.7+Math.sin(t*2+j)*.5):0;
      drawPasser(face,x+a,y+b,heading??(fight?Math.atan2(90,-u):-Math.PI/2),color,j,j%2===1,gesture);
     }
    }
@@ -8114,7 +8253,10 @@ function drawTownSquares(face,box){
     face([ground[i],ground[j],rim[j],rim[i]],i%2?'#8f5437':'#6b392a');
    }
    for(const [r,z,color] of [[110,18,'#603c33'],[105,18.3,cream],[98,18.6,'#a04c36'],[39,19,cream],[35,19.3,'#893e31']])face(ring(r,z),color);
-   for(const side of [-1,1]){
+   stageScreens(face,box,x,y);
+   if(bout)drawChampion(face,bout);
+   else if(match)showFighters(face,match);
+   else for(const side of [-1,1]){
     const phase=(motion*2.7+(side>0?Math.PI:0))%(Math.PI*2);
     const strike=Math.max(0,Math.sin(phase))**5,guard=Math.max(0,-Math.sin(phase))**4;
     const u=side*(39-17*strike+5*guard),v=23+4*Math.sin(phase),shirt=side<0?'#be4735':'#40639c';
@@ -8220,63 +8362,481 @@ function visitTown(){
 }
 townVisit.onclick=visitTown;
 el('leaveTown').onclick=()=>townHall.close();
-townHall.onclose=()=>{stopWord();last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
+townHall.onclose=()=>{booking=false;if(broadcast)leaveShow();clearRing();stopWord();last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
 
+function arenaTime(){return Date.now()+(world?.arenaOffset||0)}
+function arenaData(){return world?world.cargo?.friends?.arena:s.arena}
+function arenaLive(){
+ const a=arenaData()?.active;
+ return a&&a.expires>arenaTime()?a:null;
+}
+function arenaNickname(id){
+ return world?world.cargo.friends.profiles.find(p=>p.id===id)?.name||'Игрок':hero?.name||'Игрок';
+}
+function standings(){
+ return Object.entries(arenaData()?.scores||{}).map(([id,row])=>({...row,id,name:arenaNickname(id)}))
+   .sort((a,b)=>b.wins-a.wins||a.played-b.played||a.name.localeCompare(b.name,'ru'));
+}
+function secondsToStart(match){return Math.max(0,Math.ceil((match.start-arenaTime())/1000))}
+let signCache;
+function arenaSigns(){
+ const active=arenaLive(),poster=active||arenaData()?.last;
+ const left=active?secondsToStart(active):0;
+ const name=poster?arenaNickname(poster.by):'Арена';
+ const ranks=standings().slice(0,3);
+ const key=JSON.stringify([poster,name,left,ranks]);
+ if(signCache?.key===key)return signCache.signs;
+ const signs=[];
+ for(let i=0;i<2;i++){
+  const canvas=document.createElement('canvas');canvas.width=480;canvas.height=300;
+  const ctx=canvas.getContext('2d');
+  const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+  const text=(s,y,size,color='#ffedcd',x=240,max=428)=>{
+   ctx.font='900 '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(s,x,y,max);
+  };
+  const accent=i?'#ffd26f':'#75efd4';
+  box(0,0,480,300,'#21313e');box(6,6,468,288,accent);box(12,12,456,276,'#112538');
+  box(12,12,456,61,i?'#59372c':'#174449');
+  for(const x of [30,450])for(const y of [28,56,270])box(x-4,y-4,9,9,accent);
+  if(!i){
+   text(name,59,48,accent,240,382);
+   if(poster){
+    portrait(ctx,poster.look,26,96,168);
+    text(active?(left?'Скоро бой':'Бой идёт'):poster.win?'Победа!':'Реванш?',136,41,accent,326,248);
+    text(active?(left?left+' с':'В эфире'):'Бой с',195,active&&left?59:39,'#fff5cd',326,245);
+    text(champions[poster.index].name,249,34,'#ffb986',326,247);
+   }else{
+    text('Деревня боёв',165,49);text('Выйди на сцену',236,39,accent);
+   }
+  }else{
+   text('Рейтинг побед',59,42,accent,240,385);
+   if(!ranks.length){text('Первый бой',164,48);text('Кто победит?',229,40,accent)}
+   ranks.forEach((row,n)=>{
+    const y=85+n*66;
+    box(25,y,430,59,n?'#203948':'#4b3b31');
+    text(n+1,y+43,36,accent,53);
+    text(row.name,y+43,37,'#fff2dc',230,296);text(row.wins,y+43,38,accent,413,62);
+   });
+  }
+  signs.push({canvas,texels:new Uint32Array(ctx.getImageData(0,0,480,300).data.buffer)});
+ }
+ signCache={key,signs};return signs;
+}
+function scoreCard(parent){
+ const card=document.createElement('div');card.className='scores';
+ for(const sign of arenaSigns()){
+  const copy=document.createElement('canvas');copy.width=480;copy.height=300;
+  copy.getContext('2d').drawImage(sign.canvas,0,0);card.append(copy);
+ }
+ const rows=standings();
+ if(rows.length){
+  const list=document.createElement('details'),title=document.createElement('summary');
+  title.textContent='Рейтинг · победы / бои';list.append(title);
+  rows.forEach((r,i)=>{
+   const line=document.createElement('div');line.textContent=(i+1)+'. '+r.name+' · '+r.wins+' / '+r.played;list.append(line);
+  });
+  card.append(list);
+ }
+ parent.append(card);
+}
+function stageScreens(face,box,x,y){
+ const signs=arenaSigns();
+ for(const [n,dx] of [-86,86].entries()){
+  const X=x+dx,Y=y-87;
+  box(X-4,Y-5,0,X+4,Y,92,'#633b32');
+  box(X-71,Y-6,75,X+71,Y,166,'#57332c');
+  box(X-73,Y-8,166,X+73,Y+2,170,'#ca7042');
+  if(face.camera.y<=Y)continue;
+  const corners=[[X-69,Y+.6,164],[X+69,Y+.6,164],[X+69,Y+.6,77.75],[X-69,Y+.6,77.75]];
+  face(corners,signs[n]);
+ }
+}
+const battleNotice=document.createElement('button');
+battleNotice.id='fightNotice';battleNotice.hidden=true;el('stage').append(battleNotice);
+let broadcast=null,booking=false;
+function onArenaReceipt(w,c,result){
+ if(w!==world)return;
+ const active=arenaLive();
+ if(c.kind==='friendAnnounce'){
+  if(booking&&townHall.open){
+   booking=false;
+   if(result==='ok'&&active?.actor===roomId)watchArena(active,true);
+   else{
+    arenaMenu();townStatus.textContent=result==='taken'?'Этот ник уже занят. Измени его в «Мой аватар».':active?'Сцена уже занята. Приходи посмотреть!':'Не удалось объявить бой. Проверь связь и повтори.';
+   }
+  }else if(result==='ok'&&active?.actor===roomId)requestCargo({kind:'friendWithdraw',match:active.id});
+ }else if(c.kind==='friendFinish'&&townHall.open&&!bout&&!broadcast){
+  if(result==='ok'){townOptions.querySelector('.scores')?.remove();scoreCard(townOptions);el('ringSaving')?.remove()}
+  else if(el('ringSaving'))el('ringSaving').textContent='Результат не попал в рейтинг.';
+ }
+}
+function announce(index){
+ if(index>(s.arenaWins||0)||booking||broadcast||bout)return;
+ if(world){
+  if(arenaLive())return watchArena(arenaLive(),false);
+  if(world.pending||!roomReady){townStatus.textContent='Подожди сохранения и проверь связь.';return}
+  booking=true;
+  requestCargo({kind:'friendAnnounce',actor:roomId,index,name:hero.name,look:hero.look});
+  booking=!!world.pending;
+  townStatus.textContent=booking?'Объявляем бой…':'Не удалось сохранить заявку.';
+ }else{
+  const a=s.arena??={scores:{}},now=Date.now();
+  a.active={id:now,by:'solo',look:hero.look,start:now+4000,index,expires:now+184000};
+  watchArena(a.active,true);
+ }
+}
+function watchArena(match,host){
+ if(!match||!townHall.open)return;
+ releaseWorldInput();broadcast={match,host};
+ townHall.classList.add('watching');document.body.classList.add('inRing');
+ el('watchRing').hidden=false;
+ el('watchLeave').textContent=host?'Отменить бой':'Уйти с трибуны';
+ el('watchSkip').hidden=!!world;
+ el('watchLeave').focus({preventScroll:true});renderShow();
+}
+function stopWatching(){
+ broadcast=null;townHall.classList.remove('watching');document.body.classList.remove('inRing');
+ el('watchRing').hidden=true;last=performance.now();
+}
+function withdraw(match){
+ if(world){
+  if(!world.pending&&arenaLive()?.id===match.id)requestCargo({kind:'friendWithdraw',match:match.id});
+ }else if(s.arena)delete s.arena.active;
+}
+function leaveShow(){
+ if(!broadcast)return;
+ if(broadcast.host)withdraw(broadcast.match);
+ stopWatching();townHall.close();
+}
+el('watchLeave').onclick=leaveShow;
+el('watchSkip').onclick=()=>{if(broadcast&&!world)broadcast.match.start=Date.now()};
+function renderShow(){
+ const {match,host}=broadcast,active=arenaLive();
+ if(!townHall.open||startMenuOpen){leaveShow();return}
+ if(!active||active.id!==match.id){
+  stopWatching();
+  const result=arenaData()?.last;
+  if(result?.id===match.id){
+   townPage(result.win?'Победа!':'Бой окончен',arenaNickname(result.by)+' · '+champions[result.index].name);
+   scoreCard(townOptions);townBack(arenaMenu);
+  }else{arenaMenu();townStatus.textContent='Бой отменён или время ожидания вышло.'}
+  return;
+ }
+ const seconds=secondsToStart(match);
+ if(!seconds&&host){
+  stopWatching();duel(match.index,match);return;
+ }
+ const live=livePlayers();
+ const text=seconds?'Скоро бой · '+seconds+' с':live?'Бой идёт · '+live.life+' : '+live.enemy:'Ждём бойца…';
+ if(el('watchTitle').textContent!==text)el('watchTitle').textContent=text;
+ window.renderForest();
+}
+function arenaNotice(){
+ const active=world&&arenaLive();
+ battleNotice.hidden=!active||active.actor===roomId||startMenuOpen||!!document.querySelector('dialog[open]')||gamePaused||mineOpen||!el('mapPanel').hidden;
+ if(battleNotice.hidden)return;
+ const sec=secondsToStart(active);
+ battleNotice.textContent='К арене · '+arenaNickname(active.by)+(sec?' · '+sec+' с':' · Бой идёт');
+}
+setInterval(arenaNotice,400);
+battleNotice.onclick=()=>{
+ const active=arenaLive();if(!active||!world)return;
+ rideTo(towns[0],true);
+ if(visitTarget()?.id==='fight'){visitTown();if(townHall.open)watchArena(active,false)}
+};
+function sendRingFrame(b){
+ if(!world||!b.match||b.nextFrame>b.clock)return;
+ b.nextFrame=b.clock+.15;
+ roomSend({type:'arenaFrame',id:roomId,match:b.match.id,
+  frame:[b.you.x,b.you.y,b.foe.x,b.foe.y,b.life,b.enemy,b.swing,b.wind,b.slash,b.guard?1:0,b.clock]});
+}
+function acceptRingFrame(msg){
+ const match=arenaLive(),v=msg.frame;
+ if(!match||match.actor!==msg.id||msg.match!==match.id||!Array.isArray(v)||v.length!==11||!v.every(Number.isFinite))return;
+ const [x,y,X,Y,life,enemy,swing,wind,slash,guard,clock]=v,center={x:towns[0].x,y:towns[0].y+25};
+ if(dist({x,y},center)>91||dist({x:X,y:Y},center)>91||!Number.isInteger(life)||life<0||life>4||
+  !Number.isInteger(enemy)||enemy<0||enemy>champions[match.index].life||v.slice(6,10).some(n=>n<0||n>1)||clock<0||clock>181)return;
+ world.ringFrame={id:match.id,received:Date.now(),you:{x,y},foe:{x:X,y:Y},life,enemy,swing,wind,slash,guard,clock};
+}
+function livePlayers(){
+ const frame=world?.ringFrame;
+ return frame&&frame.id===arenaLive()?.id&&Date.now()-frame.received<2800?frame:null;
+}
+function showFighters(face,match){
+ const f=livePlayers(),x=towns[0].x,y=towns[0].y+25;
+ const you=f?.you||{x:x-44,y},foe=f?.foe||{x:x+44,y};
+ const heading=Math.atan2(foe.y-you.y,foe.x-you.x);
+ const pose={clock:f?.clock||0,stun:0,windTime:.96-match.index*.14,wind:0,slash:0,enemy:1,guard:false};
+ drawChampion(face,{...pose,...f,heading,foe,rival:champions[match.index]});
+ drawChampion(face,{...pose,heading:heading+Math.PI,foe:you,slash:f?.swing*.75||0,rival:{coat:features[4][1][match.look[4]],trim:'#ffe196'}});
+}
 const champions=[
- {name:'Новичок Лёва',turns:[0,1,2],life:3},
- {name:'Страж берега',turns:[2,0,2,1],life:4},
- {name:'Мастер гор',turns:[1,2,0,0,1],life:5}
+ {name:'Новичок Лёва',life:3,coat:'#cd4b33',trim:'#ffb23e'},
+ {name:'Страж берега',life:4,coat:'#21688b',trim:'#59dcca'},
+ {name:'Мастер гор',life:5,coat:'#603e82',trim:'#ffc153'}
 ];
 function arenaMenu(){
  const won=s.arenaWins??0;
- townPage('Деревня боёв','Сцена на площади · Победы '+won+' из 3. Это тренировочные поединки. Здоровье героя не тратится.');
- champions.forEach((opponent,i)=>{
+ townPage('Деревня боёв','Победы '+won+' из 3. На сцене нажимай на соперника, чтобы ударить. Когда он замахнётся, жми «Уклон» или правую кнопку мыши. Здоровье героя не тратится.');
+ const active=arenaLive();
+ if(active){
+  townStatus.textContent=arenaNickname(active.by)+' · '+champions[active.index].name;
+  townButton('На трибуну',()=>watchArena(active,false));
+  if(world&&world.cargo.friends.me===active.by)townButton('Отменить свой бой',()=>{withdraw(active);townHall.close()});
+ }else champions.forEach((opponent,i)=>{
   const label=i<won?'Повторить':i>won?'Сначала победи предыдущего':'Приз · '+(2+i)+' мон.';
-  townButton(opponent.name+' · '+label,()=>duel(i)).disabled=i>won;
+  townButton(opponent.name+' · '+label,()=>announce(i)).disabled=i>won;
  });
+ if(world&&!world.cargo.friends.me)townStatus.textContent+=' Выбери соперника, чтобы создать открытый профиль «'+hero.name+'» и объявить бой.';
+ scoreCard(townOptions);
 }
-function duel(i){
- const rival=champions[i];
- let hp=4,enemy=rival.life,turn=0;
- const attacks=['Замах','Щит','Выпад'],moves=['Удар','Обход','Блок'];
- function round(note=''){
-  const action=rival.turns[turn%rival.turns.length];
-  const hint=['Успей ударить первым.','Обойди щит сбоку.','Поставь блок для контрудара.'][action];
-  const victory=enemy===0,done=victory||hp===0;
-  if(victory&&(s.arenaWins??0)===i){
-   s.arenaWins=i+1;s.coins+=2+i;saveForestRun();note='Приз за первую победу · +'+(2+i)+' мон.';
-  }
-  townPage(done?victory?'Победа!':'Попробуй ещё раз':rival.name,done?note:note+' Ход соперника — '+attacks[action]+'. '+(i===0?hint:''));
-  const board=document.createElement('canvas');board.width=420;board.height=172;townOptions.append(board);
-  const ctx=board.getContext('2d');
-  ctx.fillStyle='#132927';ctx.fillRect(0,0,420,172);
-  ctx.fillStyle='#935238';ctx.beginPath();ctx.ellipse(210,144,191,24,0,0,Math.PI*2);ctx.fill();
-  for(const side of [-1,1]){
-   const you=side<0,x=you?132:288,health=you?hp:enemy,shirt=you?'#5ec7ae':'#fb8763';
-   ctx.fillStyle='#fff2ca';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText(you?'Ты':rival.name,x,21);
-   for(let j=0;j<(you?4:rival.life);j++){ctx.fillStyle=j<health?shirt:'#465650';ctx.fillRect(x-48+j*22,30,18,8)}
-   ctx.save();ctx.translate(x,142);ctx.scale(-side,1);
-   if(!health)ctx.scale(1,.55);
-   ctx.fillStyle='#242123';ctx.fillRect(-21,-26,15,28);ctx.fillRect(8,-26,15,28);
-   ctx.fillStyle=shirt;ctx.fillRect(-22,-59,45,38);ctx.fillRect(15,-51,28,12);
-   ctx.fillStyle='#ffc48f';ctx.fillRect(-17,-83,37,25);
-   ctx.fillStyle='#a1b7bd';ctx.fillRect(-21,-89,46,13);
-   ctx.fillStyle='#372c29';ctx.fillRect(9,-73,5,6);
-   ctx.fillStyle='#cadde4';ctx.fillRect(37,-76,6,38);ctx.fillStyle='#ffcf73';ctx.fillRect(29,-55,22,6);
-   ctx.restore();
-  }
-  if(done)townButton('Ещё бой',()=>duel(i));
-  else{
-   const buttons=document.createElement('div');buttons.className='moves';townOptions.append(buttons);
-   moves.forEach((move,n)=>townButton(move,()=>{
-    if(n===action)enemy--;else hp--;
-    turn++;round(n===action?'Попадание!':'Соперник попал.');
-   },buttons));
-   const help=document.createElement('small');help.textContent='Замах → удар · Щит → обход · Выпад → блок';townOptions.append(help);
-  }
-  townBack(arenaMenu);
+const ringHUD=el('ringHUD'),stick=el('ringStick');
+function duel(index,match){
+ if(bout||index>(s.arenaWins||0)||!townHall.open)return;
+ releaseWorldInput();
+ const rival=champions[index],{x,y}=towns[0];
+ // Only the camera steps onto the platform. Saves and room updates still use
+ // the safe landing point outside the ring, even if a player disconnects.
+ bout={index,match,rival,you:{x,y:y+84},foe:{x,y:y-30,z:20},cx:x,cy:y+25,heading:-Math.PI/2,
+  life:4,enemy:rival.life,clock:0,ready:1.35,guard:false,wind:0,slash:0,stun:0,swing:0,dash:0,rest:0,hurt:0,
+  hint:'',until:0,side:1,held:new Set(),dx:0,dy:0,stickId:null};
+ el('rivalName').textContent=rival.name;
+ for(const [id,n] of [['ringLife',4],['rivalLife',rival.life]])el(id).innerHTML='<i></i>'.repeat(n);
+ townHall.classList.add('fighting');document.body.classList.add('inRing');
+ ringHUD.hidden=false;el('strike').focus({preventScroll:true});
+ last=performance.now();ringFrame(0);
+}
+function clearRing(){
+ if(!bout)return;
+ bout=null;ringHUD.hidden=true;townHall.classList.remove('fighting');document.body.classList.remove('inRing');
+ stick.firstElementChild.style.transform='';releaseWorldInput();last=performance.now();
+}
+function exitRing(){
+ if(!bout)return;
+ if(bout.done){finishRing(!bout.enemy);return}
+ withdraw(bout.match);clearRing();arenaMenu();townOptions.firstChild.focus({preventScroll:true});
+}
+function finishRing(win){
+ const {index,match}=bout;clearRing();
+ if(world)requestCargo({kind:'friendFinish',match:match.id,win});
+ else{
+  const a=s.arena;
+  delete a.active;a.last={...match,win};
+  const score=a.scores.solo??={wins:0,played:0};
+  score.played++;if(win)score.wins++;
+  saveForestRun();
  }
- round();
+ let note=win?'Отличный бой!':'Во время замаха уклонись, а затем ударь.';
+ if(win&&(s.arenaWins||0)===index){
+  s.arenaWins=index+1;s.coins+=2+index;saveForestRun();note='Приз за первую победу · +'+(2+index)+' мон.';
+ }
+ townPage(win?'Победа!':'Попробуй ещё раз',note+' Здоровье героя сохранено.');
+ townButton('Ещё бой',()=>announce(index));townBack(arenaMenu);
+ if(world){
+  const msg=document.createElement('small');msg.id='ringSaving';msg.textContent=world.pending?'Обновляем рейтинг…':'Результат не записан.';townOptions.append(msg);
+ }else scoreCard(townOptions);
+}
+function ringHint(text){
+ bout.hint=text;bout.until=bout.clock+.55;
+}
+function ringStrike(point){
+ const b=bout;
+ if(!b||b.swing>0||b.dash>.22||b.done)return;
+ b.swing=.46;
+ const d=dist(b.you,b.foe);
+ if(d>meleeReach())return ringHint('Подойди ближе');
+ if(point&&!aimedAt(forestCamera(),b.foe,...point))return ringHint('Целься в соперника');
+ if(b.guard)return ringHint('Щит! Жди замаха');
+ b.enemy--;b.stun=.22;b.guard=true;
+ ringMove(b.foe,Math.cos(b.heading)*10,Math.sin(b.heading)*10);
+ ringHint('Попадание!');
+ if(!b.enemy)b.done=.42;
+}
+function ringDodge(){
+ const b=bout;
+ if(!b||b.rest>0||b.done)return;
+ b.dash=.48;b.rest=1.05;
+ const dir=ringInput(b)[0];b.side=Math.abs(dir)>.15?Math.sign(dir):-b.side;
+ b.dodgeAngle=b.heading+b.side*Math.PI/2;
+ ringHint('Уклон!');
+}
+function ringKey(e){
+ e.stopImmediatePropagation();
+ if(e.code==='Escape'){e.preventDefault();exitRing();return}
+ if(e.code==='Tab')return;
+ if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;
+ e.preventDefault();
+ if(e.repeat)return;
+ if(e.code==='Space')ringStrike();
+ else if(e.code.startsWith('Shift'))ringDodge();
+ else bout.held.add(e.code);
+}
+addEventListener('keyup',e=>bout?.held.delete(e.code),true);
+function ringInput(b){
+ const down=(a,k)=>Number(b.held.has(a)||b.held.has(k));
+ return [b.dx+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),b.dy+down('KeyW','ArrowUp')-down('KeyS','ArrowDown')];
+}
+function releaseRingStick(){
+ if(bout){bout.stickId=null;bout.dx=bout.dy=0}
+ stick.firstElementChild.style.transform='';
+}
+function moveRingStick(e){
+ if(!bout||bout.stickId!==e.pointerId)return;
+ const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ const limit=r.width*.29,d=Math.max(limit,Math.hypot(x,y));
+ bout.dx=x/d;bout.dy=-y/d;stick.firstElementChild.style.transform='translate('+x*limit/d+'px,'+y*limit/d+'px)';
+}
+stick.onpointerdown=e=>{
+ if(!bout||bout.stickId!==null||e.button!==0)return;
+ stick.setPointerCapture(e.pointerId);bout.stickId=e.pointerId;moveRingStick(e);
+};
+stick.onpointermove=moveRingStick;
+stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{if(bout?.stickId===e.pointerId)releaseRingStick()};
+addEventListener('blur',()=>{if(bout){bout.held.clear();releaseRingStick()}});
+ringHUD.oncontextmenu=e=>e.preventDefault();
+ringHUD.onpointerdown=e=>{
+ if(e.button===2){e.preventDefault();ringDodge()}
+ else if(!e.button&&!e.target.closest('button,#ringStick,#ringBars'))ringStrike(gamePixel(e));
+};
+el('strike').onclick=()=>ringStrike();
+el('evade').onclick=ringDodge;
+el('leaveRing').onclick=exitRing;
+townHall.addEventListener('cancel',e=>{if(broadcast){e.preventDefault();leaveShow();return}if(bout){e.preventDefault();exitRing()}});
+function ringMove(who,dx,dy){
+ const {cx,cy}=bout;
+ const x=who.x+dx-cx,y=who.y+dy-cy,k=Math.max(1,Math.hypot(x,y)/90);
+ who.x=cx+x/k;who.y=cy+y/k;
+}
+function ringFrame(dt){
+ const b=bout,{you,foe,index}=b;
+ if(b.done){
+  b.swing=Math.max(0,b.swing-dt);b.slash=Math.max(0,b.slash-dt);
+  b.done-=dt;
+  if(b.done<=0){finishRing(!b.enemy);return}
+ }else{
+  b.clock+=dt;
+  for(const key of ['ready','slash','stun','swing','rest','hurt'])b[key]=Math.max(0,b[key]-dt);
+  const [u,v]=ringInput(b),speed=dt*87/Math.max(1,Math.hypot(u,v));
+  const cs=Math.cos(b.heading),sn=Math.sin(b.heading);
+  if(b.dash>0){
+   const step=Math.min(b.dash,dt)*85;
+   ringMove(you,step*Math.cos(b.dodgeAngle),step*Math.sin(b.dodgeAngle));
+   b.dash=Math.max(0,b.dash-dt);
+  }else ringMove(you,(v*cs-u*sn)*speed,(v*sn+u*cs)*speed);
+  const d=dist(you,foe);
+  if(d<70)ringMove(you,-cs*(70-d),-sn*(70-d));
+  b.heading=Math.atan2(foe.y-you.y,foe.x-you.x);
+  if(b.wind>0){
+   b.wind=Math.max(0,b.wind-dt);
+   if(!b.wind){
+    b.slash=.36;b.guard=false;b.ready=1.16-index*.18;
+    if(b.dash>0||dist(you,b.aim)>31||dist(you,foe)>114)ringHint('Мимо! Теперь бей!');
+    else{b.life--;b.hurt=.38;ringHint('Соперник попал');if(!b.life)b.done=.4}
+   }
+  }else if(!b.slash&&!b.stun){
+   if(d>83)ringMove(foe,-cs*dt*(44+index*9),-sn*dt*(44+index*9));
+   if(!b.ready&&d<=100){b.wind=b.windTime=.96-index*.14;b.aim={...you}}
+  }
+ }
+ for(const [id,n] of [['ringLife',b.life],['rivalLife',b.enemy]]){
+  const meter=el(id);
+  if(meter.dataset.left!==String(n)){
+   meter.dataset.left=n;
+   [...meter.children].forEach((mark,i)=>mark.classList.toggle('lost',i>=n));
+   meter.setAttribute('aria-label',n+' из '+meter.children.length);
+  }
+ }
+ const cue=el('ringCue'),urgent=b.wind>0&&b.dash===0&&dist(b.you,b.aim)<31&&!b.done;
+ const text=urgent?'Замах! Уклоняйся!':b.until>b.clock?b.hint:
+   dist(you,foe)>meleeReach()?'Подойди ближе':b.guard?'Щит поднят · жди':b.clock<1.6?'Нажми на соперника':'Время для удара';
+ if(cue.textContent!==text)cue.textContent=text;
+ cue.className=urgent?'alert':b.until>b.clock&&!b.hurt?'good':'';
+ el('evade').classList.toggle('rest',b.rest>0);el('strike').classList.toggle('rest',b.swing>0);
+ sendRingFrame(b);window.renderForest();
+}
+// The opponent is built in local coordinates. Its sword arm rotates around
+// the shoulder, and the same camera projection is used for melee hit tests.
+function drawChampion(face,b){
+ const {foe,rival,heading}=b;
+ const cs=Math.cos(heading),sn=Math.sin(heading);
+ const wind=b.wind?1-b.wind/b.windTime:0;
+ const slash=b.slash?Math.sin((1-b.slash/.36)*Math.PI):0;
+ const step=forestStill()||b.wind||b.slash?0:Math.sin(b.clock*7);
+ const lift=b.enemy?Math.abs(step)*1.3:-15;
+ const lunge=slash*9-wind*3-b.stun*22;
+ const coat=b.stun?'#ff8b67':rival.coat,trim=rival.trim;
+ const point=(x,y,z)=>[foe.x-sn*x-cs*(y+lunge),foe.y+cs*x-sn*(y+lunge),20+z+lift];
+ function block(x,y,z,w,d,h,color,top=color,side=color,project=point){
+  const ring=Z=>[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>project(x+u*w/2,y+v*d/2,Z));
+  const A=ring(z),B=ring(z+h);
+  for(let i=0;i<4;i++){const j=(i+1)%4;face([A[i],A[j],B[j],B[i]],i%2?side:color)}
+  face(B,top);face(A,side);
+ }
+ const navy='#233247',steel='#849ab0',silver='#dce8ee',gold='#ffd77c',leather='#613b33';
+ face(Array.from({length:16},(_,i)=>[foe.x+16*Math.cos(i*Math.PI/8),foe.y+11*Math.sin(i*Math.PI/8),19.7]),'#572f2c');
+ for(const s of [-1,1]){
+  const y=step*s*4;
+  block(s*6,y,1,10,12,22,navy);
+  block(s*6,2+y,0,11,15,8,leather,'#93523b');
+  block(s*6,y,8,11,13,2,trim);
+ }
+ block(0,0,19,24,16,24,coat,trim,navy);
+ block(0,0,21,25,17,5,leather);
+ block(0,9,21,6,2,5,gold);
+ block(0,9,30,3,1,10,trim);block(0,9,35,10,1,3,trim);
+ block(0,0,41,23,19,5,trim,gold);
+ block(0,0,46,19,18,14,'#f1ae76');
+ for(const s of [-1,1]){
+  block(s*4,9.5,50,2.4,1,3.8,navy);
+  block(s*4,9.5,54.2,5,1,1.3,leather);
+  block(s*10,1,46,3,18,12,steel,silver,navy);
+  block(s*15,0,36,9,18,8,steel,silver,navy);
+ }
+ block(0,0,56,25,23,5,navy,steel);
+ block(0,0,58,25.5,24,1.5,silver);
+ block(0,0,61,21,19,4,steel,silver);
+ block(0,-2,65,6,18,6,coat,trim);
+ block(0,12,55,4,2,5,gold);
+ const shield=b.guard?3+wind*4:17;
+ block(shield,8,23,10,14,14,coat);
+ block(shield,16,17,18,5,25,navy,steel);
+ block(shield,19,18,15,2,22,trim);block(shield,20,20,12,2,18,coat);
+ block(shield,22,26,6,2,6,gold);
+ const theta=.25-wind*1.35+slash*1.05,cos=Math.cos(theta),sin=Math.sin(theta);
+ const arm=(x,y,z)=>point(x-16,y*cos+z*sin,39+z*cos-y*sin);
+ block(0,9,-2,9,20,9,coat,trim,navy,arm);
+ block(0,18,0,9,9,10,leather,steel,navy,arm);
+ block(0,19,9,18,5,3,gold,gold,leather,arm);
+ block(0,19,12,5,3,26,silver,'#ffffff',steel,arm);
+ face([arm(-2.5,21,38),arm(2.5,21,38),arm(0,21,44)],silver);
+}
+function ringHands(b){
+ const v=forestViewBounds(),w=v.right-v.left,h=v.bottom-v.top;
+ const swing=Math.sin(b.swing/.46*Math.PI),scale=Math.min(w/505,h/460);
+ g.save();
+ if(b.hurt){
+  const tint=g.createRadialGradient(500,290,0,500,290,h*.62);
+  tint.addColorStop(0,'#e0532d00');tint.addColorStop(1,'rgba(201,49,32,'+b.hurt*1.8+')');
+  g.fillStyle=tint;g.fillRect(v.left,v.top,w,h);
+ }
+ g.translate(500+w*.29-w*.18*swing,v.bottom-(w<420?126:82)*scale);
+ g.scale(scale,scale);g.rotate(-.27-swing*1.04+b.side*b.dash*.43);
+ function shape(color,...pts){
+  g.fillStyle=color;g.beginPath();for(const [x,y] of pts)g.lineTo(x,y);g.closePath();g.fill();
+ }
+ shape('#344459',[-17,0],[-13,-174],[0,-211],[15,-174],[18,0]);
+ shape('#effbff',[-13,0],[-10,-174],[0,-204],[0,0]);
+ shape('#a0c2d4',[0,0],[0,-204],[12,-174],[14,0]);
+ g.fillStyle='#ffcb6e';g.fillRect(-47,-6,94,12);
+ g.fillStyle='#98602b';g.fillRect(-47,6,94,6);
+ g.fillStyle='#245165';g.fillRect(-12,-11,24,24);
+ g.fillStyle='#75e6d3';g.fillRect(-7,-6,14,14);
+ g.fillStyle='#673e32';g.fillRect(-10,13,20,56);
+ g.fillStyle='#24534e';g.fillRect(-18,50,47,145);
+ g.fillStyle='#f1a86e';g.fillRect(-24,22,48,32);
+ g.fillStyle='#ffcd89';g.fillRect(-24,18,30,12);
+ g.fillStyle='#ffc674';g.fillRect(-22,53,51,10);
+ g.restore();
 }
 const courses=[
  ['Контрольная в школе',[
@@ -8713,6 +9273,7 @@ function restoreForestRun(){
   if(Array.isArray(save.cameraAngles))save.cameraAngles.forEach((v,i)=>{if(Number.isFinite(v)&&i<cameraAngles.length)cameraAngles[i]=v});
   if(Array.isArray(save.cameraZoom))save.cameraZoom.forEach((v,i)=>{if(Number.isFinite(v)&&i<cameraZoom.length)cameraZoom[i]=v});
   restoreCamera(save);
+  if(s.arena)delete s.arena.active;
   if(mineOpen){mineToolbar.hidden=true;mineToggleButton.hidden=false;mineToggleButton.textContent='⚒ Управление';updateMineInfo()}else{mineToolbar.hidden=true;mineToggleButton.hidden=true}
   recoverCampusPosition();loadedForestSave=true;return true;
  }catch(error){console.warn('Сохранение не удалось открыть.',error);return false}
@@ -8933,6 +9494,8 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   map:['basics','Как найти дорогу и друзей','карта маршрут метка заблудился деревня игрок тропа куда идти бой арена рынок пир доехать лестница','mapBtn',
    'Нажми мини-карту вверху справа (M) и выбери деревню. Следуй к жёлтой точке или нажми «Доехать». Кнопка «Домой» вернёт тебя в лесной дом.',
    'В комнате выбери друга в списке на карте. Указатель будет следовать за ним, пока он в игре.',
+   'Создай героя в начале игры. На арене выбери соперника. Ник и портрет появятся на билборде. В комнате у друзей будет 15 секунд, чтобы нажать «К арене». Рейтинг учитывает победы в этой комнате.',
+   'На сцене двигайся джойстиком или WASD. Нажми на соперника или «Удар». Когда он замахнётся, нажми «Уклон» или правую кнопку мыши.',
    'На площади нажми E. В деревне боёв тебя ждёт сцена, в деревне «Школа» — уроки и экзамены, в торговой — рынки и пир. В двухэтажных домах ищи лестницу справа от входа.'],
   save:['basics','Как сохранить игру и вернуться','потерял прогресс продолжить выход загрузка сохранение сброс новая игра','',
    'Одиночная игра сохраняется автоматически в этом браузере. Открой игру снова в том же профиле. «Новая игра» начинает всё сначала.',
@@ -9034,7 +9597,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Дома или в деревне нажми «Готовить» (F). Из мяса получится угощение.',
    'Если потерял здоровье, нажми «Аптечка» (H). Аптечки можно купить у дома или заслужить в школе.'],
   protect:['survival','Как пережить ночь и защититься','бой атака зомби паук враги монстры ночь лук стрелы стрельба сон укрытие','planOpen',
-   'До темноты окружи пол стенами. Закрой дверь и накрой каждую внутреннюю клетку крышей, иначе в дом могут забраться пауки.',
+   'До темноты окружи пол стенами. Закрой дверь. Пауки ходят только по земле и могут войти через открытый проход.',
    'Сделай лук и стрелы на верстаке. Повернись к видимому монстру и нажми «Стрелять» (Y). Для удара на близком расстоянии нажми на цель.',
    'Чтобы дождаться утра, подойди к кровати и нажми «Действие».'],
   shop:['survival','Где взять монеты и улучшить дом','магазин купить деньги ремонт компьютер камеры алмаз','shop',
@@ -9916,7 +10479,7 @@ function friendLocked(i,j){
   heading(box,me(),mine?.name||'Как тебя называть?',mine?'Твой профиль в этой комнате':'Придумай короткое игровое имя');
   if(!mine||board().primary){
    const label=node(box,'label','Игровое имя · от 2 до 14 букв');
-   const input=node(label,'input');input.id='friendNick';input.maxLength=14;input.placeholder='Например, Лисёнок';input.autocomplete='off';input.value=mine?.name||'';
+   const input=node(label,'input');input.id='friendNick';input.maxLength=14;input.placeholder='Например, Лисёнок';input.autocomplete='off';input.value=mine?.name||hero?.name||'';
    const avatar=select(box,'friendAvatar','Значок',symbols.map((a,i)=>[i,a]));avatar.value=mine?.avatar||0;
    avatar.onchange=()=>{
     const badge=box.querySelector('.icon');badge.style.background=colors[avatar.value];
@@ -10704,6 +11267,177 @@ el('gardenHomeDraft').onclick=()=>{
  rememberDesign();blueprint=gardenHousePlan();switchSite('draft');
  siteMessage('Дом Раяна · 9 × 6. «Отменить ход» вернёт прежний чертёж.');
 };
+</script>
+<style>
+#heroMaker{padding:0;width:min(470px,96vw);max-width:96vw;max-height:96dvh;background:#113934;color:#fff4d8;border:1px solid #679885;border-radius:22px;font:16px/1.3 system-ui;overflow:auto;overscroll-behavior:contain}
+#heroMaker::backdrop{background:#081d1bee}
+#heroMaker form{padding:16px;display:grid;gap:12px}
+#heroMaker h2{margin:0;color:#ffda8b;font-size:23px}
+#heroMaker small{color:#c6e1d7}
+#heroMaker input{box-sizing:border-box;width:100%;margin-top:5px;border:1px solid #76ae99;background:#092d29;color:white;border-radius:10px;font:inherit;padding:10px}
+#heroMaker .heroTop{display:grid;grid-template-columns:34% 1fr;align-items:center;gap:14px}
+#heroMaker canvas,#avatarOpen canvas{border-radius:16px;max-width:100%;height:auto;border:none;image-rendering:pixelated}
+#heroChoices{display:grid;gap:9px}
+#heroChoices div{display:grid;grid-template-columns:80px repeat(5,1fr);align-items:center;gap:5px;font-weight:600;font-size:14px}
+#heroChoices button{margin:0;padding:0;min-width:0;height:43px;background:#24534e;color:#ffe9b9;border:2px solid transparent;border-radius:10px;font:700 14px system-ui}
+#heroChoices button[aria-pressed=true]{border-color:#ffdd85;box-shadow:0 0 0 1px #ffdd85}
+#heroChoices i{display:block;width:24px;height:24px;border-radius:50%;margin:auto;border:1px solid #ffffff44}
+#heroMaker footer{display:flex;gap:8px}
+#heroMaker footer button,#avatarOpen{padding:9px 12px;border-radius:12px;min-height:44px;background:#ffcd79;color:#2f2418;border:0;font:700 16px system-ui}
+#heroMaker footer button{flex:1}
+#heroMaker #heroCancel{background:#28544e;color:#fff4d8}
+#avatarOpen{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:8px 0;background:#174b44;color:#fff1ce;border:1px solid #709a86}
+#avatarOpen canvas{width:38px;border-radius:9px}
+#avatarOpen span{color:#9fe0c7}
+#heroMaker #heroError{color:#ffbf98}
+#heroError:empty{display:none}
+@media(max-width:370px){#heroMaker form{padding:10px}#heroChoices div{grid-template-columns:62px repeat(5,1fr);gap:4px;font-size:12px}}
+@media(max-height:500px) and (min-width:540px){#heroMaker{width:min(795px,96vw)}#heroMaker form{grid-template-columns:37% 1fr;gap:8px}#heroChoices{grid-column:2;grid-row:1/6;gap:5px}#heroMaker .heroTop{gap:7px}#heroMaker footer button{padding:6px;font-size:14px}}
+</style>
+<dialog id="heroMaker" aria-labelledby="heroTitle">
+ <form>
+  <h2 id="heroTitle">Создай своего героя</h2>
+  <div class="heroTop"><canvas id="heroPreview" width="216" height="216" aria-label="Портрет героя"></canvas><label>Игровой ник<input id="heroName" maxlength="14" placeholder="Например, Лис" autocomplete="off" required></label></div>
+  <small>Придумай ник из 2–14 букв без фамилии. На арене все увидят твой портрет и ник комнаты.</small>
+  <div id="heroChoices"></div>
+  <span role="alert" id="heroError"></span>
+  <footer><button type="button" id="heroCancel">Отмена</button><button id="heroSave">Готово</button></footer>
+ </form>
+</dialog>
+<script>
+const heroKey='forest-hero-v1';
+const features=[
+ ['Кожа',['#ffe0bd','#efb17f','#cf8c61','#945e43','#5c372b'],['Светлая','Персиковая','Золотистая','Каштановая','Тёмная']],
+ ['Волосы',['#392b2c','#77442e','#d66932','#f3c664','#7852ae'],['Чёрные','Каштановые','Рыжие','Светлые','Фиолетовые']],
+ ['Стрижка',null,['Чёлка','Кудри','Короткая','Длинная','Ирокез']],
+ ['Глаза',['#5c382c','#3d91bd','#498560','#79818b','#292536'],['Карие','Голубые','Зелёные','Серые','Чёрные']],
+ ['Футболка',['#1c9a8b','#d34a40','#376ed0','#e79a28','#9958c6'],['Зелёная','Красная','Синяя','Жёлтая','Сиреневая']],
+ ['Детали',null,['Без деталей','Очки','Веснушки','Повязка','Кепка']]
+];
+const heroDefault=[1,1,0,0,0,0];
+const heroNameOK=n=>typeof n==='string'&&/^[А-Яа-яЁёA-Za-z]{2,14}$/u.test(n);
+const validLook=a=>Array.isArray(a)&&a.length===features.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<5);
+let hero=null;
+try{
+ const saved=JSON.parse(localStorage.getItem(heroKey));
+ if(heroNameOK(saved?.name)&&validLook(saved.look))hero=saved;
+}catch{}
+function portrait(ctx,look,x,y,size){
+ const [skin,hair,cut,eyes,shirt,extra]=look;
+ ctx.save();ctx.translate(x,y);ctx.scale(size/24,size/24);
+ function tile(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ const color=i=>features[i][1][look[i]],ink='#302433';
+ tile('#88d8c6',0,0,24,24);tile('#b9eed3',0,0,24,9);
+ tile(color(4),4,20,16,4);tile(color(4),2,22,20,2);tile('#fff1bd',8,20,8,2);
+ if(cut===3)tile(color(1),3,5,18,16);
+ tile(color(0),10,18,4,3);tile(color(0),3,11,18,4);tile(color(0),5,5,14,12);tile(color(0),7,17,10,2);
+ tile(color(1),5,4,14,3);tile(color(1),4,6,2,5);tile(color(1),18,6,2,5);
+ if(cut===0){tile(color(1),7,2,10,4);tile(color(1),5,6,6,3);tile(color(1),11,7,3,1)}
+ if(cut===1)for(let k=0;k<5;k++)tile(color(1),4+k*3,2+k%2,4,5+k%2);
+ if(cut===3){tile(color(1),6,2,12,4);tile(color(1),5,6,3,4);tile(color(1),16,6,3,4)}
+ if(cut===4)tile(color(1),10,1,5,7);
+ for(const i of [7,14]){
+  tile(color(1),i,10,3,1);tile('#fff9ec',i,12,3,2);tile(color(3),i+(i===7?1:0),12,2,2);
+  if(extra===1){
+   tile(ink,i-1,11,5,1);tile(ink,i-1,14,5,1);
+   tile(ink,i-1,12,1,2);tile(ink,i+3,12,1,2);
+  }
+  if(extra===2){tile('#ac543b',i,15,1,1);tile('#ac543b',i+2,15,1,1)}
+ }
+ if(extra===1)tile(ink,11,12,2,1);
+ if(extra===3){tile(color(4),4,6,16,2);tile('#ffe396',10,6,4,2)}
+ if(extra===4){tile(color(4),5,3,14,4);tile(color(4),7,1,10,4);tile('#193745',7,6,15,2)}
+ tile(ink,10,16,4,1);tile(ink,9,15,1,1);tile(ink,14,15,1,1);ctx.restore();
+}
+(()=>{
+ const maker=el('heroMaker'),preview=el('heroPreview'),input=el('heroName');
+ const open=document.createElement('button');open.id='avatarOpen';
+ open.innerHTML='<canvas width="96" height="96"></canvas>Мой аватар <span></span>';
+ el('startOptions').before(open);
+ let draft;
+ function refresh(){
+  portrait(preview.getContext('2d'),draft,0,0,216);
+  [...el('heroChoices').children].forEach((row,i)=>[...row.querySelectorAll('button')].forEach((button,j)=>button.setAttribute('aria-pressed',String(draft[i]===j))));
+ }
+ features.forEach(([label,palette,names],i)=>{
+  const row=document.createElement('div');row.textContent=label;
+  names.forEach((name,j)=>{
+   const button=document.createElement('button');button.type='button';
+   button.title=name;button.setAttribute('aria-label',label+' · '+name);
+   if(palette){const dot=document.createElement('i');dot.style.background=palette[j];button.append(dot)}
+   else button.textContent=(i===2?['1','2','3','4','5']:['—','◉◉','•••','═','◒'])[j];
+   button.onclick=()=>{draft[i]=j;refresh()};
+   row.append(button);
+  });
+  el('heroChoices').append(row);
+ });
+ function badge(){
+  open.querySelector('span').textContent=hero.name;
+  portrait(open.querySelector('canvas').getContext('2d'),hero.look,0,0,96);
+ }
+ open.onclick=()=>{
+  draft=[...(hero?.look||heroDefault)];input.value=hero?.name||'';
+  el('heroCancel').hidden=!hero;el('heroError').textContent='';
+  el('heroTitle').textContent=hero?'Мой аватар':'Создай своего героя';
+  refresh();maker.showModal();
+ };
+ maker.oncancel=e=>{if(!hero)e.preventDefault()};
+ el('heroCancel').onclick=()=>maker.close();
+ maker.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  const name=input.value.trim();
+  if(!heroNameOK(name)){el('heroError').textContent='Введи от 2 до 14 букв без пробелов.';return}
+  hero={name,look:draft};badge();
+  try{localStorage.setItem(heroKey,JSON.stringify(hero))}catch{say('Аватар сохранён только до закрытия страницы.')}
+  maker.close();last=performance.now();window.introFilm();
+ };
+ if(hero)badge();else open.onclick();
+})();
+</script>
+<style>
+#stage #defeat{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;display:grid;gap:12px;width:min(380px,86vw);box-sizing:border-box;padding:18px;border:1px solid #d5ab73;border-radius:20px;text-align:center;background:#132d28f7;color:#fff4db;font:16px/1.35 system-ui}
+#defeat strong{font-size:24px;color:#ffdca4}
+#defeat button{min-height:44px}
+#cinema{padding:0;border:1px solid #718c79;background:#092320;color:#ffefcf;width:min(940px,96vw);max-width:96vw;border-radius:16px;overflow:hidden}
+#cinema::backdrop{background:#041310f7}
+#cinema video{width:100%;max-height:calc(95dvh - 60px);display:block;background:black}
+#cinema header,#storyList{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#cinema header{padding:6px 12px}
+#storyList{margin-top:10px}
+#storyList button{flex:1;background:#21483c;color:#ffe4ad;font-size:15px}
+#cinema button,#storyList button{padding:8px;border-radius:10px;min-height:44px}
+</style>
+<dialog id="cinema" aria-labelledby="filmTitle"><header><b id="filmTitle"></b><button id="skipFilm">Пропустить</button></header><video playsinline controls preload="none"></video></dialog>
+<script>
+(()=>{
+ const dialog=el('cinema'),video=dialog.querySelector('video');
+ const titles=['','В сумерках','Снова вместе'];
+ const seen=new Set(),key=n=>'forest-film-'+n;
+ const list=document.createElement('div');list.id='storyList';
+ for(const n of [1,2]){
+  try{if(localStorage.getItem(key(n)))seen.add(n)}catch{}
+  const b=document.createElement('button');b.textContent='▶ '+n+'. '+titles[n];b.onclick=()=>play(n,true);list.append(b);
+ }
+ el('startOptions').after(list);
+ function play(n,replay=false){
+  if(dialog.open||!replay&&seen.has(n))return;
+  seen.add(n);dialog.dataset.chapter=n;
+  releaseWorldInput();el('filmTitle').textContent=titles[n];dialog.showModal();
+  video.src='./chapter-'+n+'.mp4';video.muted=false;
+  video.play().catch(e=>{
+   if(dialog.open&&e.name==='NotAllowedError'){video.muted=true;video.play().catch(()=>{})}
+  });
+ }
+ function remember(){try{localStorage.setItem(key(dialog.dataset.chapter),'1')}catch{}}
+ video.onplaying=remember;
+ video.onended=el('skipFilm').onclick=()=>dialog.close();
+ dialog.onclose=()=>{remember();video.pause();video.removeAttribute('src');video.load();releaseWorldInput();last=performance.now()};
+ window.introFilm=()=>play(1);
+ window.villageFilm=()=>{
+  if(s.hp>0&&!seen.has(2)&&!document.hidden&&towns.some(v=>dist(v,p)<500)&&!document.querySelector('dialog[open]'))play(2);
+ };
+ if(hero)window.introFilm();
+})();
 </script>
 </html>
 
