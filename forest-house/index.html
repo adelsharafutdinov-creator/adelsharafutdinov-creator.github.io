@@ -5456,7 +5456,9 @@ const campusWalls=[
 ];
 walls.push(...campusWalls);
 function recoverCampusPosition(){
- if(campusWalls.some(w=>overlaps(p.x,p.y,10,w))){
+ if(classroomWalls.some(w=>overlaps(p.x,p.y,10,w))){
+  Object.assign(p,{x:15142,y:10779,z:0});upstairs=false;
+ }else if(campusWalls.some(w=>overlaps(p.x,p.y,10,w))){
   Object.assign(p,{x:15142,y:10940,z:0});upstairs=false;
  }
 }
@@ -5467,6 +5469,19 @@ const studyHouses=[
 ];
 for(const v of studyHouses){
  const h=villageHomes[v.style];v.x=villageCX(h);v.y=villageFront(h);v.land=178;
+}
+// The three bays under the folded roof share a lobby and a single main entrance.
+const classrooms=studyHouses.map((subject,i)=>{
+ const x=15084+i*58;
+ const sides=[[x-29,10750,x-19,10754],[x+19,10750,x+29,10754]];
+ const desk=[x-24,10710,x-2,10722];
+ return {subject,x,sides,desk,seat:[x-13,10735]};
+});
+const partitions=[15113,15171].map(x=>[x-2,10680,x+2,10750]);
+const classroomWalls=[...partitions,...classrooms.flatMap(r=>[...r.sides,r.desk])];
+walls.push(...classroomWalls);
+function classroomAt(x,y){
+ return y>10680&&y<10750?classrooms.find(r=>Math.abs(x-r.x)<27):null;
 }
 function campusSign(face,word,x,y,z,k,color){
  const letters={'1':'26227','2':'71747','+':'02720',A:'25755',B:'65656',C:'74447',H:'55755',E:'74647',I:'72227',J:'71152',L:'44447',N:'57775',O:'75557',R:'65655',T:'72222',U:'55557',V:'55552'};
@@ -5544,11 +5559,27 @@ function drawCampus(face,box){
  box(15099,Y-1,73,15185,Y+32,82,['#283444','#212f38','#526070']);
  face([[15099,Y,73],[15185,Y,73],[15185,Y+32,73],[15099,Y+32,73]],'#825030');
  if(detail)campusSign(face,'LETOVO JUNIOR',15142,Y+32.3,74,1.35,'#ffde91');
- // Staff desk, pinboard and stacked books inside the lobby.
- box(15065,10698,0,15107,10725,27,[oak,'#8e5d37','#e8c891']);
- front(15087,15197,10681,30,87,'#e4be85');front(15092,15192,10682,35,82,'#1c534e');
- if(detail)campusSign(face,'LETOVO',15142,10683,51,3,'#f8eadd');
- for(let i=0;i<6;i++)box(15069+i*5,10705,27,15073+i*5,10719,39+i%3*3,[oak,graphite,'#ffdea4']);
+ if(detail){
+  for(const [l,b,r,f] of partitions)box(l,b,1,r,f,149,['#b99f84','#f2dcbc',silver]);
+  for(const room of classrooms){
+   const {x:m,subject:v,desk,seat:[sx,sy]}=room;
+   for(const [l,b,r,f] of room.sides)box(l,b,1,r,f,80,[v.color,'#d7c5a5',silver]);
+   box(m-29,10750,80,m+29,10754,149,['#f8e9cf','#e6d3b3',silver]);
+   box(m-21,10749,80,m+21,10755,98,v.color);
+   campusSign(face,v.sign,m,10755.3,84,2,'#fff6dc');
+   // The colour on the floor continues from the lobby into the classroom.
+   face([[m-17,10743,1.3],[m+17,10743,1.3],[m+17,10765,1.3],[m-17,10765,1.3]],v.color);
+   front(m-25,m+25,10681,31,75,oak);
+   front(m-23,m+23,10682,33,73,'#164d46');
+   campusSign(face,v.sign,m-11,10682.4,49,1.9,'#fff6dc');
+   box(m-23,10682,32,m+23,10685,34,'#dda96c');
+   const [l,b,r,f]=desk;
+   for(const u of [l,r-3])box(u,b,1,u+3,f,20,graphite);
+   box(l,b,18,r,f,21,[oak,'#945e3e','#ebba76']);
+   for(const u of [sx-7,sx+.3])box(u,b+2,21,u+6.7,f-1,22,'#fff5d8');
+   box(sx-8,sy-5,1,sx+8,sy+6,10,[v.color,v.roof,v.color]);
+  }
+ }
  // Sports hall with a sawtooth metal roof, blue trusses and a low glazed gallery.
  const a=15286,A=15501,B=10806;
  box(a,y,0,A,B,118,['#354b61','#8f9ca4','#9faeb9']);
@@ -5651,6 +5682,10 @@ drawVillage=function(face,box){
    }
    villageWallBox(face,door1-13,Y-9,29,door1-7,Y+2,35,'#f3bf5d');
   }
+  if((subject||[1,6,7].includes(h.style))&&(forestTime()%180<=60||playerVillageHouse()===h)){
+   const subjectIndex=subject?studyHouses.indexOf(subject):h.style%3;
+   drawTeacher(face,villageCX(h)+27,y+34,studyHouses[subjectIndex],subjectIndex);
+  }
   if(h.style===6){
    // The original classrooms retain their murals. Glaze only blank panels.
    for(const [a,b,slot] of [[x+10,door0,0],[door1,X-10,1]]){
@@ -5732,7 +5767,9 @@ drawVillageTop=function(){
  if(Math.hypot(p.x-15200,p.y-11100)>1300)return;
  rect(15046,10670,192,142,'#ceb18b');
  for(const [x,y,X,Y] of campusWalls)rect(x,y,X-x,Y-y,'#486f84');
- label('Кампус',15142,10735,17);label('Спортзал',15393,10735,16);
+ for(const [l,b,r,f] of classroomWalls)rect(l,b,r-l,f-b,'#486f84');
+ for(const {x,subject} of classrooms)label(subject.sign,x,10702,12);
+ label('Кампус',15142,10784,16);label('Спортзал',15393,10735,16);
  for(const h of villageHomes){
   const x=h.x,y=h.y,w=villageW(h),d=villageH(h),roof=['#6b4432','#61523e','#754a36','#5c503a'][h.style%4];
   rect(x,y,w,d,h.style===6?'#397fa5':roof);rect(x+5,y+5,w-10,d-10,h.floors===2?'#8f6041':'#a57348');
@@ -8087,15 +8124,17 @@ function lifeRoute(route,clock){
  const last=route.at(-1);
  return [last[1],last[2],null];
 }
-function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0){
- const d=(p.x-x)**2+(p.y-y)**2;
- if(d>580**2||d<25**2)return;
- const scale=child?.74:1,cs=Math.cos(heading),sn=Math.sin(heading);
+function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0,pose=''){
+ const seated=pose==='seated',teacher=pose==='teacher';
+ const eye=face.camera||p;
+ const d=(eye.x-x)**2+(eye.y-y)**2;
+ if(d>580**2||d<(teacher?14:child?12:25)**2)return;
+ const scale=child?.74:teacher?.92:1,cs=Math.cos(heading),sn=Math.sin(heading);
  if(forestStill())gesture=.4;
- const step=gesture?0:Math.sin(t*7+phase)*5;
- const bounce=Math.abs(step)*.45+Math.max(0,gesture-1)*3;
+ const step=gesture||pose?0:Math.sin(t*7+phase)*5;
+ const bounce=seated?-4:Math.abs(step)*.45+Math.max(0,gesture-1)*3;
  face(pineDirections.map(([u,v])=>[x+u*16*scale,y+v*12*scale,1.4]),'#111d265e');
- const px=((p.x-x)*cs+(p.y-y)*sn)/scale,py=((p.y-y)*cs-(p.x-x)*sn)/scale;
+ const px=((eye.x-x)*cs+(eye.y-y)*sn)/scale,py=((eye.y-y)*cs-(eye.x-x)*sn)/scale;
  const point=(u,v,z)=>[x+scale*(u*cs-v*sn),y+scale*(v*cs+u*sn),scale*z];
  function part(u,v,z,U,V,Z,front,side=front,top=front){
   const a=px<u?u:U,b=py<v?v:V;
@@ -8106,7 +8145,21 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0){
  const skin=phase%3?'#f3bb84':'#c88756',hair=phase%2?'#53352d':'#874534';
  for(const side of [-1,1]){
   const leg=step*side,lift=Math.max(0,leg);
+  if(seated){
+   part(6,side*5-4,2,14,side*5+4,15,'#33425a','#29384e');
+   part(-5,side*5-4,13,14,side*5+4,19,'#33425a','#29384e');
+   part(-3,side*12-3,26,16,side*12+3,33,color);
+   part(16,side*12-3,29,23,side*12+3,34,skin);
+   continue;
+  }
   part(-5+leg,side*5-4,lift,5+leg,side*5+4,20+bounce,'#33425a','#29384e');
+  if(teacher&&side===1){
+   part(-3,10,32,5,21,39,color);
+   part(-4,20,33,4,25,40,skin);
+   const tip=forestStill()?49:51+4*Math.sin(t*1.6+phase);
+   face([point(1,23,37),point(1,25,37),point(-13,26,tip),point(-13,24,tip)],'#efbd59');
+   continue;
+  }
   const arm=side*13,raise=gesture?Math.max(0,gesture*11-4*side):0;
   part(-4-leg,arm-3,21+raise,6-leg+raise*.7,arm+3,39+raise*.55,color);
   part(-4-leg+raise*.7,arm-3,17+raise,6-leg+raise*.7,arm+3,23+raise,skin);
@@ -8116,28 +8169,42 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0){
  part(-10,-10,42+bounce,10,10,61+bounce,skin);
  part(-11,-11,58+bounce,11,11,65+bounce,hair);
  part(-12,-10,49+bounce,-9,10,60+bounce,hair);
+ if(teacher){
+  part(8,-2,23,8.5,2,41,'#ffd392');
+  part(10,-2,46,10.2,2,47,'#954833');
+  part(10,-8,51,10.2,8,56,'#29415b');
+  for(const v of [-4.5,4.5])part(10.2,v-2.6,51.6,10.25,v+2.6,55.4,'#c7e7e5');
+ }
  if(px>10)for(const side of [-1,1]){
   const w=4.5*side;
   face([point(10.3,w-1.6,51+bounce),point(10.3,w+1.6,51+bounce),
         point(10.3,w+1.6,55+bounce),point(10.3,w-1.6,55+bounce)],'#36292c');
  }
 }
+// Stagger arrivals through the narrow canopy, then turn in the open lobby.
+// Reversing the waypoints keeps the exit on the same walkable path.
+const schoolRoutes=classrooms.map((room,i)=>{
+ const [sx,sy]=room.seat,road=15048+17*i,row=11584+i*30;
+ const delay=i*1.65;
+ const path=[
+  [0,room.subject.x,row],[5,road,row],[12,road,11104],
+  [14,15142,10955],[16,15142,10850],[18,15142,10779],
+  ...(room.x===15142?[]:[[19.5,room.x,10779]]),[21,room.x,sy],[21.5,sx,sy]
+ ];
+ const arrival=path.map(([time,x,y])=>[time===0?0:time+delay,x,y]);
+ return [...arrival,...arrival.slice().reverse().map(([time,x,y])=>[60-time,x,y])];
+});
+function drawTeacher(face,x,y,subject,i){
+ drawPasser(face,x,y,Math.PI/2,subject.color,i+4,false,0,'teacher');
+}
 function drawSchoolWalk(face){
- const clock=forestStill()&&forestTime()%180<=60?30:forestTime()%180;
- if(clock>60||dist(p,towns[1])>1200)return;
- // The north-south lane at x=15080 is clear between the school buildings.
- const count=lifeDetail()===2?3:2;
- for(let i=0;i<count;i++){
-  const house=studyHouses[[0,2,1][i]],door=house.x,road=15045+i*20;
-  const row=11584+i*14,gate=15116+i*28;
-  const route=[
-   [0,door,row],[8,road,row],[19,road,11104],[24,gate,10955],
-   [27,gate,10858+i%2*27],[34,gate,10858+i%2*27],[38,gate,10955],
-   [43,road,11104],[52,road,row],[60,door,row]
-  ];
-  const [x,y,a]=lifeRoute(route,clock);
-  const talk=a===null;
-  drawPasser(face,x,y,talk?[.5,-1.7,2.6][i]:a,house.color,i,true,talk?1+.3*Math.sin(t*3+i):0);
+ if(dist(p,towns[1])>1200)return;
+ const time=forestTime()%180,clock=forestStill()&&time<=60?30:time;
+ for(const [i,room] of classrooms.entries()){
+  if(clock<=60||classroomAt(p.x,p.y)===room)drawTeacher(face,room.x+11,10697,room.subject,i);
+  if(clock>60)continue;
+  const [x,y,a]=lifeRoute(schoolRoutes[i],clock);
+  drawPasser(face,x,y,a??-Math.PI/2,room.subject.color,i,true,0,a===null?'seated':'');
  }
 }
 function drawHearths(face,box){
@@ -8318,6 +8385,8 @@ function visitTarget(){
   const house=studyHouses.find(v=>home?.style===v.style&&p.y<v.y-55||
    !home&&Math.abs(v.x-p.x)<85&&p.y>v.y+75&&p.y<v.y+243);
   if(house)return house;
+  const room=classroomAt(p.x,p.y);
+  if(room)return room.subject;
   if(p.x>15053&&p.x<15230&&p.y>10679&&p.y<10914)return towns[1];
  }
  if(home&&p.y<villageFront(home)-55&&[1,6,7].includes(home.style))return towns[1];
@@ -9553,6 +9622,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'На верстаке выбери «Торт», нажми «По образцу» и «Скрафтить». Съешь торт из инвентаря, чтобы пополнить запас еды.'],
   lessons:['school','Как найти школу и перейти в новый класс','школа кампус английский слова математика естествознание урок русский язык биология химия учиться задачи деревня','mapBtn',
    'Открой «Карта» (M) → «Школа» → «Доехать». На площади нажми E. В кампусе выбери урок, экзамен или один из трёх учебных домиков.',
+   'Войди вслед за учениками в LETOVO JUNIOR. Слева математика (1+2), прямо английский (ABC), справа естествознание (H2O). В кабинете нажми E или «Начать урок».',
    'В домиках 1+2, ABC и H2O по 10 классов. Получай по 3 монеты за каждый новый класс. Прогресс по предметам отдельный. Кнопка «ABC · Английский» на карте ведёт сразу к словам.',
    'Войди, пройди к середине класса и нажми «Действие» (E). Выбери предмет и ответ. Если ошибёшься, прочитай подсказку и попробуй снова.',
    'За каждый новый урок получишь монету. Пройди четыре предмета, чтобы закончить класс и получить аптечку. Всего пять классов.'],
