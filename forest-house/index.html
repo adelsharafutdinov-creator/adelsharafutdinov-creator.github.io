@@ -22,7 +22,7 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 <nav><button id="questBook">Книга</button><button id="questMap">Карта мира</button><button id="questHelp">Как играть</button></nav>
 <p class="questInfo">Выполняй в любом порядке. За каждое задание получишь монету и звезду рейтинга.</p>
 <div id="missions"></div></dialog>
-<div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">Ⅱ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="levelView">Выровнять вид · 0</button><button id="reset">Новая игра</button></div>
+<div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">Ⅱ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Камеры леса · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="levelView">Выровнять вид · 0</button><button id="reset">Новая игра</button></div>
 
 <details><summary>Управление</summary><p>W/S — вперёд и назад, A/D — в стороны. Поворачивай обзор мышью. Можно тянуть мышь по игре. E — действие, M — карта. У двери нажми E, наверху у кровати нажми E для сна. Нажми N для строительства. Собери дерево, сделай доски и верстак в личном крафте. Песок лежит за входной дверью на юге. E рядом с мебелью — использовать, G — забрать.</p><p><b>Сад.</b> В меню «Построить» выбери ёлку или грядку. Каждая посадка стоит одно семя. Подойди к созревшей грядке и нажми E для сбора. Нажми E ещё раз для посева. J — съесть плод. Менять профессию можно кнопкой рядом со стройкой.</p><p><b>Ночная защита.</b> Окружи пол стенами, закрой дверь и накрой каждую внутреннюю клетку крышей. Пауки могут залезть через недостроенные места. Лук и стрелы создаются на верстаке. Повернись к монстру и нажми Y или «Стрелять». Выстрел наводится на видимую цель.</p></details>
 <div class="pad"><button data-dir="up">W</button><button data-dir="left">A</button><button data-dir="down">S</button><button data-dir="right">D</button></div>
@@ -175,7 +175,35 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
  <p id="townStatus" role="status"></p><div id="townOptions"></div>
 </dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
-<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><p id="marketNote" hidden>«За лесом — Деревня торговли. Загляни за прилавки, посмотри, как живут соседи. У праздничного стола тебя ждёт Мила». <b>Лесник</b></p><section id="mapLodge"><div><b>Дом заданий</b><small id="lodgeDistance"></small></div><button id="walkHome">Проложить путь</button><button id="mapTasks">Задания</button></section><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><div class="feedHead"><b>Камеры леса</b><button id="mc">✕ Закрыть</button></div> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
+<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><p id="marketNote" hidden>«За лесом — Деревня торговли. Загляни за прилавки, посмотри, как живут соседи. У праздничного стола тебя ждёт Мила». <b>Лесник</b></p><section id="mapLodge"><div><b>Дом заданий</b><small id="lodgeDistance"></small></div><button id="walkHome">Проложить путь</button><button id="mapTasks">Задания</button></section><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div>
+<dialog id="monitor" hidden aria-labelledby="cameraTitle">
+ <section id="cameraCard">
+  <header class="feedHead">
+   <h2 id="cameraTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></svg>Камеры леса</h2>
+  </header>
+  <div id="cameraViews" role="group" aria-label="Выбери вид">
+   <button id="computerMapBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Карта</button>
+   <button data-cam="0"><span>1</span>Опушка</button>
+   <button data-cam="1"><span>2</span>Тропа</button>
+   <button data-cam="2"><span>3</span>Дальний лес</button>
+  </div>
+  <div id="cameraScreen">
+   <canvas id="feed" width="600" height="280" aria-label="Изображение с камеры"></canvas>
+   <div id="cameraPins" hidden></div>
+   <div id="cameraCaption" aria-live="polite"></div><output id="cameraScale" aria-label="Масштаб"></output>
+  </div>
+  <div id="cameraControls" role="group" aria-label="Управление камерой">
+   <button id="camLeft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h11q7 0 7 7"/></svg>Влево</button>
+   <button id="camRight">Вправо<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 7 7-7 7M21 12h-11q-7 0-7 7"/></svg></button>
+   <button id="camOut" aria-label="Отдалить" title="Отдалить">−</button>
+   <button id="camIn" aria-label="Приблизить" title="Приблизить">+</button>
+   <button id="camReset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></svg>Сбросить вид</button>
+  </div>
+  <div id="cameraMapHint" hidden><span>Нажми на номер камеры</span><button id="cameraWorld">Карта мира</button></div>
+ </section>
+ <button id="mc" aria-label="Закрыть камеры"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>Закрыть</button>
+</dialog>
+<div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false,bout=null;
 addEventListener('keydown',e=>{
@@ -189,8 +217,13 @@ addEventListener('keydown',e=>{
   }
   return;
  }
- if(e.code==='Escape'&&!el('monitor').hidden&&!document.querySelector('dialog[open]')){
-  e.preventDefault();e.stopImmediatePropagation();el('mc').click();return;
+ if(el('monitor').open&&!el('fieldGuide')?.open){
+  e.stopImmediatePropagation();
+  if(['KeyE','KeyC','Escape','F1'].includes(e.code)){
+   e.preventDefault();
+   if(!e.repeat){if(e.code==='F1')window.forestHelp();else closeMonitor()}
+  }
+  return;
  }
  if(el('heroMaker')?.open&&!hero&&e.code==='Escape')e.preventDefault();
  if(el('heroMaker')?.open||el('cinema')?.open){e.stopImmediatePropagation();return}
@@ -397,10 +430,27 @@ el('fruit').textContent=s.fruit||0;el('seeds').textContent=seedCount;
 el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k of ['med','wood','food','meat'])el(k).textContent=s[k];el('coins').textContent=s.coins;el('mineDiamonds').textContent=inv.diamond;el('clock').textContent='Глава '+chapter+' · '+(forestTime()%180>60?'🌙 Ночь':'☀️ День')+' · '+(Math.floor(forestTime()/180)+1);requestAnimationFrame(safeFrame)}
 
 const points=[[950,430],[1600,850],[2350,1450]];
-function drawFeed(){if(el('monitor').hidden)return;if(window.computerMap){mapDraw();let screen=el('feed').getContext('2d');screen.clearRect(0,0,600,280);screen.drawImage(mapCanvas,0,0,600,280);return;}let q=el('feed').getContext('2d'),[x,y]=points[cam];q.fillStyle='#39563b';q.fillRect(0,0,600,280);for(let a of trees){let X=a.x-x+300,Y=a.y-y+140;if(X<0||X>600||Y<0||Y>280||a.cut)continue;q.fillStyle='#64452d';q.fillRect(X-4,Y,8,18);q.fillStyle='#527b4a';q.beginPath();q.arc(X,Y-8,20,0,7);q.fill()}for(let a of [...animals,p]){let X=a.x-x+300,Y=a.y-y+140;q.font='26px system-ui';q.fillText(a.type||'●',X,Y)}q.fillStyle='#fff0c9';q.font='15px system-ui';q.fillText('● Камера '+(cam+1),12,22)}
-function computer(){if(!nearHouse()||upstairs)return say('Камеры доступны на первом этаже Дома заданий.');el('monitor').hidden=false;drawFeed()}
+function computer(){
+ if(!nearHouse()||upstairs)return say('Камеры доступны на первом этаже Дома заданий.');
+ if(gamePaused||mineOpen||startMenuOpen||s.hp<=0||!invPanel.hidden||!el('mapPanel').hidden||!el('market').hidden||document.querySelector('dialog[open]'))return;
+ const panel=el('monitor');
+ releaseWorldInput();
+ panel.hidden=false;panel.showModal();el('cameraCard').scrollTop=0;
+ drawFeed();
+ el('cameraViews').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+}
+function closeMonitor(){
+ const panel=el('monitor');
+ if(!panel.open)return;
+ panel.close();panel.hidden=true;releaseWorldInput();
+}
+el('monitor').oncancel=e=>{e.preventDefault();closeMonitor()};
+new ResizeObserver(([entry])=>{
+ const width=entry.target.offsetWidth;
+ if(width)el('monitor').style.setProperty('--action-width',width+'px');
+}).observe(el('act'));
 function cook(){if(!nearHouse()&&chapter!==2&&!stationsPlaced.some(a=>a.type==="furnace"&&dist(a,p)<65))return say('Готовить можно дома или в деревне.');if(s.meat<1)return say('Найди ящики с мясом в лесу.');s.meat--;s.food++;say('Ты приготовил порцию мяса. Угощение добавлено в запас.')}
-el('computer').onclick=computer;el('cook').onclick=cook;el('mc').onclick=()=>el('monitor').hidden=true;document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{cam=+b.dataset.cam;drawFeed()});setInterval(()=>drawFeed(),100);
+el('computer').onclick=computer;el('cook').onclick=cook;el('mc').onclick=closeMonitor;setInterval(()=>drawFeed(),100);
 reset();addEventListener('DOMContentLoaded',()=>requestAnimationFrame(safeFrame),{once:true});
 
 </script><script>
@@ -1729,7 +1779,7 @@ window.updateWildlife=dt=>{
   }
   reset();
   el('pet').textContent='Нет спутника';
-  el('monitor').hidden=true;el('mapPanel').hidden=true;
+  closeMonitor();el('mapPanel').hidden=true;
   el('market').hidden=true;
   if(window.walkAngle!==undefined){angle=Math.PI/2;window.walkAngle=angle}
   showDefeat();if(s.hp>0)say('Новая игра началась.');
@@ -1956,8 +2006,6 @@ drawVolume=function(face,a,type,heading){
 </script>
 <script>
 window.computerMap=false;
-el('computerMapBtn').onclick=()=>{window.computerMap=true;drawFeed()};
-document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>{window.computerMap=false;drawFeed()}));
 </script>
 <style>
 #craftCells{display:grid;grid-template-columns:repeat(3,58px);gap:6px;margin:12px 0}
@@ -2958,31 +3006,72 @@ setInterval(()=>{
  doorControl.textContent=doorOpen?'🚪 Закрыть дверь · E':'🚪 Открыть дверь · E';
 },100);
 </script><script>
-const cameraAngles=[0,0,0],cameraAuto=[false,false,false];
-let lastCameraTick=performance.now();
-const cameraControls=document.createElement('div');
-cameraControls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';
-el('feed').before(cameraControls);
-function cameraButton(label,action){
- const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;cameraControls.append(b);return b;
+const cameraAngles=[0,0,0];
+const cameraViews=[...el('cameraViews').querySelectorAll('button')];
+function selectCamera(button){
+ window.computerMap=button===el('computerMapBtn');
+ if(!window.computerMap)cam=Number(button.dataset.cam);
+ cameraTouches.clear();cameraDrag=cameraPinch=null;
+ drawFeed();
 }
-cameraButton('↶ Влево',()=>{cameraAuto[cam]=false;cameraAngles[cam]-=.25;paintCameraControls();drawFeed()});
-cameraButton('Вправо ↷',()=>{cameraAuto[cam]=false;cameraAngles[cam]+=.25;paintCameraControls();drawFeed()});
-cameraButton('+',()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],-1);drawFeed()});
-cameraButton('−',()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],1);drawFeed()});
-const autoCameraButton=cameraButton('Сбросить вид',()=>{cameraAngles[cam]=0;cameraZoom[cam]=1;drawFeed()});
+for(const button of cameraViews)button.onclick=()=>selectCamera(button);
+// Use the actual camera coordinates from the trail. The world map stays independent.
+const cameraX=x=>x*600/3200,cameraY=y=>y*280/2100;
+points.forEach(([x,y],i)=>{
+ const b=document.createElement('button');
+ b.textContent=i+1;b.style.left=cameraX(x)/6+'%';b.style.top=cameraY(y)/2.8+'%';
+ b.setAttribute('aria-label','Камера '+(i+1)+' · '+cameraViews[i+1].lastChild.textContent);
+ b.onclick=()=>{selectCamera(cameraViews[i+1]);cameraViews[i+1].focus({preventScroll:true})};
+ el('cameraPins').append(b);
+});
+el('cameraWorld').onclick=()=>{closeMonitor();openLodgePanel('map')};
+function drawCameraMap(q){
+ const green=q.createLinearGradient(0,0,600,280);
+ green.addColorStop(0,'#729b60');green.addColorStop(1,'#2c5948');
+ q.fillStyle=green;q.fillRect(0,0,600,280);
+ for(const tree of trees){
+  if(tree.cut||tree.x>3200||tree.y>2100)continue;
+  const x=cameraX(tree.x),y=cameraY(tree.y);
+  q.fillStyle='#254f3d';q.beginPath();q.moveTo(x-6,y+5);q.lineTo(x,y-10);q.lineTo(x+6,y+5);q.fill();
+ }
+ q.save();q.lineJoin='round';q.lineCap='round';q.beginPath();
+ for(const [x,y] of trail)q.lineTo(cameraX(x),cameraY(y));
+ q.strokeStyle='#604724';q.lineWidth=12;q.stroke();q.lineWidth=8;q.strokeStyle='#ffd78c';q.stroke();q.restore();
+ q.fillStyle='#fff0c3';q.fillRect(72,41,36,32);
+ q.fillStyle='#80412c';q.fillRect(85,55,10,18);
+ q.beginPath();q.moveTo(65,44);q.lineTo(90,22);q.lineTo(115,44);q.fill();
+ for(const v of visitors){
+  q.fillStyle='#f67e65';q.beginPath();q.arc(cameraX(v.x),cameraY(v.y),5,0,Math.PI*2);q.fill();
+ }
+}
+
+el('camLeft').onclick=()=>{cameraAngles[cam]-=.25;drawFeed()};
+el('camRight').onclick=()=>{cameraAngles[cam]+=.25;drawFeed()};
+el('camIn').onclick=()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],-1);drawFeed()};
+el('camOut').onclick=()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],1);drawFeed()};
+el('camReset').onclick=()=>{cameraAngles[cam]=0;cameraZoom[cam]=1;drawFeed()};
 function paintCameraControls(){
- 
- cameraControls.style.display=window.computerMap?'none':'flex';
+ const map=window.computerMap,active=cameraViews[map?0:cam+1];
+ if(active.getAttribute('aria-pressed')!=='true'){
+  for(const button of cameraViews)button.setAttribute('aria-pressed',String(button===active));
+  el('cameraControls').hidden=el('cameraCaption').hidden=el('cameraScale').hidden=map;
+  el('cameraPins').hidden=el('cameraMapHint').hidden=!map;
+  el('feed').classList.toggle('mapMode',map);
+  el('cameraCaption').textContent='Камера '+(cam+1);
+  el('feed').setAttribute('aria-label',map?'Камеры вдоль лесной тропы':'Вид с камеры · '+active.lastChild.textContent);
+ }
+ const zoom=cameraZoom[cam],output=el('cameraScale');
+ if(map||Number(output.dataset.zoom)===zoom)return;
+ output.dataset.zoom=zoom;
+ output.textContent=zoom.toLocaleString('ru-RU',{maximumFractionDigits:2})+'×';
+ el('camOut').disabled=zoom<=.65;el('camIn').disabled=zoom>=24;
 }
-const oldDrawFeed=drawFeed;
-drawFeed=function(){
- if(el('monitor').hidden)return;
+function drawFeed(){
+ if(!el('monitor').open)return;
  paintCameraControls();
- if(window.computerMap){oldDrawFeed();return}
- const q=el('feed').getContext('2d'),[cx,cy]=points[cam],now=performance.now();
- const dt=Math.min(.25,(now-lastCameraTick)/1000);lastCameraTick=now;
- if(cameraAuto[cam]&&!gamePaused)cameraAngles[cam]=Math.sin(now/4000+cam)*.85;
+ const q=el('feed').getContext('2d');
+ if(window.computerMap)return drawCameraMap(q);
+ const [cx,cy]=points[cam];
  const a=cameraAngles[cam],cs=Math.cos(a),sn=Math.sin(a),horizon=105;
  const sky=q.createLinearGradient(0,0,0,280);sky.addColorStop(0,'#52716e');sky.addColorStop(.4,'#a1aa7d');sky.addColorStop(.41,'#536849');sky.addColorStop(1,'#33452f');
  q.fillStyle=sky;q.fillRect(0,0,600,280);
@@ -3022,9 +3111,7 @@ drawFeed=function(){
    q.fillStyle='#33362f';q.fillRect(x-6*k,y-55*k,3*k,3*k);q.fillRect(x+3*k,y-55*k,3*k,3*k);q.fillRect(x-4*k,y-48*k,8*k,2*k);
   }else{q.font=(28*k)+'px system-ui';q.textAlign='center';q.fillText(type==='player'?'🙂':v.type,x,y-4*k)}
  }
- q.fillStyle='#e6edce';q.textAlign='left';q.font='15px system-ui';q.fillText('● Камера '+(cam+1),12,21);
-};
-document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>{lastCameraTick=performance.now();paintCameraControls();drawFeed()}));
+}
 </script><script>
 let worldZoom=1,followSaveTimer;
 function saveDisplayPreferences(){
@@ -3054,11 +3141,20 @@ c.addEventListener('wheel',e=>{
  else worldZoom=zoomStep(worldZoom,e.deltaY);
 },{passive:false});
 el('feed').addEventListener('wheel',e=>{
+ if(window.computerMap)return;
  e.preventDefault();cameraZoom[cam]=zoomStep(cameraZoom[cam],e.deltaY);drawFeed();
 },{passive:false});
 let cameraDrag=null,cameraTouches=new Map(),cameraPinch=null;
-el('feed').style.touchAction='none';
-el('feed').addEventListener('pointerdown',e=>{e.currentTarget.setPointerCapture(e.pointerId);cameraTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(cameraTouches.size===2){let [a,b]=[...cameraTouches.values()];cameraPinch=Math.hypot(a.x-b.x,a.y-b.y);cameraDrag=null}else cameraDrag=e.clientX});
+el('feed').addEventListener('pointerdown',e=>{
+ if(window.computerMap||e.button!==0)return;
+ // Focusing the dialog here would clear this new drag in releaseWorldInput.
+ e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
+ cameraTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(cameraTouches.size===2){
+  const [a,b]=cameraTouches.values();
+  cameraPinch=Math.hypot(a.x-b.x,a.y-b.y);cameraDrag=null;
+ }else cameraDrag=e.clientX;
+});
 el('feed').addEventListener('pointermove',e=>{
  if(!cameraTouches.has(e.pointerId))return;
  cameraTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -3600,7 +3696,7 @@ function showDefeat(){
  if(s.hp>0){if(!defeat.hidden)defeat.hidden=true;return}
  const text=s.defeat||'В старом сохранении нет сведений о последнем ударе.';
  if(!defeat.hidden&&defeat.children[1].textContent===text)return;
- releaseWorldInput();defeat.children[1].textContent=text;defeat.hidden=false;
+ closeMonitor();releaseWorldInput();defeat.children[1].textContent=text;defeat.hidden=false;
 }
 function reviveAtHome(){
  if(s.hp>0)return;
@@ -4071,6 +4167,7 @@ function startStatus(s){
  if(s)roomLabel.textContent=s;
 }
 function showStartMenu(){
+ closeMonitor();
  window.refreshGardenHouseButtons?.();
  endRadio();
  startMenuOpen=true;el('startMenu').hidden=false;el('resumeGame').hidden=false;keys={};allyHeld.clear();
@@ -10521,10 +10618,15 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'До темноты окружи пол стенами. Закрой дверь. Пауки ходят только по земле и могут войти через открытый проход.',
    'Сделай лук и стрелы на верстаке. Повернись к видимому монстру и нажми «Стрелять» (Y). Для удара на близком расстоянии нажми на цель.',
    'Чтобы дождаться утра, подойди к кровати и нажми «Действие».'],
+  cameras:['survival','Как переключать камеры леса','камеры леса компьютер опушка тропа дальний лес поворот зум','computer',
+   'На первом этаже Дома заданий открой «Меню» → «Камеры леса» или нажми C.',
+   'Нажимай «Опушка», «Тропа» или «Дальний лес». Выбранный вид подсвечен золотым. На карте тропы можно нажать на номер камеры или открыть карту мира.',
+   'Тяни картинку для поворота. Разведи два пальца или нажми плюс для приближения. «Сбросить вид» вернёт исходный ракурс выбранной камеры.',
+   'Чтобы вернуться в игру, нажми «Закрыть» справа внизу или E.'],
   shop:['survival','Где взять монеты и улучшить дом','магазин купить деньги ремонт компьютер камеры алмаз','shop',
-   'Открой «Меню» и нажми на название текущего задания. За каждое из восьми заданий полагается одна монета. Ещё монеты дают за уроки.',
+   'Открой «Меню» и нажми на название текущего задания. За каждое из двенадцати заданий полагается одна монета. Ещё монеты дают за уроки.',
    'Рядом с Домом заданий нажми «Магазин» (B). Здесь продаются аптечки, угощения и улучшения. Один шахтный алмаз стоит пять монет.',
-   'Для ремонта Дома заданий нужны три бревна и кнопка «Ремонт» (R). На первом этаже нажми «Компьютер» (C), чтобы посмотреть камеры леса.']
+   'Для ремонта Дома заданий нужны три бревна и кнопка «Ремонт» (R). На первом этаже нажми «Камеры леса» (C), чтобы осмотреть тропу.']
  };
  if(singleWorld){
   topics.room.splice(2,4,'мир вместе онлайн пригласить друг вход ссылка','',
@@ -10731,9 +10833,10 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
  ask('#trades header',()=> 'jobs');ask('#inventoryCard header',bagHelp);ask('#mapCard header',()=> 'map');
  ask('#classroom h2',()=>el('lessonBody').classList.contains('diary')?'diary':'lessons');
  ask('#radioLine',()=> 'radio');
- ask('#monitor',()=> 'shop');ask('#market',()=> 'shop');
+ ask('#monitor .feedHead',()=> 'cameras');ask('#market',()=> 'shop');
  window.forestHelp=()=>{
   if(book.open)return book.close();
+  if(el('monitor').open)return openBook('cameras');
   if(el('journal').open)return openBook('tour');
   if(townHall.open)return openBook('map');
   const panel=el('easel').open?el('easel'):wallPicker.open?wallPicker:document.querySelector('#worksite[open],#classroom[open],#trades[open],#inventoryPanel:not([hidden]),#mapPanel:not([hidden])');
@@ -10813,7 +10916,7 @@ main{max-width:none;padding:0}
 @media(pointer:coarse){#act:after{display:none}}
 #stage #mineToolbar{z-index:14;max-height:85dvh;overflow:auto}
 #stage #mineToggleButton{position:absolute;top:auto;left:auto;bottom:var(--thumb-bottom);right:var(--hud-right);min-height:44px}
-#market,#monitor,#radioPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,94vw);max-height:80dvh;overflow:auto;z-index:14}
+#market,#radioPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,94vw);max-height:80dvh;overflow:auto;z-index:14}
 #radioPanel[data-call=true]{position:fixed;top:calc(var(--hud-top) + 55px);transform:translateX(-50%);z-index:15;max-height:64dvh}
 #playTools{width:min(600px,96vw);max-width:96vw;max-height:94dvh;padding:14px;background:#102e27;color:var(--ink);border:var(--edge);border-radius:19px;overflow:auto;overscroll-behavior:contain}
 #playTools::backdrop{background:#081816b5}
@@ -12822,8 +12925,86 @@ function sparCue(b){
 </script>
 <style>
 #marketNote{margin:8px 0;padding:10px 12px;background:#ffedc8;color:#3d2c20;border-radius:10px;font:16px/1.35 Georgia,serif}
-#monitor .feedHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;position:sticky;top:0;background:#233c34;z-index:1}
-#monitor #mc,#survivalBook #bookClose{display:block;color:white;background:#9c3d30;border:1px solid #ffc1a8;padding:8px 12px;font:700 15px system-ui;min-height:44px;border-radius:12px}
+#monitor[open]{
+ --camera-space:calc(100dvh - var(--hud-top) - var(--thumb-bottom) - 66px);
+ position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+ display:grid;place-items:center;overflow:hidden;padding:var(--hud-top) var(--hud-right) calc(var(--thumb-bottom) + 66px) var(--hud-left);
+ border:0;background:transparent;color:#fff4d8;font:16px/1.2 system-ui
+}
+#monitor::backdrop{background:#071d19ac}
+body:has(#monitor[open]) #actions{visibility:hidden}
+#monitor svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#cameraCard{width:min(640px,100%);min-width:0;max-height:var(--camera-space);overflow:auto;overscroll-behavior:contain;
+ display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px;border:1px solid #739887;border-radius:20px;background:#113630;box-shadow:0 12px 44px #041e1a70}
+#monitor .feedHead{margin:0;gap:4px;flex-wrap:nowrap}
+#cameraTitle{display:flex;align-items:center;gap:10px;font-size:clamp(20px,5.7vw,25px);margin:0;color:#ffdd9e}
+#cameraTitle svg{width:26px;height:26px}
+#monitor .guideAsk{height:44px;width:44px;flex:none;margin:0}
+#monitor button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;touch-action:manipulation}
+#monitor button:focus-visible{outline:3px solid #b2f6ec;outline-offset:2px}
+#cameraViews,#cameraControls{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.3fr)}
+#cameraViews button,#cameraControls button{border:1px solid #58877b;border-radius:12px;color:#edfff3;background:#24534c;padding:8px 4px;font:700 15px/1.15 system-ui}
+#cameraViews span{display:grid;place-items:center;flex:none;width:23px;height:23px;border:1px solid #b1dbcc;border-radius:50%;font-size:13px;font-weight:800}
+#cameraViews button[aria-pressed=true]{color:#35270f;background:#ffda8d;border-color:#fff1c8}
+#cameraViews [aria-pressed=true] span{background:#43351b;color:#ffe1a3;border-color:transparent}
+#cameraViews [aria-pressed=true]::after{content:'✓';font-weight:900}
+#cameraScreen{position:relative;align-self:center;overflow:hidden;border-radius:14px;border:1px solid #88ab8c;background:#0b241e}
+#feed{border:0;border-radius:0;height:auto;cursor:grab}
+#feed:active{cursor:grabbing}
+#feed.mapMode{cursor:default;touch-action:pan-y}
+#cameraCaption,#cameraScale{position:absolute;top:8px;padding:5px 9px;border-radius:12px;background:#0c2925de;color:#fff7d9;font:700 13px/1.15 system-ui;pointer-events:none}
+#cameraCaption{left:8px}
+#cameraCaption:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#a2ee8c}
+#cameraScale{right:8px}
+#cameraControls{grid-template-columns:1fr 1fr 48px 48px 1.6fr}
+#cameraControls #camIn,#cameraControls #camOut{font-size:24px;line-height:1}
+#cameraControls #camReset{color:#ffdc9e;background:#193f38}
+#cameraMapHint{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#d4ede1;font-size:14px}
+#cameraWorld{flex:none;padding:7px 10px}
+#cameraPins{position:absolute;inset:0}
+#cameraPins button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;background:#ffdd91;border:3px solid #163b30;border-radius:50%;box-shadow:0 2px 6px #0e2e2977;color:#372713;font:bold 20px system-ui}
+#cameraPins button:hover{background:#fff0bf}
+#cameraControls,#cameraMapHint{grid-area:4/1}
+#monitor #cameraControls[hidden]{display:grid!important;visibility:hidden}
+#monitor [hidden]{display:none!important}
+#monitor button:active{filter:brightness(.85)}
+#monitor button:disabled{opacity:.5;cursor:default}
+@media(min-width:510px) and (max-width:595px) and (max-height:520px){#cameraTitle svg{display:none}}
+#monitor #mc{position:absolute;right:var(--hud-right);bottom:var(--thumb-bottom);width:max(108px,var(--action-width,0px));min-height:50px;
+ border:1px solid #ffd1b2;border-radius:14px;color:#fff;background:#ab392b;box-shadow:0 3px 14px #0005;font:750 15px system-ui;padding:7px 8px}
+@media(max-width:820px),(max-height:520px){
+ #monitor #mc{min-height:46px;width:max(86px,var(--action-width,0px));font-size:13px;gap:3px;padding:5px}
+ #mc svg{width:16px;height:16px}
+}
+@media(max-width:610px){
+ #cameraCard{padding:12px;gap:10px}
+ #cameraViews{grid-template-columns:1fr 1.15fr}
+ #cameraViews button{justify-content:flex-start;padding-inline:10px}
+ #cameraViews [aria-pressed=true]::after{margin-left:auto}
+ #cameraControls{grid-template-columns:1fr 1fr 46px 46px}
+ #cameraControls #camReset{grid-column:1/-1}
+}
+@media(max-width:370px),(max-height:610px){
+ #cameraCard{padding:8px;gap:7px}
+ #cameraViews,#cameraControls{gap:5px}
+ #cameraViews button,#cameraControls button{padding:5px;font-size:13px;gap:4px}
+ #cameraViews span{width:20px;height:20px}
+ #cameraControls svg{width:16px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:510px){
+ #monitor[open]{--camera-space:calc(100dvh - var(--hud-top) - var(--thumb-bottom) - 54px);padding-bottom:calc(var(--thumb-bottom) + 54px)}
+ #cameraCard{width:min(840px,100%);grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);align-content:center;align-items:center}
+ #cameraViews{grid-column:1;grid-template-columns:1fr 1.2fr}
+ #cameraScreen{grid-area:1/2/3/3;width:min(100%,calc((var(--camera-space) - 82px)*2.14));justify-self:center}
+ #cameraControls,#cameraMapHint{grid-area:3/1/4/-1}
+ #cameraControls{grid-template-columns:1fr 1fr 48px 48px 1.6fr}
+ #cameraControls #camReset{grid-column:auto}
+ #cameraTitle{font-size:clamp(16px,2.9vw,19px);gap:5px}
+ #cameraTitle svg{width:20px}
+ #cameraViews button{font-size:13px;padding:4px 2px}
+ #cameraViews [aria-pressed=true]::after{display:none}
+}
+#survivalBook #bookClose{display:block;color:white;background:#9c3d30;border:1px solid #ffc1a8;padding:8px 12px;font:700 15px system-ui;min-height:44px;border-radius:12px}
 #survivalBook{width:min(490px,95vw);max-width:95vw;max-height:92dvh;border:3px solid #dbb477;padding:0;border-radius:19px;color:#3d2c20;background:#fff0cd;box-shadow:0 12px 45px #0e201f70;overflow:hidden}
 #survivalBook::backdrop{background:#071d1dba}
 #survivalBook[open]{display:flex;flex-direction:column}
