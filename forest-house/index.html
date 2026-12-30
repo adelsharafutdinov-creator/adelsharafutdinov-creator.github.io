@@ -93,6 +93,34 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 .schoolTrips{display:grid;grid-template-columns:1fr;gap:5px;margin:12px 0}
 #townHall .schoolTrips button{color:white;font-size:14px;padding:8px 4px;overflow-wrap:anywhere}
 #townHall .muted{background:#30564b;color:#efffd9}
+#townHall.lesson[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;gap:10px;padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));border:0;border-radius:0;background:#102e29;box-sizing:border-box;overflow:auto}
+#townHall.lesson header,#townHall.lesson #townOptions,#townHall.lesson #townStatus{width:min(94%,880px);margin:0 auto;box-sizing:border-box}
+#townHall.lesson header{flex-wrap:nowrap}
+#townHall.lesson h2{font-size:clamp(15px,3vw,20px)}
+#townHall.lesson #leaveTown{background:#315c51}
+#lessonScene{display:none}
+#townHall.lesson #lessonScene{display:block;width:min(100%,1080px);min-height:120px;height:58dvh;object-fit:cover;flex:1 1 auto;border-radius:0;border:0;max-height:626px}
+#townHall.lesson #townStatus{font-size:clamp(15px,2.1vw,19px);text-align:center;padding:6px 10px;background:transparent;color:#fff4cd}
+#townHall.lesson #townOptions{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+#townHall.lesson #townOptions button{flex:1 1 22%;overflow-wrap:anywhere;line-height:1.25}
+#townHall.lesson #townOptions [data-answer]{background:#ffda8d;font-size:clamp(16px,2vw,20px)}
+#townHall.lesson #townOptions button:last-child.muted{flex:0 0 auto}
+#townHall.lesson progress{height:7px}
+#townHall.lesson .wordCard{flex:1 0 100%;box-sizing:border-box;padding:8px 15px}
+@media(max-width:600px){
+ #townHall.lesson #townOptions button:last-child.muted{flex-basis:100%}
+ #townHall.lesson #townOptions.long button[data-answer]{flex-basis:100%}
+ #townHall.lesson #townOptions button{padding:7px}
+}
+@media(max-height:500px){
+ #townHall.lesson[open]{gap:3px;justify-content:flex-start}
+ #townHall.lesson #townStatus{padding:2px;font-size:14px}
+ #townHall.lesson #townOptions{gap:4px;align-items:center}
+ #townHall.lesson .wordCard{flex-basis:47%;display:flex;justify-content:center;padding:3px;gap:6px}
+ #townHall.lesson .wordCard strong{font-size:19px}
+ #townHall.lesson .wordCard svg{width:36px}
+ #townHall.lesson .wordCard small{display:none}
+}
 #townOptions progress{width:100%;height:12px;accent-color:#80e7bc}
 .schoolGrades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #townHall .schoolGrades button{padding:5px}
@@ -172,6 +200,7 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
    <button id="strike">Удар<small>ЛКМ · Пробел</small></button>
   </div>
  </div>
+ <canvas id="lessonScene" width="1000" height="580"></canvas>
  <p id="townStatus" role="status"></p><div id="townOptions"></div>
 </dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
@@ -291,6 +320,9 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
+ if(lessonSeat&&townHall.open){
+  last=now;requestAnimationFrame(safeFrame);renderLesson(now);return;
+ }
  if(el('survivalBook')?.open||el('heroMaker')?.open||el('cinema')?.open){last=now;requestAnimationFrame(safeFrame);return}
  if(broadcast){
   last=now;requestAnimationFrame(safeFrame);renderShow();return;
@@ -323,13 +355,50 @@ function safeFrame(now){
  }
 }
 const c=document.querySelector('canvas'),g=c.getContext('2d'),el=id=>document.getElementById(id);
-let sharedTime=null;
-function forestTime(){
- return sharedTime?sharedTime.elapsed+Math.min(30,(performance.now()-sharedTime.at)/1000):t;
+let sharedTime=null,lessonSeat=null;
+// Preserve the 180-unit calendar used by saves, seasons and school routes.
+// Match forest_advance_clock in docs/forest-clock.sql. Physics still uses real dt.
+function advanceForestClock(elapsed,seconds){
+ const u=elapsed%180;
+ const real=Math.min(u,60)*12+Math.max(u-60,0)*4+Math.max(0,seconds);
+ const r=real%1200;
+ return (Math.floor(elapsed/180)+Math.floor(real/1200))*180+Math.min(r,720)/12+Math.max(0,r-720)/4;
 }
-function restUntilMorning(){
- if(!world)t=(Math.floor(forestTime()/180)+1)*180;
- s.hp=100;say(world?'Ты отдохнул. Время у всех общее.':'Доброе утро! Здоровье восстановлено.');
+function forestTime(){
+ return sharedTime?advanceForestClock(sharedTime.elapsed,Math.min(30,(performance.now()-sharedTime.at)/1000)):s?.sunElapsed??t;
+}
+function welcomeMorning(){
+ visitors=[];spiders=[];shots=[];visitorTimer=0;wasNight=false;nextBrood=0;
+ awardMission('dawn');saveForestRun();
+ say('Доброе утро! Здоровье и сытость восстановлены.');
+}
+async function restUntilMorning(){
+ if(s.hp<=0||startMenuOpen)return;
+ const elapsed=forestTime(),day=Math.floor(elapsed/180),w=world;
+ s.hp=100;hunger=10;hungerClock=regenClock=0;paintHunger();saveForestRun();
+ const rested='Здоровье и сытость восстановлены.';
+ if(elapsed%180<=60){say(rested);return}
+ if(!w&&!localEnabled&&!roomRole&&!peerLinks.size&&!remoteMode){
+  s.sunElapsed=(day+1)*180;welcomeMorning();return;
+ }
+ const company=rested+' В мире есть другие игроки. Ночь продолжается.';
+ if(localEnabled||roomPeers.size||peerLinks.size||remoteMode&&!w){say(company);return}
+ if(!w?.attendance||!hostedRooms||!roomReady||!roomJoined||!sharedTime){
+  say(rested+' Не удалось проверить, кто в игре.');return;
+ }
+ if(w.sleeping)return;
+ const session=w.attendance,player=s;
+ const current=()=>world===w&&w.attendance===session&&player===s&&s.hp>0&&!startMenuOpen;
+ w.sleeping=true;
+ try{
+  const data=await roomApi({op:'sleep',channel:w.channel,session,day});
+  if(!current())return;
+  if(!Number.isFinite(data.elapsed))throw Error('clock');
+  if(data.elapsed>=sharedTime.elapsed){sharedTime={elapsed:data.elapsed,at:performance.now()};paintDays()}
+  if(data.status==='morning')welcomeMorning();
+  else say(data.status==='company'?company:rested);
+ }catch{if(current())say(rested+' Проверяем время мира…');if(current())reportAttendance()}
+ finally{w.sleeping=false}
 }
 let supplies=[];let upstairs=false,chapter=1,cam=0, p, s, keys={},last=0,t=0, trees=[],animals=[],shadows=[],pet=null,notice=0;
 let messageTimer;function say(m){el('msg').textContent=m;clearTimeout(messageTimer);messageTimer=setTimeout(()=>el('msg').textContent='',3500);notice=t}
@@ -398,7 +467,9 @@ function tree(a){if(a.cut){circle(a.x,a.y,12,'#986b42');circle(a.x,a.y,7,'#c49b6
 if(a.garden){const h=Math.min(1,a.height/110);g.save();g.translate(a.x,a.y);g.scale(h,h);rect(-5,-8,10,21,'#94532f');
  for(let n=0;n<3;n++){g.fillStyle=['#123c31','#247451','#83bb5d'][n];g.beginPath();g.moveTo(0,-31-n*13);g.lineTo(-26+n*5,4-n*12);g.lineTo(26-n*5,4-n*12);g.fill()}g.restore();return}
 circle(a.x+9,a.y+15,37,'#263d2b');rect(a.x-6,a.y-4,12,27,'#714b30');circle(a.x,a.y-15,37,'#345e3b');circle(a.x-12,a.y-23,26,'#47784a');circle(a.x+13,a.y-30,20,'#588452')}
-function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;t+=dt;updateSurvival(dt);if(window.turnView)window.turnView(((keys.turnRight?1:0)-(keys.turnLeft?1:0))*dt*2);
+function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;
+if(!world)s.sunElapsed=advanceForestClock(forestTime(),dt);
+t+=dt;updateSurvival(dt);if(window.turnView)window.turnView(((keys.turnRight?1:0)-(keys.turnLeft?1:0))*dt*2);
 if(s.hp>0){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0),n=Math.hypot(dx,dy)||1;if(window.firstPerson){let a=window.walkAngle||0;let forward=-dy,side=dx;dx=Math.cos(a)*forward-Math.sin(a)*side;dy=Math.sin(a)*forward+Math.cos(a)*side}movePlayer(dx/n*170*dt,dy/n*170*dt);
 if(!upstairs&&p.x>14920&&p.y>10850&&chapter===1){chapter=2;s.coins+=3;say('Глава 2. Ты вышел к деревне и получил 3 монеты!')}if(window.updatePets)window.updatePets(dt);if(window.updateWildlife)window.updateWildlife(dt);
 updateAllies(dt);updateVillageResidents(dt);updatePetStory(dt);if(window.updateVisitors)window.updateVisitors(dt);let night=forestTime()%180>60;
@@ -450,8 +521,11 @@ new ResizeObserver(([entry])=>{
  if(width)el('monitor').style.setProperty('--action-width',width+'px');
 }).observe(el('act'));
 function cook(){if(!nearHouse()&&chapter!==2&&!stationsPlaced.some(a=>a.type==="furnace"&&dist(a,p)<65))return say('Готовить можно дома или в деревне.');if(s.meat<1)return say('Найди ящики с мясом в лесу.');s.meat--;s.food++;say('Ты приготовил порцию мяса. Угощение добавлено в запас.')}
-el('computer').onclick=computer;el('cook').onclick=cook;el('mc').onclick=closeMonitor;setInterval(()=>drawFeed(),100);
-reset();addEventListener('DOMContentLoaded',()=>requestAnimationFrame(safeFrame),{once:true});
+el('computer').onclick=computer;el('cook').onclick=cook;el('mc').onclick=closeMonitor;
+reset();addEventListener('DOMContentLoaded',()=>{
+ setInterval(drawFeed,100);
+ requestAnimationFrame(safeFrame);
+},{once:true});
 
 </script><script>
 const stair={left:590,right:690,top:195,bottom:335};
@@ -618,12 +692,14 @@ function followDistance(cs,sn,render){
  return back;
 }
 function forestCamera(render=false){
- const yaw=broadcast?-Math.PI/2:bout?bout.heading:angle,cs=Math.cos(yaw),sn=Math.sin(yaw),centre=245;
- const back=bout||broadcast?0:followDistance(cs,sn,render),chase=followBlend(back/110);
+ const yaw=lessonSeat||broadcast?-Math.PI/2:bout?bout.heading:angle,cs=Math.cos(yaw),sn=Math.sin(yaw),centre=245;
+ const back=lessonSeat||bout||broadcast?0:followDistance(cs,sn,render),chase=followBlend(back/110);
  const hero=followBlend((back-54)/66);
  const ringView=(bout||broadcast)&&forestViewBounds();
- const focal=broadcast?Math.min((ringView.right-ringView.left)*.95,(ringView.bottom-ringView.top)*1.05):bout?Math.min(450*forestFitScale(),(ringView.bottom-ringView.top)*.69):570*forestFitScale()*(window.thirdPerson?Math.min(worldZoom,1):worldZoom);
- const eyeX=broadcast?towns[0].x:bout?bout.you.x:p.x-cs*back,eyeY=broadcast?towns[0].y+253:bout?bout.you.y:p.y-sn*back;
+ const scene=lessonSeat&&el('lessonScene');
+ const frame=scene&&Math.min(1,scene.clientWidth/scene.clientHeight*.58,scene.clientHeight/scene.clientWidth/.58);
+ const focal=scene?830*frame:broadcast?Math.min((ringView.right-ringView.left)*.95,(ringView.bottom-ringView.top)*1.05):bout?Math.min(450*forestFitScale(),(ringView.bottom-ringView.top)*.69):570*forestFitScale()*(window.thirdPerson?Math.min(worldZoom,1):worldZoom);
+ const eyeX=scene?lessonSeat.v.x-19:broadcast?towns[0].x:bout?bout.you.x:p.x-cs*back,eyeY=scene?lessonSeat.v.y-17:broadcast?towns[0].y+253:bout?bout.you.y:p.y-sn*back;
  // Let the eye clear a lintel gradually. Switching the jump limit on the
  // exact threshold used to jerk the view vertically when crossing a door.
  let rise=jumpHeight;
@@ -643,6 +719,7 @@ function forestCamera(render=false){
  // Rotate around the shoulders. Keep the eye below lintels and ceilings in
  // either direction and avoid cropping the avatar on a landscape phone.
  let eye=(p.z||0)+47+rise,pitch=look;
+ if(scene){eye=68;pitch=-.235}
  if(broadcast){eye=99;pitch=Math.atan(45/focal)-.07}
  if(bout){eye=70-(forestStill()?0:7)*Math.sin(Math.PI*bout.dash/.48);pitch=Math.atan(45/focal)-(c.clientHeight<460?.085:.16)}
  if(back){
@@ -1286,7 +1363,7 @@ window.renderForest=function(){
 const camera=forestCamera(true),{cam,proj,polygon,focal,cs,sn}=camera,night=forestTime()%180>60;
 const light=forestLight(),quality=window.forestQuality?.()??1;
 forestBackdrop(camera,night,light);
-const bounds=forestViewBounds();
+const bounds=lessonSeat?{left:0,top:0}:forestViewBounds();
 // The start screen and off-screen previews also use the entire 1000 × 580 canvas.
 const left=startMenuOpen?0:Math.max(0,Math.floor(bounds.left)-2);
 const top=startMenuOpen?0:Math.max(0,Math.floor(bounds.top)-2);
@@ -1327,6 +1404,7 @@ function windowPane(axis,fixed,start,z){
  panel(start+5,start+69,27,67,night?'#ffd27a71':'rgba(155,215,230,.12)');
 }
 const starterFace=muralFace(face,muralBuildings[0]);
+if(lessonSeat){drawVillage(face,box);worldPixels(list,view,0);return}
 function openWall(axis,fixed,thickness,lo,hi,z,windows,door=false){
  const holes=windows.map(u=>[u+5,u+69,27,67]);
  if(door)holes.push([440,520,0,65]);
@@ -1573,7 +1651,7 @@ return false};
 
 window.updateVisitors=dt=>{
 let nightNow=forestTime()%180>60;
-if(wasNight&&!nightNow){dawnFlares=visitors.map(v=>({...v,ttl:3}));visitors=[];visitorTimer=0;say("Взошло солнце! Зомби вспыхивают и исчезают.")}
+if(wasNight&&!nightNow){if(s.hp>0)awardMission('dawn');dawnFlares=visitors.map(v=>({...v,ttl:3}));visitors=[];visitorTimer=0;say("Взошло солнце! Зомби вспыхивают и исчезают.")}
 wasNight=nightNow;
 for(let v of dawnFlares)v.ttl-=dt;dawnFlares=dawnFlares.filter(v=>v.ttl>0);
 doorSwing+=Math.max(-dt*3,Math.min(dt*3,(doorOpen?1:0)-doorSwing));
@@ -6047,32 +6125,96 @@ function drawCampus(face,box){
   box(u-20,10865,12,u+20,10881,16,['#bb4b27','#923922','#f18742']);
  }
 }
+// The same framed board is visible both on foot and from the lesson seat.
+const boardCache=new Map();
+function boardSurface(v){
+ const live=lessonSeat?.v===v?lessonSeat:null;
+ const stamp=live?.text||v.topic,done=live?.done;
+ const writing=live&&!done&&!forestStill()?Math.min(8,1+Math.floor((performance.now()-live.started)/70)):8;
+ const key=[stamp,done,live?.step,writing].join('|');
+ if(boardCache.get(v)?.key===key)return boardCache.get(v);
+ const canvas=document.createElement('canvas');canvas.width=480;canvas.height=300;
+ const q=canvas.getContext('2d'),bg=q.createLinearGradient(0,0,380,300);
+ bg.addColorStop(0,'#1c5147');bg.addColorStop(1,'#0d3432');
+ q.fillStyle=bg;q.fillRect(0,0,480,300);
+ q.strokeStyle='#c2dfae70';q.lineWidth=2;q.strokeRect(7,7,466,286);
+ q.fillStyle='#ffe09c';q.font='bold 23px system-ui';q.textAlign='center';
+ q.fillText((v.short||v.name)+(live?.step?'  ·  '+live.step:''),240,43);
+ q.strokeStyle='#b8e4cd66';q.beginPath();q.moveTo(42,59);q.lineTo(438,59);q.stroke();
+ if(done){
+  q.fillStyle='#ffcb59';
+  q.beginPath();q.arc(240,175,12,0,Math.PI*2);q.fill();
+  q.beginPath();q.arc(240,89,7,0,Math.PI*2);q.fill();
+  q.beginPath();q.moveTo(190,164);q.bezierCurveTo(216,149,190,96,240,92);
+  q.bezierCurveTo(290,96,264,149,290,164);q.closePath();q.fill();
+  q.lineWidth=5;q.lineCap='round';q.strokeStyle='#ffdc86';
+  for(const d of [-1,1])for(const x of [49,62]){
+   q.beginPath();q.moveTo(240+d*(x-6),96);q.quadraticCurveTo(240+d*(x+6),115,240+d*x,131);q.stroke();
+  }
+  q.fillStyle='#fff9df';q.font='bold 34px system-ui';q.fillText('Урок окончен!',240,239);
+ }else{
+  q.fillStyle='#fff9df';
+  for(let size=54;size>=20;size-=2){
+   q.font='bold '+size+'px system-ui';
+   const lines=[''];
+   for(const word of stamp.split(/\s+/)){
+    const row=(lines.at(-1)+' '+word).trim();
+    if(q.measureText(row).width>434&&lines.at(-1))lines.push(word);
+    else lines[lines.length-1]=row;
+   }
+   if((lines.length*size*1.24>174||lines.some(l=>q.measureText(l).width>434))&&size>20)continue;
+   q.textBaseline='middle';
+   let count=Math.ceil(lines.join('').length*writing/8);
+   for(const [i,l] of lines.entries()){
+    q.textAlign='left';
+    q.fillText(l.slice(0,count),240-Math.min(434,q.measureText(l).width)/2,146+(i-(lines.length-1)/2)*size*1.24,434);
+    count=Math.max(0,count-l.length);
+   }
+   break;
+  }
+ }
+ const board={key,texels:new Uint32Array(q.getImageData(0,0,480,300).data.buffer)};
+ boardCache.set(v,board);return board;
+}
+const schoolColors=['#cb6646','#318283','#4e68a5','#996392','#b98231','#458860'];
 function drawSubjectRoom(face,box,h,v){
- if(Math.hypot(p.x-h.x,p.y-h.y)>1000)return;
- const m=villageCX(h),Y=villageFront(h);
+ const m=villageCX(h),Y=villageFront(h),y=h.y,eye=face.camera||p;
+ if(Math.hypot(eye.x-m,eye.y-Y)>1000)return;
  box(m-29,Y+3,72,m+29,Y+6,98,v.color);
  campusSign(face,v.sign,m,Y+6.4,77,3,'#fff3cd');
- if(!muralBuildings[h.style+1].slots.slice(6,9).some(w=>w.art)){
- box(m-44,h.y+10,22,m+44,h.y+12,68,['#955634','#995c34','#cd9055']);
- face([[m-40,h.y+13,26],[m+40,h.y+13,26],[m+40,h.y+13,64],[m-40,h.y+13,64]],'#1b5047');
- campusSign(face,v.sign,m,h.y+14,36,3,'#fff6dc');
+ if(Math.hypot(eye.x-m,eye.y-Y)>380)return;
+ const active=lessonSeat?.v===v;
+ if(active||!muralBuildings[h.style+1].slots.slice(6,9).some(w=>w.art)){
+  box(m-71,y+11,8,m+8,y+14,69,['#8d562d','#805232','#e1b06d']);
+  face([[m-69,y+14.2,67],[m+6,y+14.2,67],[m+6,y+14.2,10],[m-69,y+14.2,10]],boardSurface(v));
+  box(m-72,y+14,8,m+9,y+19,11,['#ab6938','#995c34','#e2a565']);
+  for(let j=0;j<3;j++)box(m-65+10*j,y+16,11,m-58+10*j,y+18,13,['#fff6dc','#f5a464','#8ecee0'][j]);
  }
- for(const a of [-45,45]){
-  const l=m+a-18,b=h.y+65;
-  for(const dx of [0,32])box(l+dx,b,0,l+dx+4,b+15,22,'#73422e');
-  box(l-2,b-2,22,l+38,b+18,25,['#84502f','#674429','#ce975e']);
-  box(l+8,b+3,25,l+25,b+14,27,['#e2cb98','#a99273','#fff2c7']);
+ // Keep the central aisle, stairwell on the right and door landing clear.
+ const guest=classWalker(v);
+ for(let i=0;i<6;i++){
+  const x=m+[-65,-40,15][i%3],b=y+(i<3?64:100),color=schoolColors[i];
+  for(const dx of [-10,8])box(x+dx,b-16,1,x+dx+2,b-6,20,'#534037');
+  box(x-12,b-18,19,x+12,b-5,22,['#a26038','#6e4329','#eab46c']);
+  box(x-7,b-16,22,x+7,b-7,22.6,'#fff1c8');
+  box(x-7,b-15,22.6,x-5,b-7,23,color);
+  box(x-9,b-5,8,x+9,b+8,11,'#63402d');
+  box(x-9,b+8,6,x+9,b+10,19,'#865538');
+  if(i===4&&!active){
+   if(guest?.seated)drawPasser(face,x,b,-Math.PI/2,color,guest.phase,true,0,'seated');
+  }else drawPasser(face,x,b,-Math.PI/2,color,10+i,true,0,'seated');
  }
+ drawTeacher(face,m+24,y+25,v,studyHouses.indexOf(v));
 }
-
 drawVillage=function(face,box){
- drawCampus(face,box);
- if(Math.hypot(p.x-15200,p.y-11100)>6500)return;
+ if(!lessonSeat)drawCampus(face,box);
+ if(!lessonSeat&&Math.hypot(p.x-15200,p.y-11100)>6500)return;
  face([[14790,11080,.4],[15790,11080,.4],[15790,11135,.4],[14790,11135,.4]],'#a58b5e');
  face([[15180,10690,.5],[15230,10690,.5],[15230,11600,.5],[15180,11600,.5]],'#a58b5e');
  const woods=['#9d7045','#80563a','#b48755','#91613e','#a7774d','#765035'];
  const roofs=['#744733','#67513d','#80513a','#5e543c','#89583c','#68503d'];
  for(const h of villageHomes){
+  if(lessonSeat&&lessonSeat.v.style!==h.style)continue;
   const x=h.x,y=h.y,w=villageW(h),d=villageH(h),X=x+w,Y=y+d,wallTop=h.floors===2?150:88,roofTop=wallTop+(h.floors===2?50:38),subject=studyHouses.find(v=>v.style===h.style),wood=h.style===6?'#445564':woods[h.style%woods.length],roof=subject?.roof??(h.style===6?'#3e4b59':h.style===7?'#78558e':h.style===1?'#357165':roofs[h.style%roofs.length]),doorW=h.w===180?56:60,door0=x+(w-doorW)/2,door1=door0+doorW;
   box(x,y,-4,X,Y,.7,['#643f2a','#845238','#b68250']);
   face([[x,y,wallTop],[X,y,wallTop],[X,Y,wallTop],[x,Y,wallTop]],'#a8744a');
@@ -6117,8 +6259,8 @@ drawVillage=function(face,box){
    }
    villageWallBox(face,door1-13,Y-9,29,door1-7,Y+2,35,'#f3bf5d');
   }
-  if((subject||[1,6,7].includes(h.style))&&(forestTime()%180<=60||playerVillageHouse()===h)){
-   const subjectIndex=subject?studyHouses.indexOf(subject):h.style%3;
+  if([1,6,7].includes(h.style)&&(forestTime()%180<=60||playerVillageHouse()===h)){
+   const subjectIndex=h.style%3;
    drawTeacher(face,villageCX(h)+27,y+34,studyHouses[subjectIndex],subjectIndex);
   }
   if(h.style===6){
@@ -6179,6 +6321,7 @@ drawVillage=function(face,box){
   box(x+22,y+26,19,x+60,y+40,24,'#ddd3b7');
   if(h.floors===1)box(X-58,y+24,0,X-19,y+63,32,['#84502f','#674429','#c68c51']);
  }
+ if(lessonSeat)return;
  for(let i=0;i<villageResidents.length;i++){
   const v=villageResidents[i],x=v.x,y=v.y,flash=v.flashUntil>performance.now(),z=v.resting||forestStill()?0:Math.sin(t*6+i)*2.5;
   if(v.resting){
@@ -6292,10 +6435,11 @@ updateVillageResidents=function(dt){
   else go(cx+Math.sin(t*.12+i*2)*Math.min(70,villageW(h)*.38),front+h.walkOffset+Math.cos(t*.14+i)*h.walkRange,32);
  }
  lockVillageHouseDoors();
+ updateClassDoors();
 };
 villageFurniture=function(){
  if((p.z||0)>15)return '';
- for(const h of villageHomes){if(Math.hypot(p.x-(h.x+41),p.y-(h.y+49))<45)return 'bed';if(Math.hypot(p.x-(h.x+villageW(h)-40),p.y-(h.y+45))<45)return 'bench'}
+ for(const h of villageHomes){if(studyHouses.some(v=>v.style===h.style))continue;if(Math.hypot(p.x-(h.x+41),p.y-(h.y+49))<45)return 'bed';if(Math.hypot(p.x-(h.x+villageW(h)-40),p.y-(h.y+45))<45)return 'bench'}
  return '';
 };
 homeForPlayer=function(a){
@@ -8438,7 +8582,6 @@ function awardMission(id){
 function checkMissions(){
  window.refreshForestLesson?.();
  if(s.hp<=0)return;
- if(t>=180)awardMission('dawn');
  if(crafted.woodSword||crafted.stoneSword||crafted.ironSword||crafted.diamondSword||crafted.spear)awardMission('sword');
  if(!s.missions?.study&&(s.lessons?.length||s.exams||studyHouses.some(v=>s.studies?.[v.id]?.done)))awardMission('study');
  if(s.arenaWins)awardMission('arena');
@@ -8818,7 +8961,7 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0,pose=''){
  const eye=face.camera||p;
  const d=(eye.x-x)**2+(eye.y-y)**2;
  if(d>580**2||d<(teacher?14:child?12:25)**2)return;
- const scale=child?.74:teacher?.92:1,cs=Math.cos(heading),sn=Math.sin(heading);
+ const scale=seated&&phase>=10?.61:child?.74:teacher?.92:1,cs=Math.cos(heading),sn=Math.sin(heading);
  if(forestStill())gesture=.4;
  const step=gesture||pose?0:Math.sin(t*7+phase)*5;
  const bounce=seated?-4:Math.abs(step)*.45+Math.max(0,gesture-1)*3;
@@ -8844,10 +8987,12 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0,pose=''){
   part(-5+leg,side*5-4,lift,5+leg,side*5+4,20+bounce,'#33425a','#29384e');
   part(-6+leg,side*5-4.5,lift,8+leg,side*5+4.5,lift+5,'#4e3028','#352431','#85513a');
   if(teacher&&side===1){
-   part(-3,10,32,5,21,39,color);
-   part(-4,20,33,4,25,40,skin);
-   const tip=forestStill()?49:51+4*Math.sin(t*1.6+phase);
-   face([point(1,23,37),point(1,25,37),point(-13,26,tip),point(-13,24,tip)],'#efbd59');
+   const reach=lessonSeat?4:0;
+   part(-3,10,32,5,21-reach,39,color);
+   part(-4,20-reach,33,4,25-reach,40,skin);
+   const swing=lessonSeat?performance.now()/450:t*1.6;
+   const tip=forestStill()?49:51+5*Math.sin(swing+phase);
+   face([point(1,23-reach,37),point(1,25-reach,37),point(-13,26-reach,tip),point(-13,24-reach,tip)],'#efbd59');
    continue;
   }
   const arm=side*13,raise=gesture?Math.max(0,gesture*11-4*side):0;
@@ -8912,8 +9057,51 @@ const schoolRoutes=classrooms.map((room,i)=>{
 function drawTeacher(face,x,y,subject,i){
  drawPasser(face,x,y,Math.PI/2,subject.color,i+4,false,0,'teacher');
 }
+// A group gathers in the Letovo lobby, then splits up along the two
+// outdoor paths. Times here are real seconds within a two-minute period.
+const classPaths=studyHouses.map((v,i)=>{
+ const lane=[15048,15466,15088][i],start=[15118,15142,15166][i];
+ const road=v.y+44,delay=[3,0,6][i];
+ const path=[[0,start,10781],[9+delay,start,10781],[10+delay,15142,10781],
+  [11+delay,15142,10850],[13+delay,lane,10864],[23+delay,lane,road],
+  [27+delay,v.x-7,road],[28+delay,v.x-7,v.y+19],[29+delay,v.x-7,v.y-26],
+  [30+delay,v.x-40,v.y-26],[31+delay,v.x-40,v.y-50]];
+ return [...path,...path.slice().reverse().map(([time,x,y])=>[120-time,x,y])];
+});
+function classWalker(v){
+ const day=forestTime()%180;
+ if(day>60)return null;
+ const i=studyHouses.indexOf(v),clock=forestStill()?60:day*12%120;
+ const [x,y,a]=lifeRoute(classPaths[i],clock);
+ return {x,y,a,seated:y===v.y-50&&a===null,phase:20+i};
+}
+function updateClassDoors(){
+ for(const v of studyHouses){
+  const guest=classWalker(v),h=villageHomes[v.style];
+  if(guest&&Math.abs(guest.y-v.y)<25&&Math.abs(guest.x-v.x)<16){
+   if(h.open)continue;
+   const i=walls.indexOf(h.doorWall);
+   if(i>=0)walls.splice(i,1);
+   h.open=h.classPassing=true;
+  }else if(h.classPassing&&!overlaps(p.x,p.y,12,h.doorWall)){
+   h.classPassing=false;
+   if(h.open&&!h.playerDoorHold)residentDoor(h,false);
+  }
+ }
+}
+function drawClassWalk(face){
+ if(forestTime()%180>60)return;
+ drawTeacher(face,15142,10759,studyHouses[0],0);
+ for(const v of studyHouses){
+  const guest=classWalker(v);
+  if(!guest||guest.seated)continue;
+  const {x,y,a,phase}=guest;
+  drawPasser(face,x,y,a??Math.atan2(10759-y,15142-x),schoolColors[4],phase,true,0,a===null?'listening':'');
+ }
+}
 function drawSchoolWalk(face){
  if(dist(p,towns[1])>1200)return;
+ drawClassWalk(face);
  const time=forestTime()%180,clock=forestStill()&&time<=60?30:time;
  for(const [i,room] of classrooms.entries()){
   if(clock<=60||classroomAt(p.x,p.y)===room)drawTeacher(face,room.x+11,10697,room.subject,i);
@@ -9330,6 +9518,7 @@ function townButton(text,fn,parent=townOptions){
  const btn=document.createElement('button');btn.textContent=text;btn.onclick=fn;parent.append(btn);return btn;
 }
 function townPage(title,note){
+ if(lessonSeat)leaveBoard();
  stopWord();
  townHall.querySelector('.schoolTrips')?.remove();
  el('townTitle').textContent=title;townStatus.textContent=note;townOptions.replaceChildren();
@@ -9352,7 +9541,7 @@ function visitTown(){
 }
 townVisit.onclick=visitTown;
 el('leaveTown').onclick=()=>townHall.close();
-townHall.onclose=()=>{booking=false;if(broadcast)leaveShow();clearRing();stopWord();last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
+townHall.onclose=()=>{if(!townHall.open)leaveBoard();booking=false;if(broadcast)leaveShow();clearRing();stopWord();last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
 
 function arenaTime(){return Date.now()+(world?.arenaOffset||0)}
 function arenaData(){return world?world.cargo?.friends?.arena:s.arena}
@@ -10041,6 +10230,23 @@ function wordBook(v,n){
  wordCard(words[0]);for(const row of words.slice(1))wordCard(row);
  townBack(()=>subjectMenu(v));
 }
+function boardLesson(v,text,step='',done=false){
+ lessonSeat={v,text,step,done,started:performance.now(),frame:-Infinity};
+ townHall.classList.add('lesson');
+ const answers=[...townOptions.querySelectorAll('[data-answer]')];
+ townOptions.classList.toggle('long',answers.some(b=>b.textContent.length>10));
+ el('lessonScene').setAttribute('aria-label',done?'Звонок. Урок окончен':text);
+}
+function leaveBoard(){
+ lessonSeat=null;
+ townHall.classList.remove('lesson');townOptions.classList.remove('long');
+}
+function renderLesson(now){
+ if(document.hidden||now-lessonSeat.frame<80)return;
+ lessonSeat.frame=now;
+ window.renderForest();
+ el('lessonScene').getContext('2d').drawImage(c,0,0);
+}
 function studyLesson(v,n){
  const rec=studyState(v);
  if(n<0||n>rec.done||n>=10)return;
@@ -10060,7 +10266,7 @@ function studyLesson(v,n){
    townPage(heading,'Посмотри, прочитай и повтори вслух · '+(run.card-begin+1)+' из '+(end-begin));
    wordCard(items[run.card]);
    townButton(run.card+1===end?'Играем!':'Следующее слово',()=>{run.card++;next()}).dataset.next='card';
-   townBack(()=>subjectMenu(v));return;
+   townBack(()=>subjectMenu(v));boardLesson(v,items[run.card][0],(run.card-begin+1)+' / '+(end-begin));return;
   }
   if(!run.queue.length){
    let result='Повторение завершено! Награда за этот класс уже получена.';
@@ -10074,7 +10280,7 @@ function studyLesson(v,n){
     }
     persist();
    }
-   townPage('Отлично!',result);townButton('К занятиям',()=>subjectMenu(v)).dataset.done='yes';return;
+   townPage('Отлично!',result);townButton('К занятиям',()=>subjectMenu(v)).dataset.done='yes';boardLesson(v,'Урок окончен', '',true);return;
   }
   const id=run.queue[0],index=id%items.length,reverse=id>=items.length;
   let q,right,wrong,hint;
@@ -10110,11 +10316,13 @@ function studyLesson(v,n){
      townButton('Дальше · осталось '+run.queue.length,next).dataset.next='correct';
     }
     townBack(()=>subjectMenu(v));
+    boardLesson(v,ok?'Верно!':right);
    });
    btn.dataset.answer='yes';
    if(english&&reverse)btn.lang='en';
   }
   townBack(()=>subjectMenu(v));
+  boardLesson(v,q,(run.total-run.queue.length+1)+' / '+run.total);
  }
  next();
 }
@@ -10122,11 +10330,11 @@ function studyLesson(v,n){
 function gradeTitle(v){const n=s.studies?.[v.id]?.done||0;return n>=10?'Выпускник':(n+1)+' класс'}
 function campusMenu(){
  const passed=s.exams??0;
- townPage('Школа · Главный кампус','Выбери домик для поездки.\nШкола · '+(s.lessons?.length||0)+' из 20 уроков. Экзамены · '+passed+' из 3. За три верных ответа подряд — диплом и 3 монеты один раз.');
+ townPage('Школа · Главный кампус','Выбери предмет. У домика нажми «Действие», чтобы войти на урок.\nШкола · '+(s.lessons?.length||0)+' из 20 уроков. Экзамены · '+passed+' из 3. За три верных ответа подряд — диплом и 3 монеты один раз.');
  townButton('Школа · Уроки и дневник',()=>{townHall.close();lessonMenu();el('classroom').showModal()});
  const trips=document.createElement('div');trips.className='schoolTrips';townOptions.before(trips);
  for(const v of studyHouses){
-  const btn=townButton((v.short||v.name)+' · '+gradeTitle(v),()=>rideTo(v),trips);
+  const btn=townButton(v.sign+'   ·   '+(v.short||v.name)+' · '+gradeTitle(v),()=>rideTo(v),trips);
   btn.dataset.subject=v.id;btn.style.background=v.color;
  }
  courses.forEach(([name],i)=>{
@@ -10525,7 +10733,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   furniture:['house','Как поставить дверь, окно и кровать','стекло песок мебель сон кровать 1×2 шерсть дверь поворот','planOpen',
    'На верстаке сделай дверь из шести досок. Для стекла собери песок за домом и переплавь его с углём в печке.',
    'Для кровати положи на верстаке три шерсти над тремя досками. В «Стройке» оставь две соседние клетки и поверни кровать кнопкой ↻.',
-   'Подойди к двери или кровати и нажми «Действие» (E), чтобы открыть дверь или поспать до утра.'],
+   'Открывай дверь и ложись спать кнопкой «Действие» (E). Если ты один в мире, ночью проснёшься утром. С друзьями сон вернёт здоровье и сытость, а время пойдёт как обычно.'],
   bench:['craft','Как сделать и поставить верстак','личный крафт сделать крафтить рецепт верстак доски создать','invOpen',
    'Собери четыре доски. Нажми «Инвентарь» (I) → «Личный крафт» → «Верстак».',
    'Нажми «По образцу», чтобы заполнить квадрат 2 × 2, затем «Скрафтить». Проверь счётчики материалов, если чего-то не хватает.',
@@ -10617,7 +10825,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'В Доме заданий у двери нажми на книгу или подойди к столу и выбери «Читать книгу». Там есть план убежища и рецепт меча.',
    'До темноты окружи пол стенами. Закрой дверь. Пауки ходят только по земле и могут войти через открытый проход.',
    'Сделай лук и стрелы на верстаке. Повернись к видимому монстру и нажми «Стрелять» (Y). Для удара на близком расстоянии нажми на цель.',
-   'Чтобы дождаться утра, подойди к кровати и нажми «Действие».'],
+   'День длится 12 минут, ночь — 8. У кровати нажми «Действие». Если играешь один, ночь пройдёт сразу.'],
   cameras:['survival','Как переключать камеры леса','камеры леса компьютер опушка тропа дальний лес поворот зум','computer',
    'На первом этаже Дома заданий открой «Меню» → «Камеры леса» или нажми C.',
    'Нажимай «Опушка», «Тропа» или «Дальний лес». Выбранный вид подсвечен золотым. На карте тропы можно нажать на номер камеры или открыть карту мира.',
