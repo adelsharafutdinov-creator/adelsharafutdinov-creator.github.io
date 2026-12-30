@@ -15,9 +15,12 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 </style><main><header><h1><svg class="statIcon" aria-hidden="true" viewBox="0 0 24 24"><path fill="#dca056" d="M10 15h4v8h-4z"/><path fill="#72cd97" d="M12 1 4 11h4L2 19h20l-6-8h4Z"/></svg> Лесной дом</h1><span id="clock">День 1</span></header>
 <div class="hud"><div>❤️ <span id="hp">100</span> / 100<div class="bar"><i id="life" style="width:100%"></i></div></div><div><svg class="statIcon" role="img" aria-label="Аптечки" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="16" rx="4" fill="#ec7763"/><path stroke="#fff9e2" stroke-width="3" d="M12 8v10m-5-5h10"/><path stroke="#ec7763" fill="none" stroke-width="2" d="M8 6V3h8v3"/></svg> <span id="med">1</span></div><div><svg class="statIcon" role="img" aria-label="Брёвна" viewBox="0 0 24 24"><path fill="#b46f40" d="M3 11 14 2Q23 1 22 11L11 21Z"/><circle cx="7.5" cy="16" r="6" fill="#ffd896"/><circle cx="7.5" cy="16" r="3" stroke="#bc784b" fill="none"/></svg> <span id="wood">0</span></div><div><svg class="statIcon" role="img" aria-label="Еда" viewBox="0 0 24 24"><path fill="#a2cde1" d="M1 10h22q-2 12-11 12T1 10"/><ellipse cx="12" cy="10" rx="11" ry="3" fill="#ffb751"/><path stroke="#fff4e1" fill="none" stroke-width="2" d="M9 7 8 3m7 4 1-5"/></svg> <span id="food">3</span></div><div title="Плоды"><svg class="statIcon" role="img" aria-label="Плоды" viewBox="0 0 24 24"><path fill="#f97368" d="M12 7C-4 0 2 26 12 21 22 26 28 0 12 7"/><path fill="#a5da79" d="M12 7Q11 0 20 1Q18 7 12 7"/></svg> <span id="fruit">0</span></div><div title="Семена"><svg class="statIcon" role="img" aria-label="Семена" viewBox="0 0 24 24"><path fill="#94d17d" d="M11 20v-6Q1 14 1 4Q11 4 12 11Q12 2 23 2Q23 12 13 12V20Z"/><path fill="#d5aa74" d="M3 22q9-10 18 0Z"/></svg> <span id="seeds">3</span></div><div><svg class="statIcon" role="img" aria-label="Мясо" viewBox="0 0 24 24"><path fill="#e86b60" stroke="#ffd1a5" stroke-width="2" d="M3 12Q8 1 16 3C27 7 20 18 16 17Q-1 27 3 12Z"/><circle cx="15" cy="10" r="3" fill="#ffe9cc"/></svg> <span id="meat">0</span></div><div><svg class="statIcon" role="img" aria-label="Монеты" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc650" stroke="#ffe5a1" stroke-width="2"/><path fill="#c47b14" d="m12 5 5 7-5 7-5-7Z"/></svg> <span id="coins">0</span></div><div><svg aria-hidden="true" class="statIcon" viewBox="0 0 24 24"><path fill="#65c7ff" d="M1 9 6 3H18L23 9 12 22Z"/><path fill="#b2ecff" d="M1 9h22L12 3Z"/><path fill="#4385cd" d="M7 9h10l-5 13Z"/></svg> Шахта <span id="mineDiamonds">0</span></div><div id="pet">Нет спутника</div></div>
 <div id="stage"><canvas id="game" width="1000" height="580" tabindex="0"></canvas><div id="pauseScreen" hidden role="status">Ⅱ Игра на паузе<br><small>Нажми «Продолжить», чтобы вернуться.</small></div><div class="note" id="msg"></div></div>
-<dialog id="journal" style="background:#12333a;color:#fff;border:1px solid #639897;border-radius:16px;width:min(410px,84vw);max-height:76dvh">
-<form method="dialog"><button style="float:right">Назад</button></form>
-<h2>Первые шаги</h2><p>Обживись в лесу и найди деревню. Задания можно выполнять в любом порядке. За каждое получишь одну монету.</p>
+<dialog id="journal" aria-label="Дом заданий">
+<header><b>Дом заданий</b><form method="dialog"><button>× Закрыть</button></form></header>
+<section id="rankCard"><div><small id="rankName"></small><h2 id="rankTitle"></h2></div><b id="rankStars"></b><progress id="rankMeter"></progress></section>
+<section id="questFocus"><small>Следующее задание</small><h3></h3><p></p><button id="questGo"></button></section>
+<nav><button id="questBook">Книга</button><button id="questMap">Карта мира</button><button id="questHelp">Как играть</button></nav>
+<p class="questInfo">Выполняй в любом порядке. За каждое задание получишь монету и звезду рейтинга.</p>
 <div id="missions"></div></dialog>
 <div class="controls"><button id="objective" hidden></button><button id="pauseBtn" type="button" aria-pressed="false">Ⅱ Пауза · P</button><button id="mapBtn">Карта · M</button><button id="act">Действие · E</button><button id="heal">Аптечка · H</button><button id="build">Ремонт · R</button><button id="computer">Компьютер · C</button><button id="cook">Готовить · F</button><button id="shop">Магазин · B</button><button id="levelView">Выровнять вид · 0</button><button id="reset">Новая игра</button></div>
 
@@ -36,6 +39,37 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 #classroom h2{margin-top:5px}
 </style>
 <style>
+#journal{border:1px solid #6b9785;border-radius:20px;background:#102f2d;color:#fff4d6;width:min(470px,94vw);max-height:92dvh;overflow:auto;padding:0 14px 14px;box-sizing:border-box;font:16px/1.35 system-ui}
+#journal::backdrop{background:#071911bf}
+#journal header,#journal nav,#mapLodge{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#journal header{justify-content:space-between;background:#102f2d;position:sticky;top:0;padding:10px 0;font-size:20px;z-index:1}
+#journal form{margin:0}
+#journal button,#mapLodge button,#neighbours button{font:700 14px/1.2 system-ui;background:#2c574c;border:1px solid #608c7b;border-radius:11px;padding:8px;color:#ffefcd;min-height:44px}
+#journal header button{background:#963f31;border-color:#e3a288}
+#journal nav button{flex:1}
+#rankCard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:14px;background:linear-gradient(115deg,#23574c,#183e36);border:1px solid #648c73;border-radius:15px}
+#rankCard h2,#questFocus h3{margin:2px 0;font-size:20px}
+#rankName{overflow-wrap:anywhere}
+#rankStars{font-size:19px;color:#ffdc87}
+#rankMeter{grid-column:1/-1;width:100%;height:12px;accent-color:#ffd17e}
+#rankMeter::-webkit-progress-bar{background:#102e2a;border-radius:8px}
+#rankMeter::-webkit-progress-value{background:#ffcf74;border-radius:8px}
+#questFocus{padding:14px;margin:10px 0;border-radius:15px;background:#ffedc8;color:#403123}
+#questFocus small{color:#894428;font-weight:750}
+#questFocus p,#missions p{margin:6px 0}
+#questFocus button{margin-top:5px;width:100%;background:#175449}
+#missions p{font-size:14px;border-top:1px solid #416458;padding:8px 0;color:#e3ecdc}
+#missions strong{font-size:16px}
+#journal .questInfo,#neighbours p{font-size:14px;color:#c3dfcf}
+#mapLodge{background:#163b31;border:1px solid #829669;border-radius:13px;margin:8px 0;padding:8px}
+#mapLodge div{flex:auto;color:#ffda8b}
+#mapLodge small{display:block;color:#ffeed3}
+#mapLodge button[hidden]{display:none}
+#mapLodge #walkHome{background:#ffce81;color:#422c17}
+#neighbours{background:#1b332a;margin:8px 0;padding:0 10px;border-radius:12px}
+#neighbours summary{font-weight:bold;cursor:pointer;line-height:44px}
+#neighbours div{display:flex;gap:6px;flex-wrap:wrap}
+#neighbours p{padding:5px 0 12px}
 #tripList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}
 #tripList button{padding:9px 4px;line-height:1.3;background:#18382f;color:#f8eaca;border:1px solid #61806b;font-size:15px}
 #tripList small{display:block;color:#b8d7bf;font-weight:500;font-size:13px;margin-top:3px}
@@ -141,7 +175,7 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
  <p id="townStatus" role="status"></p><div id="townOptions"></div>
 </dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
-<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><p id="marketNote" hidden>«За лесом — Деревня торговли. Загляни за прилавки, посмотри, как живут соседи. У праздничного стола тебя ждёт Мила». <b>Лесник</b></p><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><div class="feedHead"><b>Камеры леса</b><button id="mc">✕ Закрыть</button></div> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
+<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><p id="marketNote" hidden>«За лесом — Деревня торговли. Загляни за прилавки, посмотри, как живут соседи. У праздничного стола тебя ждёт Мила». <b>Лесник</b></p><section id="mapLodge"><div><b>Дом заданий</b><small id="lodgeDistance"></small></div><button id="walkHome">Проложить путь</button><button id="mapTasks">Задания</button></section><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><div class="feedHead"><b>Камеры леса</b><button id="mc">✕ Закрыть</button></div> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false,bout=null;
 addEventListener('keydown',e=>{
@@ -282,7 +316,7 @@ for(let i=0;i<85;i++)for(let j=0;j<64;j++){
 trees.push({x:600,y:740,cut:false,height:145,seed:12},{x:840,y:580,cut:false,height:160,seed:13});
 
 for(let i=0;i<90;i++)shadows.push({x:900+rand(i+700)*15000,y:rand(i+900)*11900,type:['🧟','🕷️','🐺'][i%3]});
-supplies=[{x:920,y:520,count:2},{x:1450,y:900,count:3},{x:2200,y:1300,count:2}];say('На первом этаже найди «Записки лесника». Нажми на книгу.');}
+supplies=[{x:920,y:520,count:2},{x:1450,y:900,count:3},{x:2200,y:1300,count:2}];say('Дом заданий · нажми на книгу у двери или на карту на стене напротив.');}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function nearHouse(){return p.x>130&&p.x<800&&p.y>90&&p.y<650}
 function act(){if(s.hp<=0)return;if(window.houseAction&&window.houseAction())return;let a=animals.find(a=>!a.tamed&&dist(a,p)<95);if(a){if(s.food<1)return say('Нужно угощение.');s.food--;a.tamed=true;pet=a;s.coins+=2;el('pet').textContent=a.type+' Спутник';return say('Зверь подружился с тобой и подарил 2 монеты! Он пойдёт рядом.')}
@@ -314,6 +348,9 @@ function house(){if(upstairs){rect(190,150,560,420,'#473528');rect(205,165,530,3
 for(let y=170;y<550;y+=22){rect(204,y,532,2,'#754a30');for(let x=210+(y%3)*36;x<735;x+=100)rect(x,y,2,20,'#805234')}
 rect(206,168,525,12,'#ba8552');rect(206,180,12,365,'#b37a48');rect(725,180,12,365,'#b37a48');rect(206,540,530,15,'#b37a48');
 if(s.repair<1){rect(190,238,23,55,'#30482e');rect(726,350,25,65,'#30482e')}
+for(const [x,title] of [[400,'Карта'],[516,'Задания']]){
+ rect(x-52,166,104,36,'#ffce87');rect(x-49,169,98,30,'#16453f');label(title,x,190,16);
+}
 rect(442,538,80,22,'#604027');rect(450,547,64,16,'#a8794e');label('Выход',482,590,17);
 for(const desk of readingDesks){
  if(!deskVisible(desk))continue;
@@ -322,7 +359,7 @@ for(const desk of readingDesks){
  rect(x-47,y-19,94,38,'#13534b');label('Книга',x,y+6,18);
 }
 rect(589,205,100,122,'#67432c');for(let y=210;y<325;y+=15)rect(593,y,92,5,'#c89459');label('Лестница',640,344,15);
-label('Первый этаж',470,205,21);if(s.level)label('★ Улучшен · '+s.level,470,235,16);
+label('Дом заданий',470,235,21);if(s.level)label('★ Улучшен · '+s.level,470,260,16);
 if(s.repair)label('Ремонт '+s.repair,470,510,15)}
 function tree(a){if(a.cut){circle(a.x,a.y,12,'#986b42');circle(a.x,a.y,7,'#c49b63');return}
 if(a.garden){const h=Math.min(1,a.height/110);g.save();g.translate(a.x,a.y);g.scale(h,h);rect(-5,-8,10,21,'#94532f');
@@ -361,7 +398,7 @@ el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k o
 
 const points=[[950,430],[1600,850],[2350,1450]];
 function drawFeed(){if(el('monitor').hidden)return;if(window.computerMap){mapDraw();let screen=el('feed').getContext('2d');screen.clearRect(0,0,600,280);screen.drawImage(mapCanvas,0,0,600,280);return;}let q=el('feed').getContext('2d'),[x,y]=points[cam];q.fillStyle='#39563b';q.fillRect(0,0,600,280);for(let a of trees){let X=a.x-x+300,Y=a.y-y+140;if(X<0||X>600||Y<0||Y>280||a.cut)continue;q.fillStyle='#64452d';q.fillRect(X-4,Y,8,18);q.fillStyle='#527b4a';q.beginPath();q.arc(X,Y-8,20,0,7);q.fill()}for(let a of [...animals,p]){let X=a.x-x+300,Y=a.y-y+140;q.font='26px system-ui';q.fillText(a.type||'●',X,Y)}q.fillStyle='#fff0c9';q.font='15px system-ui';q.fillText('● Камера '+(cam+1),12,22)}
-function computer(){if(!nearHouse()||upstairs)return say('Камеры доступны на первом этаже лесного дома.');el('monitor').hidden=false;drawFeed()}
+function computer(){if(!nearHouse()||upstairs)return say('Камеры доступны на первом этаже Дома заданий.');el('monitor').hidden=false;drawFeed()}
 function cook(){if(!nearHouse()&&chapter!==2&&!stationsPlaced.some(a=>a.type==="furnace"&&dist(a,p)<65))return say('Готовить можно дома или в деревне.');if(s.meat<1)return say('Найди ящики с мясом в лесу.');s.meat--;s.food++;say('Ты приготовил порцию мяса. Угощение добавлено в запас.')}
 el('computer').onclick=computer;el('cook').onclick=cook;el('mc').onclick=()=>el('monitor').hidden=true;document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{cam=+b.dataset.cam;drawFeed()});setInterval(()=>drawFeed(),100);
 reset();addEventListener('DOMContentLoaded',()=>requestAnimationFrame(safeFrame),{once:true});
@@ -1298,6 +1335,7 @@ if(quality&&Math.hypot(p.x-470,p.y-360)<620){
  }
 }
 for(const desk of readingDesks)if(deskVisible(desk))drawReadingDesk(face,box,desk,quality);
+drawLodgePanels(face,box);
 
 if(typeof doorSwing!=='undefined'){
  let a=doorSwing*Math.PI/2,dx=Math.cos(a),dy=Math.sin(a),point=(u,v,z)=>[440+u*dx-v*dy,564+u*dy+v*dx,z];
@@ -1546,7 +1584,7 @@ for(let v of visitors){
 };
 
 const mapPanel=el('mapPanel'),mapCanvas=el('mapCanvas'),mg=mapCanvas.getContext('2d');
-const stations=[{name:'Дом',x:480,y:610},{name:'Опушка',x:950,y:430},{name:'Тропа',x:1600,y:850},{name:'Дальний лес',x:2350,y:1450}];
+const stations=[{name:'Дом заданий',x:480,y:610},{name:'Опушка',x:950,y:430},{name:'Тропа',x:1600,y:850},{name:'Дальний лес',x:2350,y:1450}];
 let destination=0;
 function mapDraw(){
  const sx=720/3200,sy=440/2100;
@@ -1740,7 +1778,7 @@ function paintInventory(){
  }
  if(invPage==='furnace'){
   const glassNote=document.createElement('p');invBody.append(glassNote);
-  glassNote.textContent='Песок ищи за дверью стартового дома. Уголь добывай в шахте или в лесу.';
+  glassNote.textContent='Песок ищи за дверью Дома заданий. Уголь добывай в шахте или в лесу.';
   button('Стекло · 1 песок + 1 уголь',()=>{
    if(!stationsPlaced.some(a=>a.type==='furnace'&&dist(a,p)<65)){glassNote.textContent='Подойди к печке.';return}
    if(farm.sand<1||inv.coal<1){glassNote.textContent='Нужны 1 песок и 1 уголь.';return}
@@ -3166,9 +3204,10 @@ mapCanvas.onclick=e=>{
  const b=mapCanvas.getBoundingClientRect();
  const x=(e.clientX-b.left)/b.width*(worldMapView?16000:3200);
  const y=(e.clientY-b.top)/b.height*(worldMapView?12000:2100);
+ if(!worldMapView&&Math.hypot(x-480,y-370)<100){chooseTown(homeTrip);return}
  if(!worldMapView){
   const i=stations.findIndex(v=>Math.hypot(x-v.x,y-v.y)<100);
-  if(i>=0){chooseStation(i);return}
+  if(i>=0){if(i===0)chooseTown(homeTrip);else chooseStation(i);return}
  }
  if(worldMapView&&x*720/16000<=161&&y*440/12000<34){setMapWaypoint(480,370);return}
  const town=worldMapView&&towns.find(v=>{
@@ -3176,7 +3215,11 @@ mapCanvas.onclick=e=>{
   const left=townLabelLeft(v.x*720/16000);
   return Math.hypot(dx,dy)<28||(dy>=-46&&dy<=-18&&x*720/16000>=left&&x*720/16000<=left+162);
  });
- if(town)chooseTown(town);else setMapWaypoint(x,y);
+ if(town)return chooseTown(town);
+ const u=x*720/(worldMapView?16000:3200),v=y*440/(worldMapView?12000:2100);
+ const pin=lodgePins.find(h=>Math.hypot(u-h.X,v-h.Y)<17||u>=h.left&&u<=h.left+177&&v>=h.labelY&&v<=h.labelY+30);
+ if(pin)return el('neighbours').querySelector('div').children[pin.index].click();
+ setMapWaypoint(x,y);
 };
 const towns=[
  {id:'fight',name:'Деревня боёв',short:'Арена',x:5700,y:3040,color:'#ffa48b',activity:'Поединки',land:205},
@@ -3197,10 +3240,12 @@ function townAtPlayer(){
  return townSquare(p.x,p.y)||(dist(p,towns[1])<155?towns[1]:undefined);
 }
 function townLabelLeft(x){return Math.round(Math.max(4,Math.min(x-80,554)))}
-function townMarkers(sx,sy){
+function lodgeMarker(){
  mg.fillStyle='#ffde99';mg.beginPath();mg.roundRect(32,5,129,28,8);mg.fill();
- mg.fillStyle='#17362d';mg.textAlign='center';mg.font='bold 16px system-ui';mg.fillText('Дом Раяна',97,25);
+ mg.fillStyle='#17362d';mg.textAlign='center';mg.font='bold 16px system-ui';mg.fillText('Дом заданий',97,25);
  mg.fillStyle='#ffde99';mg.fillRect(17,15,10,9);mg.beginPath();mg.moveTo(13,15);mg.lineTo(22,7);mg.lineTo(31,15);mg.fill();
+}
+function townMarkers(sx,sy){
  for(const town of towns){
   const x=town.x*sx,y=town.y*sy;
   const left=townLabelLeft(x);
@@ -3220,7 +3265,7 @@ function chooseTown(town){
  worldMapView=true;el('worldMapBtn').textContent='Ближняя карта';
  setMapWaypoint(town.x,town.y);
 }
-const homeTrip={x:480,y:370,land:0,short:'Дом Раяна'};
+const homeTrip={x:480,y:370,land:0,short:'Дом заданий'};
 function routeTown(){
  if(!mapWaypoint)return null;
  return [homeTrip,...towns].find(v=>v.x===mapWaypoint.x&&v.y===mapWaypoint.y);
@@ -3248,7 +3293,7 @@ function rideTo(town,arenaTrip=false){
  angle=town.id==='study'?Math.atan2(10812-p.y,15142-p.x):-Math.PI/2;window.viewPitch=town.id==='study'?.225:town.style!=null?.22:0;worldZoom=town.id==='study'?.67:town.style!=null?.76:1;window.walkAngle=angle;
  routeOn=false;mapWaypoint=null;followedFriend=null;el('mapPanel').hidden=true;
  paintRoute();refreshVisit();saveForestRun();
- say(town.id?town.name+' · нажми «Действие» или E.':'Ты снова дома.');
+ say(town.id?town.name+' · нажми «Действие» или E.':'Дом заданий · на стене карта и твой рейтинг.');
 }
 el('ride').onclick=()=>rideTo(routeTown());
 el('rideHome').onclick=()=>rideTo(homeTrip);
@@ -3569,7 +3614,7 @@ function takeSurvivalHit(source,damage=10){
  const points=Math.max(1,Math.ceil(Math.min(30,Number.isFinite(damage)?damage:10)*(s.trade==='guard' ? .7 : 1)));
  lastSurvivalHit=t;s.hp=Math.max(0,s.hp-points);regenClock=0;
  if(!s.hp){
-  const area=towns.find(v=>dist(v,p)<550)?.name||(nearHouse()?'Лесной дом':'Лес');
+  const area=towns.find(v=>dist(v,p)<550)?.name||(nearHouse()?'Дом заданий':'Лес');
   const cause=source?.playerHit?'другой игрок':source?.enemy?'стрела скелета':spiders.includes(source)?'паук':source?.skeleton?'скелет':'зомби';
   s.defeat='Место гибели — '+area+' ('+Math.round(p.x)+', '+Math.round(p.y)+'). Последний удар — '+cause+'.';
  }
@@ -4958,8 +5003,8 @@ async function enterWorld(code){
     w.arrival={x:p.x,y:p.y,until:performance.now()+3500};
     // Keep the doorway and the journal in view together on a first visit.
     if(singleWorld){
-     angle=window.walkAngle=Math.PI/2-.32;window.viewPitch=-.045;
-     if(c.clientWidth<c.clientHeight)worldZoom=.74;
+     angle=window.walkAngle=Math.PI/2-.245;window.viewPitch=-.045;
+     if(c.clientWidth<c.clientHeight)worldZoom=.65;
     }
    }
    for(let i=fields.length-1;i>=0;i--)if(fields[i].garden)fields.splice(i,1);
@@ -5570,7 +5615,7 @@ const workshopBeforeBuiltHouse=drawWorkshop;
 drawWorkshop=function(face){workshopBeforeBuiltHouse(face);drawBuiltHouse(face);drawCustomHouse(face)};
 const drawMapBeforePlayerHouse=mapDraw;
 mapDraw=function(){
- drawMapBeforePlayerHouse();markHomes();drawFriends();if(!playerHouse)return;
+ drawMapBeforePlayerHouse();markHomes();drawFriends();drawLodgeMap();if(!playerHouse)return;
  const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100,x=(playerHouse.x+110)*sx,y=(playerHouse.y+90)*sy;
  if(x<0||x>720||y<0||y>440)return;
  mg.fillStyle='#b98551';mg.fillRect(x-7,y-7,14,14);mg.strokeStyle='#f6d69d';mg.lineWidth=2;mg.strokeRect(x-8,y-8,16,16);mg.fillStyle='#fff0c9';mg.font='bold 13px system-ui';mg.textAlign='left';mg.fillText('Твой дом',x+11,y-7);
@@ -6968,7 +7013,7 @@ function makeMuralBuilding(id,x,y,w,h,floors,name){
  }
  return house;
 }
-const muralBuildings=[makeMuralBuilding(0,190,150,560,420,2,'Лесной дом')];
+const muralBuildings=[makeMuralBuilding(0,190,150,560,420,2,'Дом заданий')];
 for(const h of villageHomes)muralBuildings[h.style+1]=makeMuralBuilding(h.style+1,h.x,h.y,h.w,h.h,h.floors,h.style===6?'Школа':h.style===7?'Институт':h.style===1?'Университет':'Дом №'+(h.style+1));
 function fixedRows(){
  const rows=[];
@@ -8050,15 +8095,241 @@ setInterval(()=>{
  for(const a of trees)if(!a.cut&&a.grownAt!=null){a.grownAt-=elapsed;growing=true}
  if(growing){growPines();refreshGarden();paintLot()}
 },500);
+// The lodge reads the player's own mission flags and the shared project journal.
+function inLodge(){return !mineOpen&&p.x>202&&p.x<738&&p.y>162&&p.y<558}
+// Walk around the lodge instead of directing players through its north wall.
+function lodgeApproach(){
+ const side=p.x<480?145:795;
+ if(p.y<125&&p.x>158&&p.x<782)return {x:side,y:108};
+ if(p.y<598&&(p.x<190||p.x>750||p.y<150))return {x:side,y:622};
+ if(Math.abs(p.x-480)>32)return {x:480,y:614};
+ return homeTrip;
+}
+function lodgeRank(){
+ const stars=missions.filter(([id])=>s.missions?.[id]).length;
+ const title=['Новичок','Следопыт','Исследователь','Хранитель леса','Мастер леса'][Math.floor(stars/3)];
+ return {stars,title};
+}
+function lodgeErrand(){
+ const town=towns[(s.lodgeVisits||0)%towns.length];
+ return ['Дозор · '+town.name,'На площади нажми на кнопку деревни или E. Пройдено остановок · '+(s.lodgeVisits||0),town];
+}
+function lodgeVisit(v){
+ if(s.missions&&lodgeErrand()[2]===v&&missions.every(([id])=>s.missions[id])){
+  s.lodgeVisits=(s.lodgeVisits||0)+1;saveForestRun();
+  say('Дозор выполнен! Дальше — '+lodgeErrand()[2].name+'.');
+ }
+}
+function lodgeNext(){
+ const next=missions.find(([key])=>!s.missions?.[key]);
+ if(!next)return lodgeErrand();
+ const [id,title,hint]=next;
+ const target={study:towns[1],arena:towns[0],village:towns[2],lostPet:towns[2]}[id];
+ const step=id==='lostPet'&&petStages[petStage()];
+ return [title,step?step[1]:hint,target];
+}
+function openLodgePanel(which){
+ releaseWorldInput();
+ if(which==='map'){
+  worldMapView=true;
+  if(mapPanel.hidden)mapToggle();
+  el('mapCard').scrollTop=0;
+ }else el('objective').click();
+}
+function updateJournal(){
+ const {stars,title}=lodgeRank(),[name,hint,town]=lodgeNext();
+ el('rankName').textContent=(hero?.name||'Игрок')+' · Личный рейтинг';
+ el('rankStars').textContent='★ '+stars+' / '+missions.length;
+ el('rankTitle').textContent=title;
+ el('rankMeter').max=missions.length;el('rankMeter').value=stars;
+ el('questFocus').querySelector('h3').textContent=name;
+ el('questFocus').querySelector('p').textContent=hint;
+ el('questGo').textContent=town?'На карте · '+town.name:'К игре';
+ el('questGo').onclick=()=>{
+  el('journal').close();
+  if(town){chooseTown(town);openLodgePanel('map')}
+  else say(hint);
+ };
+}
+el('questMap').onclick=()=>{el('journal').close();openLodgePanel('map')};
+el('questBook').onclick=()=>{el('journal').close();openSurvivalBook()};
+el('questHelp').onclick=()=>window.forestHelp();
+el('mapTasks').onclick=()=>{mapToggle();openLodgePanel('rank')};
+el('walkHome').onclick=()=>{
+ setMapWaypoint(homeTrip.x,homeTrip.y);mapToggle();
+ say('Дом заданий · иди по стрелке на мини-карте. Вход со стороны тропы.');
+};
+el('tripActions').insertAdjacentHTML('afterend','<details id="neighbours"><summary>Дома игроков</summary><div></div><p>Чтобы отметить дом, встань рядом с ним и открой «Мир друзей» → «Дневник» → «Показать достижение» → «Мой дом».</p></details>');
+// A wall alone has no author. Use only locations players have shared.
+function sharedHomes(){
+ const board=world?.cargo?.friends;
+ if(!board)return [];
+ const result=[];
+ function add(by,i,j){
+  const profile=board.profiles.find(v=>v.id===by);
+  if(!profile||result.some(h=>h.by===by&&Math.abs(h.i-i)<=5&&Math.abs(h.j-j)<=4))return;
+  for(let u=i-5;u<=i+5;u++)for(let v=j-4;v<=j+4;v++){
+   const cell=atTile(u,v);
+   if(cell&&(cell.floor||cell.part||cell.roof)){
+    result.push({by,i,j,name:'Дом · '+profile.name,x:midCell(i),y:midCell(j)});
+    return;
+   }
+  }
+ }
+ for(const plan of board.plans)if(plan.done){
+  const profile=board.profiles.find(v=>v.id===plan.by);
+  if(profile)result.push({by:plan.by,i:plan.i,j:plan.j,name:(plan.done<plan.parts.length?'Стройка · ':'Дом · ')+profile.name,x:midCell(plan.i),y:midCell(plan.j)});
+ }
+ for(const post of board.feed)if(post.type==='show'&&post.topic==='home')add(post.by,post.x,post.y);
+ return result;
+}
+let lodgePins=[];
+function drawLodgeMap(){
+ const sx=worldMapView?720/16000:720/3200,sy=worldMapView?440/12000:440/2100;
+ const spots=sharedHomes(),list=el('neighbours'),body=list.querySelector('div');
+ const key=JSON.stringify(spots.map(h=>[h.name,h.i,h.j]));
+ if(body.dataset.key!==key){
+  body.dataset.key=key;body.replaceChildren();
+  list.querySelector('summary').textContent='Дома игроков · '+spots.length;
+  spots.forEach(({name,x,y},i)=>{
+   const b=document.createElement('button');
+   b.textContent=(i+1)+' · '+name;
+   b.onclick=()=>{setMapWaypoint(x,y);mapToggle();say(name+' · следуй за стрелкой на мини-карте.')};
+   body.append(b);
+  });
+ }
+ el('walkHome').hidden=inLodge();
+ el('lodgeDistance').textContent=inLodge()?'Ты здесь':Math.round(dist(p,homeTrip)/40)+' м от тебя';
+ mg.save();
+ if(mapWaypoint){
+  mg.strokeStyle='#ffdc78';mg.lineWidth=3;mg.setLineDash([6,6]);
+  mg.beginPath();mg.moveTo(p.x*sx,p.y*sy);mg.lineTo(mapWaypoint.x*sx,mapWaypoint.y*sy);mg.stroke();mg.setLineDash([]);
+ }
+ const occupied=[];
+ lodgePins=[];
+ spots.forEach((v,i)=>{
+  const x=v.x*sx,y=v.y*sy;
+  if(x>720||y>440)return;
+  const X=Math.max(15,Math.min(705,x)),Y=Math.max(worldMapView?52:16,Math.min(424,y));
+  if(occupied.some(a=>Math.hypot(X-a.x,Y-a.y)<27))return;
+  occupied.push({x:X,y:Y});
+  // Fit the name around village captions, especially for neighbours of the lodge.
+  const pin={X,Y,index:i};
+  const left=Math.max(4,Math.min(539,X-88));
+  const labelY=[Y+16,Y-48,Y+76,Y-90].find(top=>
+   top>35&&top<=408&&lodgePins.every(h=>h.labelY===undefined||Math.abs(h.labelY-top)>31||Math.abs(h.left-left)>178)&&
+   (!worldMapView||towns.every(town=>top>town.y*sy+14||top+30<town.y*sy-46||
+    left+177<townLabelLeft(town.x*sx)||left>townLabelLeft(town.x*sx)+162)));
+  if(labelY!==undefined){
+   mg.strokeStyle='#ffdeae';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(X,Y);mg.lineTo(X,labelY+16);mg.stroke();
+   mg.fillStyle='#153a30';mg.beginPath();mg.roundRect(left,labelY,177,30,7);mg.fill();
+   mg.fillStyle='#fff0bb';mg.textAlign='center';mg.font='bold 18px system-ui';mg.fillText(v.name,left+88,labelY+21,163);
+   Object.assign(pin,{left,labelY});
+  }
+  lodgePins.push(pin);
+  mg.strokeStyle='#fff0bb';mg.lineWidth=2;mg.beginPath();mg.moveTo(x,y);mg.lineTo(X,Y);mg.stroke();
+  mg.fillStyle='#9f473b';mg.beginPath();mg.arc(X,Y,13,0,Math.PI*2);mg.fill();mg.stroke();
+  mg.fillStyle='#fff7e2';mg.textAlign='center';mg.font='bold 17px system-ui';mg.fillText(i+1,X,Y+6);
+ });
+ if(worldMapView)lodgeMarker();
+ else{
+  mg.fillStyle='#ffde99';mg.fillRect(83,56,48,36);
+  mg.fillStyle='#934831';mg.beginPath();mg.moveTo(76,60);mg.lineTo(107,37);mg.lineTo(138,60);mg.fill();
+  mg.fillStyle='#583b29';mg.fillRect(101,72,13,20);
+ }
+ if(p.x*sx<720&&p.y*sy<440){
+  mg.fillStyle='#78ffab';mg.strokeStyle='#102c24';mg.lineWidth=2;
+  mg.beginPath();mg.arc(p.x*sx,p.y*sy,6,0,Math.PI*2);mg.fill();mg.stroke();
+ }
+ mg.restore();
+}
+const lodgePanels=[{x:400,key:'map'},{x:516,key:'rank'}];
+const panelQuad=x=>[[x-54,165,79],[x+54,165,79],[x+54,165,11],[x-54,165,11]];
+function nearLodgePanel(){
+ if(!bookInReach()||p.y>267||p.x<345||p.x>571)return;
+ return p.x<458?'map':'rank';
+}
+const lodgeTextures=new Map();
+function lodgeTexture(key){
+ const rank=key==='rank'?lodgeRank():null,next=rank?lodgeNext()[0]:'';
+ const stamp=rank?rank.stars+'|'+next:key;
+ const cached=lodgeTextures.get(key);
+ if(cached?.stamp===stamp)return cached;
+ const canvas=document.createElement('canvas');canvas.width=480;canvas.height=300;
+ const ctx=canvas.getContext('2d');
+ function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ function triangle(x,y,r,h,color){
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x,y-h);ctx.lineTo(x+r,y);ctx.fill();
+ }
+ function text(str,x,y,size,color,width=440){
+  ctx.textAlign='center';ctx.fillStyle=color;ctx.font='800 '+size+'px system-ui';ctx.fillText(str,x,y,width);
+ }
+ const gold='#ffdc87',cream='#fff0be',ink='#143a35';
+ rect(0,0,480,300,'#633b26');rect(6,6,468,288,gold);rect(10,10,460,280,ink);
+ if(key==='map'){
+  rect(13,62,454,215,'#87a86c');
+  for(let i=0;i<80;i++){
+   const x=24+rand(40+i)*430,y=90+rand(150+i)*182;
+   triangle(x,y,10,23,i%2?'#487956':'#659159');
+  }
+  ctx.strokeStyle='#ffdd95';ctx.lineWidth=9;ctx.lineJoin='round';ctx.beginPath();
+  const townsOnMap=[[65,107,'Дом',ink],[191,156,'Бои','#a44135'],[302,203,'Рынок','#b96124'],[403,232,'Школа','#30678b']];
+  for(const [x,y] of townsOnMap)ctx.lineTo(x,y);
+  ctx.stroke();
+  for(const [x,y,name,color] of townsOnMap){
+   rect(x-17,y-14,34,22,cream);rect(x-5,y-7,10,15,'#855036');triangle(x,y-14,24,20,color);
+   rect(x-48,y+9,96,32,ink);text(name,x,y+34,25,cream,92);
+  }
+  text('КАРТА МИРА',240,49,35,gold);
+ }else if(key==='rank'){
+  const {stars,title}=rank;
+  text('МОЙ РЕЙТИНГ',240,56,36,gold);
+  text(title,240,105,38,cream);
+  for(let i=0;i<missions.length;i++)rect(32+i*35,128,30,17,i<stars?gold:'#48766b');
+  text('★ '+stars+' / '+missions.length,240,191,40,gold);
+  text(next,240,250,32,cream,410);
+ }else{
+  ctx.scale(1,2.7);text('ДОМ ЗАДАНИЙ',240,75,52,gold);
+ }
+ const texture={stamp,texels:new Uint32Array(ctx.getImageData(0,0,480,300).data.buffer)};
+ lodgeTextures.set(key,texture);return texture;
+}
+function drawLodgePanels(face,box){
+ const camera=face.camera;
+ if(camera.y>165&&camera.y<558&&camera.eye<90){
+  for(const {x,key} of lodgePanels){
+   box(x-56,161,9,x+56,164.9,81,'#5d3525');
+   face(panelQuad(x),lodgeTexture(key));
+  }
+ }
+ if(camera.y>570||camera.y<558&&camera.eye<90){
+  const outside=camera.y>570,y=outside?571:557,a=outside?416:530,b=960-a;
+  face([[a,y,89],[b,y,89],[b,y,66],[a,y,66]],lodgeTexture('name'));
+ }
+}
+c.addEventListener('click',e=>{
+ if(e.button!==0||!bookInReach()||startMenuOpen||gamePaused||s.hp<=0||!invPanel.hidden||fieldMode||bout||broadcast)return;
+ const [x,y]=gamePixel(e),camera=window.firstPerson?forestCamera():null;
+ for(const panel of lodgePanels){
+  const hit=camera?camera.y>165&&camera.eye<90&&pointInsidePolygon(x,y,camera.polygon(panelQuad(panel.x).map(camera.cam))):
+   Math.abs(x-500+p.x-panel.x)<=52&&Math.abs(y-290+p.y-184)<=18;
+  if(hit){
+   e.preventDefault();e.stopImmediatePropagation();openLodgePanel(panel.key);return;
+  }
+ }
+},true);
 const missions=[
  ['tree','Сруби дерево','Выйди из дома. Подойди к дереву и нажми «Действие» (E).'],
- ['boards','Сделай доски','Открой инвентарь → Личный крафт → Дом → Стройка. Преврати бревно в четыре доски.'],
+ ['boards','Сделай доски','Нажми «Построить» → «Стройка». Преврати бревно в четыре доски.'],
  ['bench','Сделай верстак','В личном крафте положи четыре доски квадратом и нажми «Скрафтить».'],
+ ['sword','Сделай оружие','Из двух досок сделай палки. Подойди к верстаку и выбери деревянный меч.'],
  ['shelter','Укройся в своём доме','В «Стройке» окружи пол стенами, оставь дверь и покрой пол крышей. Войди и закрой дверь.'],
- ['dawn','Встреть утро','Доживи до второго дня или поспи в кровати.'],
+ ['dawn','Встреть утро','Проведи в лесу полный игровой день и ночь.'],
  ['friend','Приручи зверя','Возьми угощение и нажми «Действие» рядом со зверем.'],
  ['mine','Спустись в шахту','Сделай кирку, выкопай вход вдали от дома и нажми «Действие» у входа.'],
  ['village','Найди деревню','Открой карту, выбери деревню и нажми «Доехать».'],
+ ['study','Пройди первый урок','В школе реши задание главного кампуса или пройди класс в одном из трёх домиков.'],
+ ['arena','Выиграй поединок','В Деревне боёв выйди на сцену и победи первого соперника.'],
  ['lostPet','Найди пропавшего щенка','Отправляйся в Деревню торговли и поговори с Милой у праздничного стола.']
 ];
 function awardMission(id){
@@ -8071,6 +8342,9 @@ function checkMissions(){
  window.refreshForestLesson?.();
  if(s.hp<=0)return;
  if(t>=180)awardMission('dawn');
+ if(crafted.woodSword||crafted.stoneSword||crafted.ironSword||crafted.diamondSword||crafted.spear)awardMission('sword');
+ if(!s.missions?.study&&(s.lessons?.length||s.exams||studyHouses.some(v=>s.studies?.[v.id]?.done)))awardMission('study');
+ if(s.arenaWins)awardMission('arena');
  if(pet)awardMission('friend');
  if(chapter>=2||townAtPlayer())awardMission('village');
  if(!s.missions?.shelter&&atTile(cellOf(p.x),cellOf(p.y))?.roof){
@@ -8083,11 +8357,12 @@ function checkMissions(){
  }
  updateBookTask();
  const next=missions.find(([key])=>!s.missions?.[key]);
- const label=next?'◇ '+next[1]:'✓ Все задания выполнены';
+ const label='Дом заданий · '+(next?next[1]:lodgeErrand()[0]);
  if(el('objective').textContent!==label)el('objective').textContent=label;
  el('objective').hidden=false;
 }
 el('objective').onclick=()=>{
+ updateJournal();
  const list=el('missions');
  list.replaceChildren();
  for(const [id,title,hint] of missions){
@@ -8100,7 +8375,7 @@ el('objective').onclick=()=>{
   list.append(row);
  }
  keys={};
- el('journal').showModal();
+ el('journal').showModal();el('journal').scrollTop=0;
 };
 function chopTree(a){
  if(a.garden&&friendLocked(cellOf(a.x),cellOf(a.y)))return say('Эта ёлка в защищённом проекте.');
@@ -8968,6 +9243,7 @@ function visitTown(){
  const v=visitTarget();
  if(!v||startMenuOpen||gamePaused||townHall.open)return;
  keys={};drag=null;stopField();closeInventory();
+ lodgeVisit(v);
  if(v.style!=null)subjectMenu(v);
  if(v.id==='fight')arenaMenu();
  if(v.id==='study')campusMenu();
@@ -9844,7 +10120,11 @@ function drawReach(){
 }
 const actOutsideSchool=act;
 act=function(){
- if(s.hp>0&&nearBook()&&!nearbyHouseUse())return openSurvivalBook();
+ if(s.hp>0&&bookInReach()&&!nearbyHouseUse()){
+  if(nearBook())return openSurvivalBook();
+  const panel=nearLodgePanel();
+  if(panel)return openLodgePanel(panel);
+ }
  if(s.hp>0&&playerVillageHouse()===school&&p.y<villageFront(school)-55){
   keys={};lessonMenu();el('classroom').showModal();return;
  }
@@ -10125,7 +10405,8 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Нажми «Построить» (N) и выбери «Стройка». Под списком деталей нажми «Бревно → 4 доски».',
    'Если кнопка серая, нужно ещё бревно. В «Прототипе» эта кнопка скрыта.'],
   map:['basics','Как найти дорогу и друзей','карта маршрут метка заблудился деревня игрок тропа куда идти бой арена рынок пир доехать лестница','mapBtn',
-   'Нажми мини-карту вверху справа (M) и выбери деревню. Следуй к жёлтой точке или нажми «Доехать». Кнопка «Домой» вернёт тебя в лесной дом.',
+   'Нажми мини-карту вверху справа (M) и выбери деревню. Следуй к жёлтой точке или нажми «Доехать». Чтобы вернуться в Дом заданий, нажми «Проложить путь» или «Домой».',
+   'На первом этаже Дома заданий нажми на карту слева или на доску достижений справа. Задания можно открыть и через меню.',
    'Выбери друга в списке на карте. Указатель будет следовать за ним, пока он в игре.',
    'Создай героя в начале игры. На арене выбери соперника. Ник и портрет появятся на билборде. В игре у друзей будет 15 секунд, чтобы нажать «К арене». Рейтинг учитывает победы в общем мире.',
    'На сцене двигайся джойстиком или WASD. Нажми на соперника или «Удар». Когда он замахнётся, нажми «Уклон» или правую кнопку мыши.',
@@ -10236,14 +10517,14 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Дома или в деревне нажми «Готовить» (F). Из мяса получится угощение.',
    'Если потерял здоровье, нажми «Аптечка» (H). Аптечки можно купить у дома или заслужить в школе.'],
   protect:['survival','Как пережить ночь и защититься','бой атака зомби паук враги монстры ночь лук стрелы стрельба сон укрытие','planOpen',
-   'В стартовом доме у двери нажми на книгу или подойди к столу и выбери «Читать книгу». Там есть план убежища и рецепт меча.',
+   'В Доме заданий у двери нажми на книгу или подойди к столу и выбери «Читать книгу». Там есть план убежища и рецепт меча.',
    'До темноты окружи пол стенами. Закрой дверь. Пауки ходят только по земле и могут войти через открытый проход.',
    'Сделай лук и стрелы на верстаке. Повернись к видимому монстру и нажми «Стрелять» (Y). Для удара на близком расстоянии нажми на цель.',
    'Чтобы дождаться утра, подойди к кровати и нажми «Действие».'],
   shop:['survival','Где взять монеты и улучшить дом','магазин купить деньги ремонт компьютер камеры алмаз','shop',
    'Открой «Меню» и нажми на название текущего задания. За каждое из восьми заданий полагается одна монета. Ещё монеты дают за уроки.',
-   'Рядом со стартовым домом нажми «Магазин» (B). Здесь продаются аптечки, угощения и улучшения. Один шахтный алмаз стоит пять монет.',
-   'Для ремонта стартового дома нужны три бревна и кнопка «Ремонт» (R). На первом этаже нажми «Компьютер» (C), чтобы посмотреть камеры леса.']
+   'Рядом с Домом заданий нажми «Магазин» (B). Здесь продаются аптечки, угощения и улучшения. Один шахтный алмаз стоит пять монет.',
+   'Для ремонта Дома заданий нужны три бревна и кнопка «Ремонт» (R). На первом этаже нажми «Компьютер» (C), чтобы посмотреть камеры леса.']
  };
  if(singleWorld){
   topics.room.splice(2,4,'мир вместе онлайн пригласить друг вход ссылка','',
@@ -10259,6 +10540,9 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   tree:['tree','walk','Открой дверь и подойди к дереву. Нажми «Действие» (E).'],
   boards:['tree','bench','Открой «Построить» → «Стройка» → «Бревно → 4 доски».'],
   bench:['bench','tools','Открой «Инвентарь» → «Личный крафт» → «Верстак».'],
+  sword:['tools','bench','Сделай палки и собери деревянный меч на верстаке.'],
+  study:['lessons','diary','Пройди урок в главном кампусе или класс в учебном домике.'],
+  arena:['map','protect','В Деревне боёв победи на арене.'],
   shelter:['build','furniture','Поставь стены и крышу над полом. Войди и закрой дверь.'],
   dawn:['protect','food','Укройся до утра или нажми «Действие» рядом с кроватью.'],
   friend:['pets','shop','Возьми угощение и нажми «Действие» возле зверя.'],
@@ -10657,6 +10941,8 @@ main{max-width:none;padding:0}
  function actionLabel(){
   const use=nearbyHouseUse(),field=nearbyField();
   if(!use&&nearBook())return 'Читать книгу';
+  const panel=!use&&nearLodgePanel();
+  if(panel)return panel==='map'?'Карта мира':'Мой рейтинг';
   if(field&&(!use||dist(p,field)<use.d))return !field.planted?'Посеять':t>=field.readyAt?'Собрать':'Грядка';
   if(use)return use.name;
   if(playerHouse&&Math.hypot(p.x-(playerHouse.x+110),p.y-(playerHouse.y+playerHouseHeight))<=82)return playerHouse.open?'Закрыть дверь':'Открыть дверь';
@@ -10854,7 +11140,7 @@ main{max-width:none;padding:0}
   if(document.hidden||startMenuOpen||gamePaused||!mapPanel.hidden)return;
   counts();
   const friend=followedFriend&&remoteFigures.find(a=>a.id===followedFriend);
-  const target=friend||mapWaypoint||(routeOn&&stations[destination]);
+  const target=friend||(routeTown()===homeTrip?lodgeApproach():mapWaypoint)||(routeOn&&stations[destination]);
   const x=v=>90+(v-p.x)/11,y=v=>77+(v-p.y)/11;
   function dot(cx,cy,r,color){
    pen.fillStyle=color;pen.beginPath();pen.arc(cx,cy,r,0,Math.PI*2);pen.fill();
@@ -10894,6 +11180,16 @@ main{max-width:none;padding:0}
   pen.save();pen.translate(90,77);pen.rotate(angle);
   pen.lineWidth=4;pen.strokeStyle='#0f3934';pen.fillStyle='#fff9df';
   pen.beginPath();pen.moveTo(17,0);pen.lineTo(-11,-11);pen.lineTo(-6,0);pen.lineTo(-11,11);pen.closePath();pen.stroke();pen.fill();pen.restore();
+  if(mapWaypoint&&!friend){
+   const toHome=routeTown()===homeTrip,arrived=toHome?inLodge():dist(p,mapWaypoint)<55;
+   if(arrived){mapWaypoint=null;paintRoute();say(toHome?'Ты в Доме заданий.':'Ты у цели.');label='Карта'}
+   else{
+    const goal=target;
+    const turn=Math.atan2(goal.y-p.y,goal.x-p.x)-(window.firstPerson?angle:-Math.PI/2);
+    if(toHome)label=Math.round(dist(p,homeTrip)/40)+' м';
+    label=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(turn*4/Math.PI)+8)%8]+' '+label;
+   }
+  }
   if(tag.textContent!==label)tag.textContent=label;
   map.title='Карта · M'+(target?' · '+(friend?'Друг':routeTown()?.short||'Метка')+' · '+label:'');
  }
