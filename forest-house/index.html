@@ -141,12 +141,22 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
  <p id="townStatus" role="status"></p><div id="townOptions"></div>
 </dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
-<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><b>Камеры леса</b> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <button id="mc">Закрыть</button><canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
+<div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><p id="marketNote" hidden>«За лесом — Деревня торговли. Загляни за прилавки, посмотри, как живут соседи. У праздничного стола тебя ждёт Мила». <b>Лесник</b></p><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div><div id="monitor" hidden class="note"><div class="feedHead"><b>Камеры леса</b><button id="mc">✕ Закрыть</button></div> <button id="computerMapBtn">Карта</button> <button data-cam="0">Опушка</button> <button data-cam="1">Тропа</button> <button data-cam="2">Дальний лес</button> <canvas id="feed" width="600" height="280"></canvas></div><div id="market" hidden class="note"><b>Магазин у дома</b> <button data-buy="med">Аптечка 🪙2</button> <button data-buy="food">Угощение 🪙1</button> <button data-buy="upgrade">Улучшить дом 🪙3</button> <button id="exchangeDiamond">Обменять шахтный алмаз на 5 монет</button> <button id="close">Закрыть</button></div></main>
 <script>
 let gamePaused=false,bout=null;
 addEventListener('keydown',e=>{
  if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey){
   e.stopImmediatePropagation();return;
+ }
+ if(el('survivalBook')?.open){
+  e.stopImmediatePropagation();
+  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){
+   e.preventDefault();if(!e.repeat)turnBookPage(e.code==='ArrowRight'?1:-1);
+  }
+  return;
+ }
+ if(e.code==='Escape'&&!el('monitor').hidden&&!document.querySelector('dialog[open]')){
+  e.preventDefault();e.stopImmediatePropagation();el('mc').click();return;
  }
  if(el('heroMaker')?.open&&!hero&&e.code==='Escape')e.preventDefault();
  if(el('heroMaker')?.open||el('cinema')?.open){e.stopImmediatePropagation();return}
@@ -214,7 +224,7 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
- if(el('heroMaker')?.open||el('cinema')?.open){last=now;requestAnimationFrame(safeFrame);return}
+ if(el('survivalBook')?.open||el('heroMaker')?.open||el('cinema')?.open){last=now;requestAnimationFrame(safeFrame);return}
  if(broadcast){
   last=now;requestAnimationFrame(safeFrame);renderShow();return;
  }
@@ -272,10 +282,10 @@ for(let i=0;i<85;i++)for(let j=0;j<64;j++){
 trees.push({x:600,y:740,cut:false,height:145,seed:12},{x:840,y:580,cut:false,height:160,seed:13});
 
 for(let i=0;i<90;i++)shadows.push({x:900+rand(i+700)*15000,y:rand(i+900)*11900,type:['🧟','🕷️','🐺'][i%3]});
-supplies=[{x:920,y:520,count:2},{x:1450,y:900,count:3},{x:2200,y:1300,count:2}];say('Ты на первом этаже. Иди к двери, затем исследуй лес. Найди зверя и угости его.');}
+supplies=[{x:920,y:520,count:2},{x:1450,y:900,count:3},{x:2200,y:1300,count:2}];say('На первом этаже найди «Записки лесника». Нажми на книгу.');}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function nearHouse(){return p.x>130&&p.x<800&&p.y>90&&p.y<650}
-function act(){if(s.hp<=0)return;if(window.houseAction&&window.houseAction())return;if(dist(p,{x:303,y:235})<65)return computer();let a=animals.find(a=>!a.tamed&&dist(a,p)<95);if(a){if(s.food<1)return say('Нужно угощение.');s.food--;a.tamed=true;pet=a;s.coins+=2;el('pet').textContent=a.type+' Спутник';return say('Зверь подружился с тобой и подарил 2 монеты! Он пойдёт рядом.')}
+function act(){if(s.hp<=0)return;if(window.houseAction&&window.houseAction())return;let a=animals.find(a=>!a.tamed&&dist(a,p)<95);if(a){if(s.food<1)return say('Нужно угощение.');s.food--;a.tamed=true;pet=a;s.coins+=2;el('pet').textContent=a.type+' Спутник';return say('Зверь подружился с тобой и подарил 2 монеты! Он пойдёт рядом.')}
 let supply=supplies.find(a=>!a.taken&&dist(a,p)<75);if(supply){supply.taken=true;s.meat+=supply.count;return say('Найден запас мяса: '+supply.count)}let tr=trees.find(a=>!a.cut&&dist(a,p)<=60);if(tr){return chopTree(tr)}
 if(nearHouse())return say('Дом открыт. Для ремонта нажми R.');say('Подойди ближе к дереву или зверю.')}
 function heal(){if(s.med&&s.hp>0&&s.hp<100){s.med--;s.hp=Math.min(100,s.hp+50);say('Аптечка восстановила силы.')}else say('Аптечка нужна при потере здоровья.')}
@@ -305,7 +315,12 @@ for(let y=170;y<550;y+=22){rect(204,y,532,2,'#754a30');for(let x=210+(y%3)*36;x<
 rect(206,168,525,12,'#ba8552');rect(206,180,12,365,'#b37a48');rect(725,180,12,365,'#b37a48');rect(206,540,530,15,'#b37a48');
 if(s.repair<1){rect(190,238,23,55,'#30482e');rect(726,350,25,65,'#30482e')}
 rect(442,538,80,22,'#604027');rect(450,547,64,16,'#a8794e');label('Выход',482,590,17);
-rect(245,207,116,62,'#684329');rect(251,212,104,48,'#bb8d58');label('Стол',303,245,15);
+for(const desk of readingDesks){
+ if(!deskVisible(desk))continue;
+ const {x,y}=desk;
+ rect(x-58,y-31,116,62,'#684329');rect(x-52,y-26,104,52,'#bb8d58');
+ rect(x-47,y-19,94,38,'#13534b');label('Книга',x,y+6,18);
+}
 rect(589,205,100,122,'#67432c');for(let y=210;y<325;y+=15)rect(593,y,92,5,'#c89459');label('Лестница',640,344,15);
 label('Первый этаж',470,205,21);if(s.level)label('★ Улучшен · '+s.level,470,235,16);
 if(s.repair)label('Ремонт '+s.repair,470,510,15)}
@@ -346,7 +361,7 @@ el('hp').textContent=Math.ceil(s.hp);el('life').style.width=s.hp+'%';for(let k o
 
 const points=[[950,430],[1600,850],[2350,1450]];
 function drawFeed(){if(el('monitor').hidden)return;if(window.computerMap){mapDraw();let screen=el('feed').getContext('2d');screen.clearRect(0,0,600,280);screen.drawImage(mapCanvas,0,0,600,280);return;}let q=el('feed').getContext('2d'),[x,y]=points[cam];q.fillStyle='#39563b';q.fillRect(0,0,600,280);for(let a of trees){let X=a.x-x+300,Y=a.y-y+140;if(X<0||X>600||Y<0||Y>280||a.cut)continue;q.fillStyle='#64452d';q.fillRect(X-4,Y,8,18);q.fillStyle='#527b4a';q.beginPath();q.arc(X,Y-8,20,0,7);q.fill()}for(let a of [...animals,p]){let X=a.x-x+300,Y=a.y-y+140;q.font='26px system-ui';q.fillText(a.type||'●',X,Y)}q.fillStyle='#fff0c9';q.font='15px system-ui';q.fillText('● Камера '+(cam+1),12,22)}
-function computer(){if(!nearHouse()||upstairs)return say('Компьютер стоит на столе на первом этаже.');el('monitor').hidden=false;drawFeed()}
+function computer(){if(!nearHouse()||upstairs)return say('Камеры доступны на первом этаже лесного дома.');el('monitor').hidden=false;drawFeed()}
 function cook(){if(!nearHouse()&&chapter!==2&&!stationsPlaced.some(a=>a.type==="furnace"&&dist(a,p)<65))return say('Готовить можно дома или в деревне.');if(s.meat<1)return say('Найди ящики с мясом в лесу.');s.meat--;s.food++;say('Ты приготовил порцию мяса. Угощение добавлено в запас.')}
 el('computer').onclick=computer;el('cook').onclick=cook;el('mc').onclick=()=>el('monitor').hidden=true;document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{cam=+b.dataset.cam;drawFeed()});setInterval(()=>drawFeed(),100);
 reset();addEventListener('DOMContentLoaded',()=>requestAnimationFrame(safeFrame),{once:true});
@@ -1256,7 +1271,7 @@ for(let z of [0,90]){
  openWall('x',558,12,202,738,z,[250,610],true);
  openWall('y',190,12,160,570,z,[290,435]);
  openWall('y',738,12,160,570,z,[290,435]);
-}box(202,162,85,738,195,90,wood);box(202,195,85,580,335,90,wood);box(700,195,85,738,335,90,wood);box(202,335,85,738,558,90,wood);box(440,558,90,520,570,180,wood);box(245,207,0,360,269,35,wood);box(589,205,0,689,327,8,wood);
+}box(202,162,85,738,195,90,wood);box(202,195,85,580,335,90,wood);box(700,195,85,738,335,90,wood);box(202,335,85,738,558,90,wood);box(440,558,90,520,570,180,wood);box(589,205,0,689,327,8,wood);
 for(let i=0;i<10;i++){
  const y=321-i*14,z=(i+1)*9;
  box(590,y,0,690,y+14,z,['#895133','#74482e',i%2?'#ce935a':'#d99d62']);
@@ -1281,11 +1296,8 @@ if(quality&&Math.hypot(p.x-470,p.y-360)<620){
   for(const h of [top-13,top-4])box(454,342,h,473,361,h+2,'#674331');
   if(night)for(const r of [56,82])face(pineDirections.map(([u,v])=>[463+u*r,352+v*r,z+.4]),'#ffcf642b');
  }
- // Small reading corner on the work table.
- for(let i=0;i<6;i++)box(260+i*7,218,35,266+i*7,232,55+i%3*3,[['#8d443a','#35716c','#396088'][i%3],'#59382a','#f7dda4']);
- box(308,235,35,343,253,36,'#72452e');
- for(const x of [309,326])box(x,236,36,x+16,252,37,'#fff2c5');
 }
+for(const desk of readingDesks)if(deskVisible(desk))drawReadingDesk(face,box,desk,quality);
 
 if(typeof doorSwing!=='undefined'){
  let a=doorSwing*Math.PI/2,dx=Math.cos(a),dy=Math.sin(a),point=(u,v,z)=>[440+u*dx-v*dy,564+u*dy+v*dx,z];
@@ -2755,6 +2767,42 @@ paintInventory=function(){
  section.append(count,craft);invBody.prepend(section);
 };
 </script><script>
+// The book by the entrance and the old reading corner share the same journal.
+const readingDesks=[{x:586,y:508,dir:-1},{x:303,y:238,dir:1}];
+// An older world can have furniture on the same spot. Never cover its controls.
+function deskVisible({x,y}){
+ return !stationsPlaced.some(a=>(a.z||0)<15&&Math.abs(a.x-x)<143&&Math.abs(a.y-y)<116&&
+  stationCells(a).some(([i,j])=>Math.abs(midCell(i)-x)<86&&Math.abs(midCell(j)-y)<59));
+}
+function drawReadingDesk(face,box,{x,y,dir},quality){
+ const timber=['#835235','#643a2b','#be8046'];
+ for(const u of [-48,40])for(const v of [-24,16])box(x+u,y+v,0,x+u+8,y+v+8,31,timber);
+ box(x-58,y-31,30,x+58,y+31,35,timber);
+ const u=x+22;
+ for(let i=0;i<5;i++){
+  const a=u+7*i,b=y-dir*9,h=55+i%3*3;
+  box(a,b-8,35,a+6,b+8,h,[['#9b3e31','#266657','#324e72'][i%3],'#583a2a','#ffdf9c']);
+  if(quality)box(a,b-8.2,h-6,a+6,b+8.2,h-4,'#fdc466');
+ }
+ // A tilted open book, with a binding, lines of ink and a ribbon.
+ function sheet(a,v,b,V,lift,col){
+  const pt=(i,j)=>[x+i,y+dir*j,47-j*.44+lift];
+  face([pt(a,v),pt(b,v),pt(b,V),pt(a,V)],col);
+ }
+ sheet(-38,-17,16,25,0,'#1c493d');
+ for(const left of [-36,-11]){
+  sheet(left,-15,left+24,22,.55,'#ffecb3');
+  sheet(left+4,-10,left+17,-7,1,'#be5938');
+  for(const v of quality?[-3,2,7,12]:[-3,4,11])sheet(left+4,v,left+20,v+1.4,1,'#9b7751');
+ }
+ sheet(-9,-16,-5,27,1.3,'#b33c26');
+}
+function bookInReach(){
+ return !mineOpen&&!upstairs&&(p.z||0)<15&&p.x>202&&p.x<738&&p.y>162&&p.y<558;
+}
+function nearBook(){
+ return bookInReach()&&!closeToDoor()&&readingDesks.some(d=>dist(p,d)<105&&deskVisible(d));
+}
 function closeToDoor(){
  if((p.z||0)>=15)return false;
  return Math.hypot(p.x-480,p.y-564)<120||
@@ -2882,7 +2930,7 @@ function cameraButton(label,action){
 }
 cameraButton('↶ Влево',()=>{cameraAuto[cam]=false;cameraAngles[cam]-=.25;paintCameraControls();drawFeed()});
 cameraButton('Вправо ↷',()=>{cameraAuto[cam]=false;cameraAngles[cam]+=.25;paintCameraControls();drawFeed()});
-cameraButton('＋',()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],-1);drawFeed()});
+cameraButton('+',()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],-1);drawFeed()});
 cameraButton('−',()=>{cameraZoom[cam]=zoomStep(cameraZoom[cam],1);drawFeed()});
 const autoCameraButton=cameraButton('Сбросить вид',()=>{cameraAngles[cam]=0;cameraZoom[cam]=1;drawFeed()});
 function paintCameraControls(){
@@ -3180,6 +3228,8 @@ function routeTown(){
 function paintRoute(){
  el('worldMapBtn').textContent=worldMapView?'Ближняя карта':'Весь лес';
  const target=routeTown();
+ const note=el('marketNote');
+ if(note)note.hidden=target?.id!=='trade'||s.cabinStory!=='market';
  for(const button of el('tripList').children)button.setAttribute('aria-pressed',String(button.dataset.trip===target?.id));
  el('ride').disabled=!target;
  el('ride').textContent=target?'Доехать · '+target.short:'Выбери деревню';
@@ -4879,7 +4929,14 @@ async function enterWorld(code){
   world=w;roomCode=w.code;roomJoined=true;
   if(code){
    resetBeforeForestSave();restorePlan(null);
-   if(!loadPlayer(w))w.arrival={x:p.x,y:p.y,until:performance.now()+3500};
+   if(!loadPlayer(w)){
+    w.arrival={x:p.x,y:p.y,until:performance.now()+3500};
+    // Keep the doorway and the journal in view together on a first visit.
+    if(singleWorld){
+     angle=window.walkAngle=Math.PI/2-.32;window.viewPitch=-.045;
+     if(c.clientWidth<c.clientHeight)worldZoom=.74;
+    }
+   }
    for(let i=fields.length-1;i>=0;i--)if(fields[i].garden)fields.splice(i,1);
   }
   w.base=readCells(data);recoverWorld(w);receiveCargo(w,data.cargo);
@@ -7667,6 +7724,7 @@ function showChest(){
 const oldHouseHint=window.drawContext;
 window.drawContext=()=>{
  oldHouseHint();
+ if(el('msg').textContent)return;
  const use=nearbyHouseUse();
  if(use){
   g.save();g.fillStyle='#152c26ef';g.beginPath();g.roundRect(363,480,274,35,11);g.fill();
@@ -7984,8 +8042,13 @@ function checkMissions(){
  if(chapter>=2||townAtPlayer())awardMission('village');
  if(!s.missions?.shelter&&atTile(cellOf(p.x),cellOf(p.y))?.roof){
   const area=spiderRoutes();
-  if(!area.breach&&area.enclosed)awardMission('shelter');
+  if(!area.breach&&area.enclosed){
+   awardMission('shelter');
+   s.cabinStory='market';s.hideBookTask=false;
+   say('Дом готов! За лесом есть рынок. Посмотри, как живут соседи.');
+  }
  }
+ updateBookTask();
  const next=missions.find(([key])=>!s.missions?.[key]);
  const label=next?'◇ '+next[1]:'✓ Все задания выполнены';
  if(el('objective').textContent!==label)el('objective').textContent=label;
@@ -9748,6 +9811,7 @@ function drawReach(){
 }
 const actOutsideSchool=act;
 act=function(){
+ if(s.hp>0&&nearBook()&&!nearbyHouseUse())return openSurvivalBook();
  if(s.hp>0&&playerVillageHouse()===school&&p.y<villageFront(school)-55){
   keys={};lessonMenu();el('classroom').showModal();return;
  }
@@ -10139,6 +10203,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Дома или в деревне нажми «Готовить» (F). Из мяса получится угощение.',
    'Если потерял здоровье, нажми «Аптечка» (H). Аптечки можно купить у дома или заслужить в школе.'],
   protect:['survival','Как пережить ночь и защититься','бой атака зомби паук враги монстры ночь лук стрелы стрельба сон укрытие','planOpen',
+   'В стартовом доме у двери нажми на книгу или подойди к столу и выбери «Читать книгу». Там есть план убежища и рецепт меча.',
    'До темноты окружи пол стенами. Закрой дверь. Пауки ходят только по земле и могут войти через открытый проход.',
    'Сделай лук и стрелы на верстаке. Повернись к видимому монстру и нажми «Стрелять» (Y). Для удара на близком расстоянии нажми на цель.',
    'Чтобы дождаться утра, подойди к кровати и нажми «Действие».'],
@@ -10558,6 +10623,7 @@ main{max-width:none;padding:0}
  for(const panel of [el('hudBar'),el('actions'),bag])tapGameButton(panel);
  function actionLabel(){
   const use=nearbyHouseUse(),field=nearbyField();
+  if(!use&&nearBook())return 'Читать книгу';
   if(field&&(!use||dist(p,field)<use.d))return !field.planted?'Посеять':t>=field.readyAt?'Собрать':'Грядка';
   if(use)return use.name;
   if(playerHouse&&Math.hypot(p.x-(playerHouse.x+110),p.y-(playerHouse.y+playerHouseHeight))<=82)return playerHouse.open?'Закрыть дверь':'Открыть дверь';
@@ -12392,6 +12458,176 @@ function sparCue(b){
   mine.wind?'Замах…':dist(b.you,b.foe)>125?'Подойди ближе':'Удар или уклон';
  return cue+' · '+Math.ceil(90-b.clock)+' с';
 }
+</script>
+<style>
+#marketNote{margin:8px 0;padding:10px 12px;background:#ffedc8;color:#3d2c20;border-radius:10px;font:16px/1.35 Georgia,serif}
+#monitor .feedHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;position:sticky;top:0;background:#233c34;z-index:1}
+#monitor #mc,#survivalBook #bookClose{display:block;color:white;background:#9c3d30;border:1px solid #ffc1a8;padding:8px 12px;font:700 15px system-ui;min-height:44px;border-radius:12px}
+#survivalBook{width:min(490px,95vw);max-width:95vw;max-height:92dvh;border:3px solid #dbb477;padding:0;border-radius:19px;color:#3d2c20;background:#fff0cd;box-shadow:0 12px 45px #0e201f70;overflow:hidden}
+#survivalBook::backdrop{background:#071d1dba}
+#survivalBook[open]{display:flex;flex-direction:column}
+#survivalBook header,#survivalBook footer{display:flex;align-items:center;justify-content:space-between;flex:none;gap:6px;padding:10px 15px}
+#survivalBook header{background:#17453f;color:#ffedc8;font:700 16px system-ui}
+#survivalBook footer{background:#f4dfb2;border-top:1px solid #dabc82}
+#survivalBook button{min-height:44px;font:700 15px system-ui;border-radius:11px;padding:9px 14px;color:#17453f;background:#ffeec8}
+#survivalBook button:focus-visible{outline:3px solid #e7ae54;outline-offset:1px}
+#survivalBook #bookNext{background:#1b594b;color:#fff4d8}
+#bookText{background:linear-gradient(90deg,#dfc393,transparent 15px);overflow:auto;overscroll-behavior:contain;min-height:0;padding:16px 22px 18px;font:17px/1.45 system-ui;text-align:left}
+#bookText h2{color:#463122;font:bold 29px/1.1 Georgia,serif;margin:6px 0 12px}
+#bookText p{margin:10px 0 0}
+#bookText b{color:#1c5a48}
+#bookText svg{display:block;width:100%;border-radius:11px;margin-bottom:15px}
+#bookText .inscription{font:italic 19px/1.4 Georgia,serif;color:#75421e;border-left:3px solid #bf7940;padding-left:13px}
+#bookPage{font:700 13px system-ui;letter-spacing:1px;text-transform:uppercase;color:#8e5126}
+#bookDrawing{display:flex;align-items:center;gap:14px;background:#edd8aa;padding:12px;border-radius:12px;font:600 15px/1.35 system-ui}
+#bookDrawing>div{display:grid;grid-template-columns:repeat(3,29px);gap:3px}
+#bookDrawing i{height:28px;background:#f9e9c5;border-radius:4px;box-shadow:inset 0 0 0 1px #70432240}
+#bookDrawing .planks,#bookDrawing .wall{background:repeating-linear-gradient(#a25329 0 7px,#da8d48 7px 9px)}
+#bookDrawing .floor{background:repeating-linear-gradient(90deg,#deb071 0 7px,#b1794f 7px 9px)}
+#bookDrawing .sticks{background:linear-gradient(-45deg,#f9e9c5 42%,#774427 43% 57%,#f9e9c5 58%)}
+#bookDrawing .door{background:#245749;border:3px solid #83451e;box-sizing:border-box}
+#bookDrawing .door:after{content:'';display:block;margin:10px 0 0 15px;width:5px;height:5px;background:#ffdd75}
+#hudCorner #bookTask{display:flex;align-items:stretch;max-width:min(235px,100%);background:#173e35;border:1px solid #efcd87;border-radius:12px;overflow:hidden}
+#bookTask button{background:transparent;color:#ffe5a7;padding:7px 10px;font:700 14px/1.2 system-ui;min-height:44px;min-width:0;text-align:left}
+#bookTask #hideBookTask{min-width:40px;text-align:center;border-left:1px solid #e9cd8e70;font-size:19px}
+#hudCorner #bookTask[hidden],#bookTask button[hidden],#stage:has(#pauseScreen:not([hidden])) #bookTask{display:none}
+@media(max-height:460px){#survivalBook header,#survivalBook footer{padding:4px 12px}#bookText svg{display:none}#bookText{font-size:15px;padding:10px 18px}}
+</style>
+<dialog id="survivalBook" aria-labelledby="bookTitle">
+ <header><span>Записки лесника</span><button id="bookClose">✕ Закрыть</button></header>
+ <section id="bookText" tabindex="0">
+  <div id="bookPage"></div>
+  <h2 id="bookTitle" aria-live="polite"></h2>
+  <article>
+   <svg viewBox="0 0 400 112" aria-hidden="true">
+    <rect width="400" height="112" fill="#243e56"/>
+    <circle cx="308" cy="33" r="20" fill="#ffe59e"/><circle cx="316" cy="27" r="17" fill="#243e56"/>
+    <path fill="#788c89" d="M0 65 54 32 112 56 146 40 222 75 279 51 325 67 400 29V112H0Z"/>
+    <path fill="#365951" d="M0 56 62 77 163 48 246 82 400 61V112H0Z"/>
+    <path fill="#b17043" d="M151 64h99v38h-99z"/><path fill="#74412b" d="M151 66l30-26 30 26v36h-60z"/>
+    <path fill="#3c2b2a" d="M138 68l43-37h45l35 37h-53l-27-25-30 25z"/>
+    <path fill="#ffcc68" d="M172 75h17v27h-17zM222 75h16v13h-16z"/>
+    <path fill="#132f34" d="M0 98Q90 82 160 99T400 90v22H0zM30 90l24-34H42l16-25h-7L65 6l16 25h-8l17 25H77l23 34zM95 99l19-30h-9l16-31 16 31h-8l20 30zM311 105l20-31h-9l17-32 19 32h-10l20 31zM350 94l22-33h-11l20-41 19 41v36z"/>
+    <path fill="#91aa69" d="M275 88V71h18v17z"/><path fill="#25372c" d="M278 77h4v4h-4zM286 77h4v4h-4z"/><path fill="#243e56" d="M272 88h24v13h-24z"/>
+    <path fill="#ffe59e" d="M134 18h3v3h-3zM265 29h3v3h-3zM97 27h3v3h-3zM244 11h3v3h-3zM364 19h3v3h-3z"/>
+   </svg>
+   <p class="inscription">Если ты нашёл эту книгу, значит, добрался до моего дома. На ночь запри дверь. Вчера я слышал шаги под окном…</p>
+   <p>Ночью выходят зомби. Они чуют запах человека. В первую ночь в лесу тихо. Потом запах остаётся на тропах, и на твой след выходит больше зомби.</p>
+   <p><b>Твоя цель</b> — построить своё укрытие. А пока приготовь меч и встречай рассвет здесь.</p>
+  </article>
+  <article hidden>
+   <p>Выйди из дома, подойди к ёлке и нажми <b>«Срубить»</b> или E. Собери <b>8 брёвен</b>. Этого хватит на верстак, меч и маленький дом с дверью.</p>
+   <p>Открой <b>«Меню» → «Построить» → «Стройка»</b>. Нажми «Бревно → 4 доски». Для верстака хватит одного бревна.</p>
+   <p>В инвентаре выбери <b>«Личный крафт» → «Верстак»</b>. Нажми «По образцу», затем «Скрафтить». Четыре доски сложатся в квадрат.</p>
+   <p>Нажми «Поставить на плане» и выбери свободную клетку. Запомни это место!</p>
+  </article>
+  <article hidden>
+   <p>В личном крафте выбери «Палки». Из двух досок получатся четыре палки.</p>
+   <p>Подойди к верстаку и нажми <b>«Верстак»</b> или E. Найди «Деревянный меч» и нажми «По образцу» → «Скрафтить».</p>
+   <p>Лучшее оружие берётся само. Когда зомби подойдёт близко, нажми прямо на него. На рассвете зомби исчезнут.</p>
+  </article>
+  <article hidden>
+   <p>На верстаке сделай <b>дверь из шести досок</b>. На поляне открой «Построить» → «Стройка».</p>
+   <p>Положи пол в центре. Вокруг поставь семь стен и дверь. Выбери «Крыша» и накрой все девять клеток.</p>
+   <p><b>Войди и закрой дверь.</b> Когда окажешься под крышей без щелей, узнаешь, куда ведёт тропа за лесом.</p>
+  </article>
+ </section>
+ <footer><button id="bookPrev">← Назад</button><button id="bookNext" autofocus>Дальше →</button></footer>
+</dialog>
+<script>
+const survivalBook=el('survivalBook');
+const bookChapters=['Как выжить в лесу','Первый верстак','Деревянный меч','Дом до темноты'];
+const bookPages=[...survivalBook.querySelectorAll('article')];
+const recipeDrawing=document.createElement('div');recipeDrawing.id='bookDrawing';
+const bookTask=document.createElement('div');bookTask.id='bookTask';bookTask.hidden=true;
+bookTask.innerHTML='<button id="readOrTravel"></button><button id="hideBookTask" aria-label="Скрыть подсказку">×</button>';
+el('lessonStrip').before(bookTask);
+let bookPage=0;
+function turnBookPage(step){
+ bookPage=Math.max(0,Math.min(bookPages.length-1,bookPage+step));
+ el('bookPage').textContent='Глава 1  ·  '+(bookPage+1)+' из '+bookPages.length;
+ el('bookTitle').textContent=bookChapters[bookPage];
+ bookPages.forEach((v,i)=>v.hidden=i!==bookPage);
+ recipeDrawing.remove();
+ if(bookPage>=2){
+  const grid=document.createElement('div');grid.setAttribute('aria-hidden','true');
+  const sword=bookPage===2;
+  const cells=sword?recipesProgress.find(r=>r.id==='woodSword').cells:
+   ['wall','wall','wall','wall','floor','wall','wall','door','wall'];
+  for(const item of cells){const tile=document.createElement('i');tile.className=item;grid.append(tile)}
+  recipeDrawing.replaceChildren(grid,sword?'Две доски друг под другом, под ними одна палка.':'План 3 × 3. Пол в центре, зелёная дверь снизу.');
+  bookPages[bookPage].prepend(recipeDrawing);
+ }
+ el('bookPrev').disabled=bookPage===0;
+ el('bookPrev').style.visibility=bookPage?'visible':'hidden';
+ el('bookNext').textContent=bookPage<3?'Дальше →':s.cabinStory==='done'?'Готово':s.missions?.shelter?'Показать рынок':s.cabinStory==='build'?'Продолжить':'Начать задание';
+ el('bookText').scrollTop=0;
+}
+function openSurvivalBook(page=0){
+ if(s.hp<=0||startMenuOpen||gamePaused||mineOpen||!invPanel.hidden||!el('mapPanel').hidden||
+    !el('monitor').hidden||!el('market').hidden||document.querySelector('dialog[open]'))return;
+ releaseWorldInput();el('msg').textContent='';bookPage=page;turnBookPage(0);survivalBook.showModal();
+}
+el('bookClose').onclick=()=>survivalBook.close();
+survivalBook.onclose=()=>{last=performance.now();releaseWorldInput()};
+el('bookPrev').onclick=()=>turnBookPage(-1);
+function showMarketRoute(){
+ if(startMenuOpen||mineOpen||!invPanel.hidden||gamePaused)return;
+ chooseTown(petMarket);
+ if(el('mapPanel').hidden)mapToggle();
+}
+el('bookNext').onclick=()=>{
+ if(bookPage<3)return turnBookPage(1);
+ survivalBook.close();
+ if(s.cabinStory==='done')return;
+ s.cabinStory=s.missions?.shelter?'market':'build';
+ s.hideBookTask=false;
+ saveForestRun();
+ if(s.cabinStory==='market')showMarketRoute();
+};
+el('hideBookTask').onclick=()=>{s.hideBookTask=true;bookTask.hidden=true;saveForestRun()};
+el('readOrTravel').onclick=()=>{
+ if(s.cabinStory==='market')return showMarketRoute();
+ openSurvivalBook(s.cabinStory==='build'?bookStep():0);
+};
+function bookStep(){
+ if(!s.missions?.bench&&!crafted.bench)return 1;
+ return crafted.woodSword||crafted.stoneSword||crafted.ironSword||crafted.diamondSword||crafted.spear?3:2;
+}
+const bookSteps=['','Сделай верстак','Сделай меч','Построй дом'];
+function updateBookTask(){
+ if(s.cabinStory==='market'&&townAtPlayer()===petMarket){
+  s.cabinStory='done';saveForestRun();
+  say('Ты на рынке! Загляни за прилавки и познакомься с Милой у стола.');
+ }
+ const market=s.cabinStory==='market';
+ const offer=!s.cabinStory&&bookInReach();
+ const show=!s.hideBookTask&&(market||offer||s.cabinStory==='build')&&!fieldMode&&!townAtPlayer()&&
+  invPanel.hidden&&el('mapPanel').hidden&&el('monitor').hidden&&el('market').hidden&&(market||el('lessonStrip').hidden);
+ if(bookTask.hidden===show)bookTask.hidden=!show;
+ if(!show)return;
+ const title=market?'Дом готов! На рынок':offer?'Записки лесника':
+  bookSteps[bookStep()];
+ if(el('readOrTravel').textContent!==title)el('readOrTravel').textContent=title;
+}
+// Pick the books in world space with the same camera and canvas crop as the rendered frame.
+c.addEventListener('click',e=>{
+ if(e.button!==0||!bookInReach()||startMenuOpen||gamePaused||fieldMode||bout||broadcast)return;
+ const [x,y]=gamePixel(e),camera=window.firstPerson?forestCamera():null;
+ for(const d of readingDesks){
+  const X=d.x,Y=d.y;
+  if(dist(p,d)>240||!deskVisible(d))continue;
+  const hit=!camera?Math.abs(x-500+p.x-X)<=58&&Math.abs(y-290+p.y-Y)<=31:
+   [[[X-38,Y-d.dir*17,55],[X+16,Y-d.dir*17,55],[X+16,Y+d.dir*25,36],[X-38,Y+d.dir*25,36]],
+    [[X-57,Y-30,35],[X+57,Y-30,35],[X+57,Y+30,35],[X-57,Y+30,35]],
+    [[X-56,Y-10,35],[X+56,Y-10,35],[X+56,Y-10,62],[X-56,Y-10,62]],
+    [[X-56,Y+10,35],[X+56,Y+10,35],[X+56,Y+10,62],[X-56,Y+10,62]]]
+    .some(quad=>pointInsidePolygon(x,y,camera.polygon(quad.map(camera.cam))));
+  if(hit){
+   e.preventDefault();e.stopImmediatePropagation();openSurvivalBook();return;
+  }
+ }
+},true);
 </script>
 </html>
 
