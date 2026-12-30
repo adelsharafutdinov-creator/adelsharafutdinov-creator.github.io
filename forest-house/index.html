@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Лесной дом</title>
-<script src="/assets/game-analytics.js" data-forest-api="" defer></script><style>
+<script src="/assets/game-analytics.js" data-forest-api="" data-forest-world="shared" defer></script><style>
 *{box-sizing:border-box}body{margin:0;background:#142521;color:#f6e8cb;font:16px system-ui}main{max-width:1100px;margin:auto;padding:16px}h1{margin:0;color:#ffcf80;font-size:30px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.hud{display:flex;gap:12px;flex-wrap:wrap;background:#253c34;padding:10px;border-radius:12px}canvas{width:100%;display:block;border:3px solid #53634b;border-radius:14px;background:#233b29;touch-action:none}.bar{height:8px;background:#15251d;border-radius:8px;overflow:hidden;width:110px}.bar i{display:block;background:#ec7965;height:100%}button{background:#e8bc78;color:#302217;border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer}button:active{background:#c59b5b}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.note{background:#253c34;padding:12px;border-radius:10px;min-height:48px;color:#ffdf9f}.small{font-size:14px;color:#bdd1bd}.pad{display:none;grid-template-columns:repeat(3,44px);gap:4px}.pad button{padding:9px}.pad button:first-child{grid-column:2}@media(pointer:coarse){.pad{display:grid}}
 
 body{background:#101d19}main{max-width:1450px;padding:10px}header{margin-bottom:5px}h1{font-size:23px}.hud{padding:6px 10px;gap:14px}.controls{margin:7px 0;gap:5px}.controls button{padding:7px 11px;font-size:14px}
@@ -3068,7 +3068,7 @@ function updateFriends(){
   btn.setAttribute('aria-pressed',String(picked));
   btn.textContent=(picked?'✓ ':'К игроку ')+friendName(a.id)+' · '+Math.round(dist(p,a)/40)+' м';
  }
- el('friendTip').textContent=!remoteFigures.length?'Отправь другу код комнаты.':followedFriend?'Стрелка ведёт к другу. Нажми ещё раз, чтобы отключить её.':'Выбери друга, чтобы видеть направление и расстояние.';
+ el('friendTip').textContent=!remoteFigures.length?(singleWorld?'Позови друга в «Лесной дом».':'Отправь другу код комнаты.'):followedFriend?'Стрелка ведёт к другу. Нажми ещё раз, чтобы отключить её.':'Выбери друга, чтобы видеть направление и расстояние.';
 }
 function drawFriends(){
  if(!world)return;
@@ -3760,7 +3760,9 @@ const resetBeforeBotPlan=reset;
 reset=function(){resetBeforeBotPlan();resetBotPlan()};
 setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 </script><style>
-#startMenu[hidden],#roomBar[hidden]{display:none}
+#startMenu[hidden],#roomBar[hidden],#startCard [hidden],#roomBar [hidden],#reset[hidden]{display:none!important}
+#roomList #sharedPlay{display:block;text-align:center;width:100%;padding:14px;font-size:19px;color:#332817;background:#ffcd79;border-radius:12px}
+#sharedPlay:disabled{opacity:.6}
 #startMenu{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:linear-gradient(145deg,#172b20f5,#304b35f5);padding:12px}
 #startCard{width:min(510px,96vw);max-height:94vh;overflow:auto;background:#263d30;border:2px solid #80916b;border-radius:18px;padding:20px;color:#ffedc8}
 #startCard h2{color:#ffcf80;margin:0 0 8px}
@@ -3814,10 +3816,27 @@ const forestOrigin=forestApi||location.origin;
 // GitHub Pages has no API. An explicit server always takes precedence.
 const hostedRooms=!forestApi&&['https://rayan.im','https://www.rayan.im'].includes(location.origin)
  ?{host:"buitznzbhxuobphaabrv.supabase.co",key:"sb_publishable_GNuhd_o0Cp1p666IUt2O9Q_RPOciTwK"}:null;
+const singleWorld=!!hostedRooms&&document.querySelector('[data-forest-world="shared"]')!==null;
 let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,roomHeartbeat=0;
 let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0,roomMessageRef=1,roomMobSerial=0;
 document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2><span><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path fill="#f3c878" d="M8 16h4v6H8z"/><path fill="#94daa2" d="M10 0 3 10h3l-6 8h20l-6-8h3z"/></svg> Лесной дом</span></h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать открытую комнату</button></div><section id="roomDirectory" aria-label="Открытые комнаты"><div class="heading">Открытые комнаты<button id="refreshRooms">Обновить</button></div><small id="directoryStatus">Ищем комнаты…</small><div id="roomList"></div><button id="moreRooms" hidden>Ещё комнаты</button></section><div id="savedRooms"></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="19" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
 el('roomInput').maxLength=24;
+let sharedNumber=0;
+if(singleWorld){
+ const card=el('startCard');
+ card.querySelector('p').textContent='Здесь все играют вместе. Строй, оставляй подарки и возвращайся к друзьям.';
+ for(const id of ['startSolo','startBot','startHost','roomInput','savedRooms','reset'])el(id).hidden=true;
+ el('roomInput').previousElementSibling.hidden=true;
+ el('startJoin').parentElement.hidden=true;
+ const section=el('roomDirectory');
+ section.setAttribute('aria-label','Общий мир');
+ section.querySelector('.heading').firstChild.textContent='Общий мир';
+ section.querySelector('.heading button').textContent='Обновить';
+ el('directoryStatus').textContent='Подключаемся…';
+ el('roomList').innerHTML='<button id="sharedPlay" type="button" disabled>Играть вместе</button>';
+ el('sharedPlay').onclick=()=>enterWorld('@'+sharedNumber);
+ el('startOptions').before(section);
+}
 const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=true;
 document.querySelector('main > header').before(roomBar);
 const roomRoster=document.createElement('div');
@@ -3920,6 +3939,12 @@ function refreshRoomBar(){
  drawRadio();updateRoster();window.friendsRefresh?.();
  roomBar.hidden=false;
  roomLabel.textContent=(roomReady&&(roomJoined||roomRole==='host'))?(world?.number?'Комната №'+world.number+(localRoomName(roomCode)?' · '+localRoomName(roomCode):''):'Код комнаты · '+roomCode):'Игра без комнаты';
+ if(singleWorld){
+  roomLabel.textContent=world?'Общий мир':'Лесной дом';
+  createRoomBarButton.hidden=joinBarInput.hidden=joinBarButton.hidden=copyCodeButton.hidden=true;
+  shareRoom.hidden=!roomReady;leaveWorld.hidden=!world;
+  window.fitForestControls?.();return;
+ }
  createRoomBarButton.hidden=!!roomReady;
  joinBarInput.hidden=!!roomReady;joinBarButton.hidden=!!roomReady;
  copyCodeButton.hidden=!roomReady;copyCodeButton.textContent='Скопировать код';
@@ -3934,10 +3959,16 @@ function showStartMenu(){
  window.refreshGardenHouseButtons?.();
  endRadio();
  startMenuOpen=true;el('startMenu').hidden=false;el('resumeGame').hidden=false;keys={};allyHeld.clear();
- startStatus(roomCode?'Комната '+roomCode:'');
+ if(singleWorld){
+  el('resumeGame').hidden=true;
+  el('sharedPlay').textContent=world?'Вернуться в мир':'Играть вместе';
+  el('sharedPlay').disabled=joiningWorld||!sharedNumber;
+ }
+ startStatus(!singleWorld&&roomCode?'Комната '+roomCode:'');
  refreshDirectory();
 }
 function hideStartMenu(){
+ if(singleWorld&&(!world||!roomReady))return;
  startMenuOpen=false;el('startMenu').hidden=true;keys={};allyHeld.clear();el('resumeGame').hidden=false;
  refreshRoomBar();
 }
@@ -4083,6 +4114,14 @@ const savedRooms=el('savedRooms');
 const directoryList=el('roomList'),directoryStatus=el('directoryStatus');
 let directoryBusy=false,directoryLimit=50;
 function drawDirectory(rooms,more){
+ if(singleWorld){
+  if(rooms.length!==1||more){sharedNumber=0;directoryOffline();return}
+  const {number,online,elapsed}=rooms[0];
+  sharedNumber=number;
+  directoryStatus.textContent='Сейчас в игре · '+online+(Number.isFinite(elapsed)?'  ·  Дней прошло · '+Math.floor(elapsed/180):'');
+  el('sharedPlay').disabled=joiningWorld;
+  return;
+ }
  const keep=new Set();
  for(const {number,online,elapsed} of rooms){
   const key=String(number);
@@ -4111,6 +4150,10 @@ function drawDirectory(rooms,more){
  directoryStatus.textContent=rooms.length?'Войти может любой. Изменения общие.':'Здесь пока пусто. Создай первую комнату!';
 }
 function directoryOffline(){
+ if(singleWorld){
+  directoryStatus.textContent='Нет свежих данных. Проверь связь и нажми «Обновить».';
+  el('sharedPlay').disabled=joiningWorld||!sharedNumber;return;
+ }
  for(const row of directoryList.children)row.children[1].textContent='Онлайн · —';
  directoryStatus.textContent='Нет свежих данных. Обновим при восстановлении связи.';
 }
@@ -4244,7 +4287,12 @@ async function reconnectWorld(w){
 }
 const leaveWorld=document.createElement('button');
 leaveWorld.textContent='Выйти из комнаты';leaveWorld.hidden=true;
-leaveWorld.onclick=()=>startLocal(false,false);
+if(singleWorld)leaveWorld.textContent='Выйти в меню';
+leaveWorld.onclick=async()=>{
+ if(!singleWorld)return startLocal(false,false);
+ if(joiningWorld||!await canLeaveWorld())return;
+ closeRoom();showStartMenu();
+};
 roomBar.append(leaveWorld);
 function localRoomName(code){
  try{return localStorage.getItem('forest-title:'+code)||''}catch{return ''}
@@ -4258,6 +4306,7 @@ function recentRooms(add){
    localStorage.setItem(roomHistoryKey,JSON.stringify(rooms));
   }
  }catch{}
+ if(singleWorld)return;
  savedRooms.replaceChildren();
  if(rooms.length)savedRooms.append('Мои комнаты на этом устройстве');
  for(const code of rooms){
@@ -4794,7 +4843,7 @@ function residentTick(){
  roomSend(msg);flushWorld();
 }
 async function enterWorld(code){
- if(joiningWorld)return;
+ if(joiningWorld||singleWorld&&(!sharedNumber||code!=='@'+sharedNumber))return;
  if(world&&(world.code===code||code==='@'+world.number)){
   if(!roomReady)await reconnectWorld(world);
   if(roomReady)hideStartMenu();
@@ -4839,7 +4888,10 @@ async function enterWorld(code){
  }catch(error){
   closeRoom();
   startStatus(({'404':'Комната не найдена. Проверь код.','save':'Не удалось сохранить личный мир.','429':'Слишком много новых комнат. Попробуй позже.'})[error.message]||'Не удалось открыть комнату. Проверь связь и повтори вход.');
- }finally{joiningWorld=false}
+ }finally{
+  joiningWorld=false;
+  if(singleWorld)el('sharedPlay').disabled=!sharedNumber;
+ }
 }
 
 function closeRoom(){
@@ -4855,7 +4907,8 @@ function closeRoom(){
   roomSend({type:'left',id:roomId});
   clearTimeout(world.reconnectTimer);
   savePlayer(world);el('friendsHub')?.close();world=null;refreshExchange();closeInventory();paintRoomStatus();activeChest=null;
-  restoreForestRun();paintInventory();paintTrades();paintHunger();
+  if(!singleWorld)restoreForestRun();
+  paintInventory();paintTrades();paintHunger();
  }
  if(roomRole==='guest'&&roomJoined){activeChest=null;restoreForestRun();paintInventory();paintTrades()}
  builds=newBuildSync();
@@ -4873,7 +4926,7 @@ async function canLeaveWorld(){
  if(!world||!world.flight&&!world.pending&&!world.journalError&&!buildDelta(world.base,worldRows()).length&&savePlayer(world))return true;
  paintRoomStatus();return false;
 }
-async function startLocal(bot,local){if(joiningWorld||world&&!await canLeaveWorld())return;closeRoom();setCompanions(bot,local);hideStartMenu()}
+async function startLocal(bot,local){if(singleWorld||joiningWorld||world&&!await canLeaveWorld())return;closeRoom();setCompanions(bot,local);hideStartMenu()}
 el('startSolo').onclick=()=>startLocal(false,false);
 el('startBot').onclick=()=>startLocal(true,false);
 el('startLocal').onclick=()=>startLocal(false,true);
@@ -4994,13 +5047,13 @@ function connectRoom(code,role,credentials){
   };
  });
 }
-function roomLink(){return location.origin+location.pathname+(world?'#room=':'?room=')+roomCode}
+function roomLink(){if(singleWorld)return location.origin+location.pathname;return location.origin+location.pathname+(world?'#room=':'?room=')+roomCode}
 function showRoomBar(){
  refreshRoomBar();
 }
 el('startHost').onclick=()=>enterWorld();
 el('startJoin').onclick=async()=>{
- if(joiningWorld)return;
+ if(singleWorld||joiningWorld)return;
  const code=el('roomInput').value.replace(/[\s-]/g,'').toUpperCase();
  if(worldPattern.test(code))return enterWorld(code);
  if(!hostedRooms){startStatus('Для постоянной комнаты нужен новый код из 16 символов.');return}
@@ -5048,7 +5101,7 @@ syncAllies=function(){
  roomSend(msg);
 };
 setInterval(()=>syncAllies(),750);
-const incomingRoom=new URLSearchParams(location.hash.slice(1)).get('room')||new URLSearchParams(location.search).get('room');
+const incomingRoom=singleWorld?null:new URLSearchParams(location.hash.slice(1)).get('room')||new URLSearchParams(location.search).get('room');
 if(incomingRoom){el('roomInput').value=incomingRoom.toUpperCase();startStatus('Нажми «Войти по коду».')}
 </script><script>
 function nearbyVillageDoor(){
@@ -9718,6 +9771,8 @@ let lastForestSave=0,loadedForestSave=false;
 function copySave(value){return JSON.parse(JSON.stringify(value))}
 function saveForestRun(){
  if(world)return savePlayer(world);
+ // A lobby is not a new local game. Preserve any previous offline save verbatim.
+ if(singleWorld)return true;
  if(roomRole==='guest')return;
  try{
   const save={version:1,savedAt:Date.now(),p,s,t,chapter,upstairs,angle,...cameraSave(),walkAngle:window.walkAngle,
@@ -9759,7 +9814,7 @@ function restoreForestRun(){
   recoverCampusPosition();loadedForestSave=true;return true;
  }catch(error){console.warn('Сохранение не удалось открыть.',error);return false}
 }
-if(restoreForestRun()&&!incomingRoom){
+if(!singleWorld&&restoreForestRun()&&!incomingRoom){
  startMenuOpen=false;el('startMenu').hidden=true;
  el('resumeGame').hidden=false;el('resumeGame').textContent='Вернуться к игре';
  say('Сохранённая игра продолжена.');
@@ -10092,6 +10147,16 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Рядом со стартовым домом нажми «Магазин» (B). Здесь продаются аптечки, угощения и улучшения. Один шахтный алмаз стоит пять монет.',
    'Для ремонта стартового дома нужны три бревна и кнопка «Ремонт» (R). На первом этаже нажми «Компьютер» (C), чтобы посмотреть камеры леса.']
  };
+ if(singleWorld){
+  topics.room.splice(2,4,'мир вместе онлайн пригласить друг вход ссылка','',
+   'Нажмите «Играть вместе» каждый на своём устройстве. Все попадают в один мир.',
+   'Нажми «Меню» → «Скопировать ссылку», чтобы позвать друга. Код не понадобится.');
+  topics.save.splice(4,3,'Постройки и общие сундуки сохраняются на сервере. Перед выходом дождись надписи «Мир сохранён».',
+   'Вернись через «Играть вместе». Для своего рюкзака и школьных успехов используй тот же браузер и не очищай его данные.');
+  topics.plan[6]='Кнопка «Дом Раяна» открывает образец с садом. По нему можно построить дом в общем мире.';
+  topics.team.splice(1,6,'Как играть вдвоём','друзья совместная игра вдвоем онлайн','',
+   'Откройте игру каждый на своём устройстве и нажмите «Играть вместе». Найти друг друга поможет карта.');
+ }
  const lessonsByMission={
   tree:['tree','walk','Открой дверь и подойди к дереву. Нажми «Действие» (E).'],
   boards:['tree','bench','Открой «Построить» → «Стройка» → «Бревно → 4 доски».'],
@@ -10206,7 +10271,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   const {next,count,total}=status();
   title('Первые шаги · '+count+' из '+total);
   const bar=element('progress','');bar.max=total;bar.value=count;bar.setAttribute('aria-label','Задания выполнены');body.append(bar);
-  const solo=startMenuOpen&&el('resumeGame').hidden&&!incomingRoom&&!world&&!joiningWorld;
+  const solo=!singleWorld&&startMenuOpen&&el('resumeGame').hidden&&!incomingRoom&&!world&&!joiningWorld;
   if(next){
    caption('Следующий шаг');
    row(next[1],lessonsByMission[next[0]][0],lessonsByMission[next[0]][2]);
@@ -10231,7 +10296,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   const [group,name,,control,...steps]=topics[id];caption(groups[group][0]);title(name);
   const list=element('ol','');for(const line of steps)list.append(element('li',line));body.append(list);
   let target=control&&el(control);
-  if(id==='room')target=roomReady?copyCodeButton:createRoomBarButton;
+  if(id==='room')target=singleWorld?shareRoom:roomReady?copyCodeButton:createRoomBarButton;
   if(id==='tree'&&!s.wood&&!s.missions?.tree)target=el('act');
   const inTools=target?.closest?.('#playTools')&&!target.hidden;
   if(target&&(target.offsetWidth||inTools)&&!startMenuOpen&&!gamePaused&&!mineOpen&&invPanel.hidden&&el('mapPanel').hidden&&!document.querySelector('dialog[open]:not(#fieldGuide)')){
@@ -11813,7 +11878,7 @@ function gardenHouseAddress(){
  }
 }
 function visitGardenHouse(){
- if(joiningWorld||mineOpen||gamePaused||s.hp<=0)return;
+ if(singleWorld&&!world||joiningWorld||mineOpen||gamePaused||s.hp<=0)return;
  const address=gardenHouseAddress();
  if((world||roomRole)&&!address)return;
  const fail=msg=>startMenuOpen?startStatus(msg):say(msg);
@@ -11842,7 +11907,7 @@ function refreshGardenHouseButtons(){
  const address=gardenHouseAddress();
  for(const id of ['gardenHomeStart','gardenHomeMenu']){
   const b=el(id);
-  b.hidden=!!((world||roomRole)&&!address||joiningWorld||mineOpen||gamePaused||s.hp<=0);
+  b.hidden=!!(singleWorld&&!world||(world||roomRole)&&!address||joiningWorld||mineOpen||gamePaused||s.hp<=0);
   b.textContent=address?'К дому с садом':'Поставить дом Раяна · 9 × 6';
  }
 }
