@@ -316,7 +316,7 @@ circle(a.x+9,a.y+15,37,'#263d2b');rect(a.x-6,a.y-4,12,27,'#714b30');circle(a.x,a
 function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;t+=dt;updateSurvival(dt);if(window.turnView)window.turnView(((keys.turnRight?1:0)-(keys.turnLeft?1:0))*dt*2);
 if(s.hp>0){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0),n=Math.hypot(dx,dy)||1;if(window.firstPerson){let a=window.walkAngle||0;let forward=-dy,side=dx;dx=Math.cos(a)*forward-Math.sin(a)*side;dy=Math.sin(a)*forward+Math.cos(a)*side}movePlayer(dx/n*170*dt,dy/n*170*dt);
 if(!upstairs&&p.x>14920&&p.y>10850&&chapter===1){chapter=2;s.coins+=3;say('Глава 2. Ты вышел к деревне и получил 3 монеты!')}if(window.updatePets)window.updatePets(dt);if(window.updateWildlife)window.updateWildlife(dt);
-updateAllies(dt);updateVillageResidents(dt);if(window.updateVisitors)window.updateVisitors(dt);let night=forestTime()%180>60;
+updateAllies(dt);updateVillageResidents(dt);updatePetStory(dt);if(window.updateVisitors)window.updateVisitors(dt);let night=forestTime()%180>60;
 updateArrows(dt);
 if(!window.updateVisitors&&night&&!nearHouse()){for(let a of shadows){let d=dist(a,p);if(d<260&&d>1){let speed=pet?25:44;a.x+=(p.x-a.x)/d*speed*dt;a.y+=(p.y-a.y)/d*speed*dt;if(d<32){takeSurvivalHit(a)}}}}
 }
@@ -1114,6 +1114,72 @@ function forestTexture(pts,surface,quality,draw){
   }
  }
 }
+// Trim lives outside the walls. The window boxes fit between paintable panels.
+function cabinFront(face,box,quality){
+ const season=forestSeason(),snow=season===3;
+ const flowers=season===2?['#ee8040','#ffbe3d']:['#ffefcc','#ff7355','#ffc637'];
+ const beam=['#603829','#4d3025','#9d6841'],gold='#edbc70';
+ const panel=(x,z,X,Z,y,color)=>face([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],color);
+ for(const side of [-1,1]){
+  const x=470+side*221;
+  face([[x,572,180],[x-side*12,572,180],[470+side*40,572,245],[470+side*40,572,250]],beam[0]);
+  for(const gap of [68,125,179]){
+   const u=470+side*gap;
+   panel(u-4,181,u+4,262-gap*.307,572,beam[0]);
+  }
+  // Painted edging follows the slope, under the eaves.
+  face([[470,584,264],[470+side*296,584,173],[470+side*296,584,170],[470,584,261]],snow?'#e4f6ff':gold);
+ }
+ box(194,570,86,746,574,93,beam);
+ box(430,570,67,530,594,72,beam);
+ box(424,569,72,536,597,77,['#29665d','#234d49',snow?'#eff7ff':'#43877a']);
+ for(const x of [435,520])box(x,570,59,x+5,586,68,beam);
+ for(const x of [250,610])for(const z of [0,90]){
+  box(x,570,z+18,x+74,581,z+23,beam);
+  box(x,570,z+72,x+74,576,z+76,beam);
+  if(!quality)continue;
+  box(x+3,579,z+10,x+71,590,z+20,['#246458','#1d4d47','#483125']);
+  panel(x+3,z+16,x+71,z+18,590.2,gold);
+  if(snow){box(x+2,577,z+20,x+72,590,z+24,'#daeff7');continue}
+  for(let n=0;n<6;n++){
+   const u=x+9+n*11,h=z+23+n%3*2;
+   box(u-5,580,z+20,u+5,588,h,['#4a733e','#2f593a','#8cae48']);
+   const color=flowers[(n+z/90)%flowers.length];
+   panel(u-1,h,u+1,h+5,585,'#609743');
+   panel(u-3,h+2,u+3,h+7,586,color);
+   panel(u-1,h+3,u+1,h+5,586.2,'#e2942a');
+  }
+ }
+}
+// Flat stones and flowers follow the same centre line as the map and supplies.
+function trailDetails(face,a,b){
+ const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+ const cs=dx/length,sn=dy/length,season=forestSeason();
+ for(let i=14;i<length;i+=34){
+  const x=a[0]+cs*i,y=a[1]+sn*i;
+  if((x-p.x)**2+(y-p.y)**2>420**2)continue;
+  const seed=i+a[0],side=rand(seed)>.5?1:-1;
+  const point=(u,v,h)=>[x+cs*u-sn*v,y+sn*u+cs*v,h];
+  const offset=rand(seed+1)*20-10;
+  face(pineDirections.map(([u,v])=>point(10*u,offset+v*6,.54)),season===3?'#d8dee0':'#c3a979');
+  for(const dir of [-1,1]){
+   const v=dir*(20+rand(seed+dir)*2);
+   face(pineDirections.map(([u,w])=>point(13*u,v+w*4,.51)),season===3?'#c5d5db':'#917754');
+  }
+  if(season===3||rand(seed+4)<.4||townSquare(x,y))continue;
+  const v=side*32,[X,Y]=point(0,v,0);
+  if(atTile(cellOf(X),cellOf(Y))||houseContains(X,Y,0))continue;
+  for(const dir of [-1,1]){
+   face([point(-4,v,0),point(4,v,0),point(dir*9,v+dir*6,10)],dir>0?'#649141':'#456e3c');
+  }
+  const flower=season===2?'#ff9b36':side>0?'#fff3c1':'#f9c039';
+  for(const dir of [-1,1]){
+   const petal=(u,h)=>[X+u,Y+dir*u,h];
+   face([petal(-1,0),petal(1,0),petal(1,13),petal(-1,13)],'#527b35');
+   face([petal(-3,10),petal(3,10),petal(3,15),petal(-3,15)],flower);
+  }
+ }
+}
 window.renderForest=function(){
 const camera=forestCamera(true),{cam,proj,polygon,focal,cs,sn}=camera,night=forestTime()%180>60;
 const light=forestLight(),quality=window.forestQuality?.()??1;
@@ -1232,7 +1298,17 @@ if(typeof doorSwing!=='undefined'){
 }
 
 }
-if(typeof trail!=='undefined'){for(let j=1;j<trail.length;j++){let a=trail[j-1],b=trail[j],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy),nx=-dy/d*20,ny=dx/d*20;for(let u=0;u<d;u+=40){let v=Math.min(d,u+40),x=a[0]+dx*u/d,y=a[1]+dy*u/d,X=a[0]+dx*v/d,Y=a[1]+dy*v/d;if(Math.hypot(x-p.x,y-p.y)>1100)continue;face([[x+nx,y+ny,.5],[X+nx,Y+ny,.5],[X-nx,Y-ny,.5],[x-nx,y-ny,.5]],'#a58b5e')}}}
+if(typeof trail!=='undefined')for(let j=1;j<trail.length;j++){
+ const a=trail[j-1],b=trail[j],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+ if(!d)continue;
+ const nx=-dy/d*20,ny=dx/d*20;
+ for(let u=0;u<d;u+=40){
+  const v=Math.min(d,u+40),x=a[0]+dx*u/d,y=a[1]+dy*u/d,X=a[0]+dx*v/d,Y=a[1]+dy*v/d;
+  if(Math.hypot(x-p.x,y-p.y)>1100)continue;
+  face([[x+nx,y+ny,.5],[X+nx,Y+ny,.5],[X-nx,Y-ny,.5],[x-nx,y-ny,.5]],'#a58b5e');
+ }
+ if(quality)trailDetails(face,a,b);
+}
 
 if(Math.hypot(p.x-470,p.y-360)<1400){
  // A gable reads from the front door as well as from the forest.
@@ -1242,6 +1318,7 @@ if(Math.hypot(p.x-470,p.y-360)<1400){
   face([[x,137,175],[x,583,175],[470,583,266],[470,137,266]],underside?'#9d6747':x<470?'#66442f':'#825639');
   for(const y of [137,583])face([[x,y,175],[470,y,266],[470,y,258],[x,y,167]],'#522f23');
  }
+ if(camera.y>570)cabinFront(face,box,quality);
  box(603,397,215,633,427,270,['#825342','#633b2e','#bf7957']);
  box(599,393,267,637,431,275,['#604c45','#54403a','#8e7c68']);
  if(quality){
@@ -1552,10 +1629,17 @@ function drawVolume(face,a,type,heading){
  cube(-15*k,-7*k,10*k,11*k,7*k,23*k,col);
  for(let u of [-12,7])for(let v of [-6,3])cube((u-2)*k,v*k,Math.max(0,gait*(u>0?1:-1)),(u+3)*k,(v+4)*k,12*k,col);
  cube(8*k,-8*k,18*k,21*k,8*k,31*k,col);
+ if(a.collar){
+  cube(3,-9,15,11,9,25,'#da3735');
+  cube(6,-10,13,10,-8,18,'#ffca4c');cube(6,8,13,10,10,18,'#ffca4c');
+  for(const v of [-10,8])cube(9,v,22,16,v+2,33,'#63402d');
+ }
  cube(19*k,-5*k,18*k,26*k,5*k,23*k,rabbit?'#e1cbb1':'#d6a879');
  cube(25*k,-2*k,21*k,27*k,2*k,24*k,'#39302b');
  cube(19*k,-7*k,26*k,21*k,-4*k,29*k,'#302820');cube(19*k,4*k,26*k,21*k,7*k,29*k,'#302820');
- cube(9*k,-7*k,30*k,14*k,-3*k,(rabbit?45:37)*k,col);cube(9*k,3*k,30*k,14*k,7*k,(rabbit?45:37)*k,col);
+ if(!a.collar){
+  cube(9*k,-7*k,30*k,14*k,-3*k,(rabbit?45:37)*k,col);cube(9*k,3*k,30*k,14*k,7*k,(rabbit?45:37)*k,col);
+ }
  cube(-24*k,-3*k,15*k+gait,-14*k,3*k,21*k+gait,rabbit?'#eee0c5':col);
  }
 }
@@ -2941,11 +3025,21 @@ window.updateVisitors=dt=>{
 };
 </script><script>
 let followedFriend=null;
+function roomPlayer(id){
+ const self=id===roomId,peer=self?null:roomPeers.get(id)?.figure||remoteFigures.find(a=>a.id===id);
+ const board=world?.cargo?.friends,author=self?world?.author:peer?.author;
+ const profile=board?.profiles.find(p=>p.id===author)||board?.profiles.find(p=>p.id===(self?board.me:peer?.profile));
+ const nick=self?hero?.name:peer?.nick;
+ return {id,address:profile?.id||author,profile,name:profile?.name||(heroNameOK(nick)?nick:'Игрок '+String(id).slice(0,3).toUpperCase())};
+}
+function playerIds(){
+ const peers=roomRole==='guest'?remoteFigures.map(v=>v.id):[...roomPeers.keys()];
+ return new Set(peers.filter(id=>typeof id==='string'&&id!==roomId&&!id.startsWith('bot-')));
+}
 function friendName(id){
- const author=id===roomId?world?.author:remoteFigures.find(a=>a.id===id)?.author;
- const board=world?.cargo?.friends;
- const entry=board?.profiles.find(p=>p.id===(id===roomId?board.me:author));
- return entry?.name||String(id).slice(0,3).toUpperCase();
+ const name=roomPlayer(id).name;
+ const duplicate=[roomId,...playerIds()].some(other=>other!==id&&roomPlayer(other).name===name);
+ return duplicate?name+' · '+id.slice(0,3).toUpperCase():name;
 }
 function followFriend(id){
  followedFriend=followedFriend===id?null:id;
@@ -3712,11 +3806,6 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 #roomList b{color:#ffda92;padding-left:4px}
 #moreRooms{margin-top:7px;width:100%}
 @media(max-width:440px){#startCard h2{font-size:21px}#roomDirectory{padding:9px}#roomList button{font-size:13px;padding:8px 6px}}
-#roomRoster{position:sticky;top:0;z-index:4;max-height:24vh;overflow:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;margin-bottom:6px;background:#19382e;color:#cdf5d0;border-radius:10px;font:600 14px system-ui}
-#roomRoster[hidden]{display:none}
-#roomRoster strong{margin-right:3px}
-#roomRoster span{border-radius:8px;background:#305844;color:#e5ffeb;padding:4px 8px;white-space:nowrap}
-#roomRoster .me{background:#ffda92;color:#342617}
 #roomBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#304b35;padding:8px;border-radius:9px;color:#ffedc8;margin:6px 0}
 </style>
 <script>
@@ -3733,25 +3822,78 @@ const roomBar=document.createElement('div');roomBar.id='roomBar';roomBar.hidden=
 document.querySelector('main > header').before(roomBar);
 const roomRoster=document.createElement('div');
 roomRoster.id='roomRoster';roomRoster.hidden=true;roomRoster.setAttribute('aria-live','polite');roomBar.after(roomRoster);
+// Keep only recent contact IDs and times in this browser, scoped to one room and profile.
+function rememberPlayers(w,called){
+ const board=w?.cargo?.friends;
+ if(!board)return;
+ const self=board.me||w.author,key='forest-contacts:'+w.number+':'+self;
+ if(w.contactKey!==key){
+  w.contactKey=key;w.contacts=new Map();
+  try{
+   for(const [id,at] of JSON.parse(localStorage.getItem(key)||'[]')){
+    if(/^[a-f0-9]{36}$/.test(id)&&Number.isFinite(at))w.contacts.set(id,at);
+   }
+  }catch{}
+ }
+ let changed=false;
+ function add(id,at){
+  if(!id||id===self||!(at>(w.contacts.get(id)||0)))return;
+  w.contacts.set(id,at);changed=true;
+ }
+ if(called)add(called,Date.now());
+ for(const letter of board.letters)add(letter.by===self?letter.to:letter.by,letter.at);
+ if(changed){
+  const latest=[...w.contacts].sort((a,b)=>b[1]-a[1]).slice(0,64);
+  w.contacts=new Map(latest);
+  try{localStorage.setItem(key,JSON.stringify(latest))}catch{}
+ }
+}
+const rosterHead=document.createElement('div'),rosterList=document.createElement('div');
+rosterHead.className='rosterHead';rosterList.id='rosterList';
+roomRoster.setAttribute('aria-label','Игроки в комнате');
+roomRoster.append(rosterHead,rosterList);
 let rosterStamp='';
 function updateRoster(){
  const active=roomReady&&(roomJoined||roomRole==='host');
  roomRoster.hidden=!active;
- if(!active){rosterStamp='';roomRoster.replaceChildren();return}
- const peers=roomRole==='guest'?remoteFigures.map(v=>v.id):[...roomPeers.keys()];
- const ids=[roomId,...new Set(peers.filter(id=>typeof id==='string'&&id!==roomId&&!id.startsWith('bot-')).sort())];
- const stamp=JSON.stringify([ids,ids.map(friendName)]);
+ if(!active){rosterStamp='';rosterHead.replaceChildren();rosterList.replaceChildren();return}
+ const ids=playerIds();
+ const self=roomPlayer(roomId),board=world?.cargo?.friends;
+ const rows=[...ids].map(id=>{
+  const player=roomPlayer(id),to=player.address;
+  const recent=world?.contacts?.get(to)||0;
+  const unread=!!to&&board?.letters.some(n=>n.by===to);
+  const writable=!!(board&&to&&to!==self.address&&(player.profile||board.guestMail));
+  return {...player,recent,unread,writable};
+ });
+ rows.sort((a,b)=>b.recent-a.recent||a.name.localeCompare(b.name,'ru')||a.id.localeCompare(b.id));
+ const stamp=JSON.stringify([self.name,rows]);
  if(stamp===rosterStamp)return;
  rosterStamp=stamp;
- const count=document.createElement('strong');count.textContent='Игроки · '+ids.length;
- roomRoster.replaceChildren(count);
- window.friendsRefresh?.();
- for(const id of ids){
-  const tag=document.createElement('span');
-  if(id===roomId)tag.className='me';
-  tag.textContent=(id===roomId?'Ты · ':id.startsWith('local-')?'Рядом · ':'')+friendName(id);
-  roomRoster.append(tag);
+ const count=document.createElement('strong');count.textContent='Игроки · '+(rows.length+1);
+ const mine=document.createElement('span');mine.className='me';mine.textContent='Ты · '+friendName(roomId);
+ rosterHead.replaceChildren(count,mine);
+ const scroll=rosterList.scrollTop,focus=document.activeElement?.dataset.player;
+ rosterList.replaceChildren();
+ for(const player of rows){
+  const {id,writable,recent,unread}=player;
+  const row=document.createElement(writable?'button':'div');
+  row.className='rosterRow'+(recent?' known':'')+(unread?' unread':'');
+  row.dataset.player=id;
+  const label=document.createElement('span');
+  label.textContent=(id.startsWith('local-')?'Рядом · ':'')+friendName(id);
+  row.append(label);
+  if(writable){
+   row.type='button';
+   row.title=(unread?'Новое письмо · ':'')+'Написать игроку '+label.textContent;
+   row.setAttribute('aria-label',row.title);
+   row.onclick=()=>window.writePlayer?.(player);
+   row.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="18" height="14" rx="3"/><path d="m2 3 8 6 8-6"/></svg>');
+  }
+  rosterList.append(row);
+  if(focus===id)row.focus({preventScroll:true});
  }
+ rosterList.scrollTop=scroll;
 }
 const roomDays=document.createElement('span');roomDays.id='roomDays';roomDays.hidden=true;
 const roomLabel=document.createElement('span');roomBar.append(roomLabel,roomDays);
@@ -4496,7 +4638,7 @@ function prepareRadio(call){
  pc.onconnectionstatechange=()=>{
   if(radio!==call)return;
   if(pc.connectionState==='connected'){
-   clearTimeout(call.timer);call.phase='live';drawRadio();
+   clearTimeout(call.timer);call.phase='live';rememberPlayers(world,roomPlayer(call.peer).address);updateRoster();drawRadio();
   }else if(['disconnected','failed','closed'].includes(pc.connectionState))endRadio('Связь прервалась. Микрофон выключен.');
  };
  pc.ontrack=({track})=>{
@@ -4598,9 +4740,11 @@ addEventListener('pagehide',()=>endRadio());
 addEventListener('visibilitychange',()=>{if(document.hidden)endRadio()});
 
 function worldPeer(msg){
+ if(msg.type==='duel'){receiveChallenge(msg);return}
  if(msg.type==='arenaFrame'){acceptRingFrame(msg);return}
  if(msg.type==='radio'){receiveRadio(msg);return}
  if(msg.type==='left'){
+  if(challenge?.peer===msg.id)stopChallenge('Соперник вышел из комнаты.',false);
   roomPeers.delete(msg.id);updateRoster();
   if(radio?.peer===msg.id)endRadio('Друг вышел из комнаты.',false);
   return;
@@ -4610,8 +4754,12 @@ function worldPeer(msg){
  }
  if(msg.type!=='resident'||typeof msg.id!=='string'||!Number.isFinite(msg.x)||!Number.isFinite(msg.y))return;
  const figure={id:msg.id,x:msg.x,y:msg.y,z:msg.z||0,hp:msg.hp,heading:msg.heading,hitSerial:msg.hitSerial,
+  duels:msg.duels===1,nick:heroNameOK(msg.nick)?msg.nick:null,profile:typeof msg.profile==='string'&&/^[a-f0-9]{36}$/.test(msg.profile)?msg.profile:null,
   author:typeof msg.author==='string'&&/^[a-f0-9]{36}$/.test(msg.author)?msg.author:null};
- roomPeers.set(msg.id,{seen:Date.now(),figure:receivedFigure(figure,roomPeers.get(msg.id)?.figure)});
+ const previous=roomPeers.get(msg.id)?.figure;
+ roomPeers.set(msg.id,{seen:Date.now(),figure:receivedFigure(figure,previous)});
+ // Apply arrivals and name changes in the same frame. Ignore movement-only packets.
+ if(!previous||previous.author!==figure.author||previous.profile!==figure.profile||previous.nick!==figure.nick)updateRoster();
  if(msg.version>world.version)world.wanted=msg.version;
  if(msg.id<roomId&&Array.isArray(msg.visitors)&&Array.isArray(msg.spiders)){
   remoteVisitors=msg.visitors.slice(0,20).map(v=>receivedFigure(v,remoteVisitors.find(a=>a.mobId===v.mobId)));
@@ -4637,7 +4785,8 @@ function residentTick(){
  remoteFigures=[...roomPeers.values()].map(v=>v.figure);separateArrival(world);updateRoster();updateFriends();refreshExchange();
  // One active peer animates enemies. No player controls persistence.
  remoteMode=remoteFigures.some(v=>v.id<roomId);
- const msg={type:'resident',...roomPosition(),version:world.version,author:world.author};
+ const profile=world.cargo?.friends?.me;
+ const msg={type:'resident',duels:1,...roomPosition(),version:world.version,author:world.author,profile,nick:profile?undefined:hero?.name};
  if(!remoteMode){
   const pack=a=>({mobId:a.mobId??=++roomMobSerial,x:a.x,y:a.y,heading:a.heading,kind:a.kind,skeleton:a.skeleton,hp:a.hp??30,hitSerial:a.hitSerial||0});
   msg.visitors=visitors.map(pack);msg.spiders=spiders.map(pack);
@@ -4694,6 +4843,7 @@ async function enterWorld(code){
 }
 
 function closeRoom(){
+ window.cancelChallenge?.();
  if(broadcast||bout||booking){
   booking=false;stopWatching();clearRing();townHall.close();
  }
@@ -4828,7 +4978,7 @@ function connectRoom(code,role,credentials){
    if(roomSocket!==ws){reject(Error('closed'));return}
    clearInterval(roomHeartbeat);
    if(!roomReady){reject(Error('connection'));return}
-   reportAttendance(true);roomReady=false;updateRoster();endRadio('',false);roomBar.hidden=true;
+   reportAttendance(true);roomReady=false;stopChallenge('Связь прервалась.',false);updateRoster();endRadio('',false);roomBar.hidden=true;
    if(world){
     if(easel.open)easel.close();
     if(wallPicker.open)wallPicker.close();
@@ -5707,6 +5857,15 @@ drawVillage=function(face,box){
    box(door0-5,Y,69,door1+5,Y+16,75,'#263744');
    if(Math.hypot(p.x-x,p.y-y)<750)campusSign(face,'LETOVO',villageCX(h),Y+2,96,2.4,'#ffe9aa');
    continue;
+  }
+  if(face.camera?.y>Y&&Math.abs(p.x-x)<900&&Math.abs(p.y-Y)<900){
+   const mid=x+w/2;
+   for(const u of [x,X]){
+    face([[u,Y+1,wallTop],[mid,Y+1,roofTop],[mid,Y+1,roofTop-5],[u,Y+1,wallTop-5]],'#563c2d');
+    const post=(u+mid)/2;
+    villageWallBox(face,post-2,Y,wallTop,post+2,Y+2,(wallTop+roofTop)/2-2,'#563c2d');
+   }
+   villageWallBox(face,x,Y,wallTop-4,X,Y+2,wallTop,'#64412e');
   }
   // The gables and both roof slopes meet at the same ridge.
   for(const end of [y,Y])face([[x,end,wallTop],[X,end,wallTop],[x+w/2,end,roofTop]],roof);
@@ -7380,8 +7539,9 @@ function requestCargo(details,reserve){
 }
 function receiveCargo(w,cargo){
  if(!cargo)return;
+ if(w.cargo?.friends?.me!==cargo.friends?.me)delete w.mailDrafts;
  w.cargo=cargo;
- if(w===world)updateRoster();
+ if(w===world){rememberPlayers(w);updateRoster()}
  const pending=w.pending,receipt=cargo.receipt;
  if(pending&&receipt&&receipt.seq>=pending.seq){
   const result=receipt.id===pending.id?receipt.result:'stale';
@@ -7394,7 +7554,7 @@ function receiveCargo(w,cargo){
  if(pending&&!w.pending&&['friendAnnounce','friendFinish','friendWithdraw'].includes(pending.kind)){
   onArenaReceipt(w,pending,receipt?.id===pending.id?receipt.result:'stale');
  }else if(pending&&!w.pending&&pending.kind.startsWith('friend')){
-  w.socialResult={kind:pending.kind,result:receipt?.id===pending.id?receipt.result:'stale'};w.itemNote='';
+  w.socialResult={kind:pending.kind,to:pending.to,result:receipt?.id===pending.id?receipt.result:'stale'};w.itemNote='';
  }
  const received=[];
  w.claimed??={};
@@ -7754,7 +7914,8 @@ const missions=[
  ['dawn','Встреть утро','Доживи до второго дня или поспи в кровати.'],
  ['friend','Приручи зверя','Возьми угощение и нажми «Действие» рядом со зверем.'],
  ['mine','Спустись в шахту','Сделай кирку, выкопай вход вдали от дома и нажми «Действие» у входа.'],
- ['village','Найди деревню','Открой карту, выбери деревню и нажми «Доехать».']
+ ['village','Найди деревню','Открой карту, выбери деревню и нажми «Доехать».'],
+ ['lostPet','Найди пропавшего щенка','Отправляйся в Деревню торговли и поговори с Милой у праздничного стола.']
 ];
 function awardMission(id){
  const done=s.missions??={};
@@ -7785,7 +7946,8 @@ el('objective').onclick=()=>{
   const heading=document.createElement('strong');
   heading.textContent=(done?'✓ ':'○ ')+title;
   heading.style.color=done?'#91e5af':'#ffd78b';
-  row.append(heading,document.createElement('br'),done?'Получено +1 🪙':hint);
+  const task=id==='lostPet'&&petStages[petStage()];
+  row.append(heading,document.createElement('br'),done?'Получено +1 🪙':task?'Деревня торговли · '+task[1]:hint);
   list.append(row);
  }
  keys={};
@@ -8108,6 +8270,12 @@ function drawTownsTop(){
   }
   if(fight){circle(x,y+30,94,'#ffe9b6');circle(x,y+30,86,'#ab593f');for(const side of [-1,1])circle(x+side*35+12*Math.sin(t*2.7),y+30,14,side<0?'#c64735':'#40639c')}
   else{rect(x-110,y,220,65,'#884631');for(let i=0;i<5;i++)circle(x-80+i*40,y+30,12,'#fcdb8b')}
+  if(v.id==='trade'){
+   const {mila,pup}=petScene(),goal=petGoal();
+   circle(mila.x,mila.y,12,'#bb4272');
+   if(['prints','puppy','return','done'].includes(petStage())){circle(pup.x,pup.y,11,'#aa6833');circle(pup.x,pup.y,5,'#da3735')}
+   if(goal)label('!',goal.point.x-3,goal.point.y-16,22);
+  }
   label(v.name,x-94,y-215,20);
  }
 }
@@ -8153,6 +8321,7 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0,pose=''){
    continue;
   }
   part(-5+leg,side*5-4,lift,5+leg,side*5+4,20+bounce,'#33425a','#29384e');
+  part(-6+leg,side*5-4.5,lift,8+leg,side*5+4.5,lift+5,'#4e3028','#352431','#85513a');
   if(teacher&&side===1){
    part(-3,10,32,5,21,39,color);
    part(-4,20,33,4,25,40,skin);
@@ -8175,10 +8344,35 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0,pose=''){
   part(10,-8,51,10.2,8,56,'#29415b');
   for(const v of [-4.5,4.5])part(10.2,v-2.6,51.6,10.25,v+2.6,55.4,'#c7e7e5');
  }
- if(px>10)for(const side of [-1,1]){
+ const accent=['#ffdb85','#ffefc2','#8ed8ca'][phase%3];
+ if(!teacher){
+  part(-9,-10.5,38+bounce,9,10.5,42+bounce,accent);
+  part(8,-7,31+bounce,9.5,-3,41+bounce,accent);
+ }
+ if(child){
+  part(-15,-6,22+bounce,-14,6,30+bounce,'#853b30');
+  part(-15,-7,29+bounce,-14,7,32+bounce,'#ffb742');
+ }else if(phase===5&&!teacher){
+  // Mila wears a braid and a gold bow even when seen from behind.
+  part(-15,-6,33+bounce,-10,5,55+bounce,hair);
+  part(-16,-7,36+bounce,-10,6,40+bounce,'#ffc540');
+  part(7,6,56+bounce,12,12,62+bounce,'#ffc540');
+ }
+ if(px<=10)return;
+ const patch=(u,v,U,V,col,depth=10.4)=>face([
+  point(depth,u,v+bounce),point(depth,U,v+bounce),point(depth,U,V+bounce),point(depth,u,V+bounce)],col);
+ const blink=!forestStill()&&(t+phase*.49)%4.4<.13;
+ for(const side of [-1,1]){
   const w=4.5*side;
-  face([point(10.3,w-1.6,51+bounce),point(10.3,w+1.6,51+bounce),
-        point(10.3,w+1.6,55+bounce),point(10.3,w-1.6,55+bounce)],'#36292c');
+  patch(w-1.6,51,w+1.6,blink?52:55,'#302638');
+  if(!blink&&d<320**2)patch(w-1.1,53.1,w+.3,54.5,'#fff6dc',10.5);
+  if(!teacher)patch(side*7-1.6,48.5,side*7+1.6,50,'#df805d');
+ }
+ if(!teacher){
+  patch(-2.2,45.8,2.2,47.1,'#883f34');
+  for(const side of [-1,1])patch(side*2.7-.65,46.6,side*2.7+.65,48.1,'#883f34');
+  if(phase%2)patch(-10,56,-3,60,hair);
+  else patch(5,55,10,60,hair);
  }
 }
 // Stagger arrivals through the narrow canopy, then turn in the open lobby.
@@ -8226,18 +8420,49 @@ function drawHearths(face,box){
  for(const h of villageHomes)if(h.style<6||h.style>7)
   chimney(h.x+h.w*.68,h.y+h.h*.4,h.floors===2?211:143);
 }
+// The paving stays below the paw prints, feet and arena floor.
+function townPaving(face,x,y,fight,quality){
+ const colors=fight?['#95766b','#ac8c7c','#a18070','#ad8b75']:['#c8996e','#d1ac7d','#ca9b75','#d6ae81'];
+ function slab(u,v,U,V,z,color){
+  face([[x+u,y+v,z],[x+U,y+v,z],[x+U,y+V,z],[x+u,y+V,z]],color);
+ }
+ slab(-213,-179,213,181,.57,fight?'#735950':'#a97b54');
+ if(quality){
+  for(let j=0;j<12;j++){
+   const v=-178+j*30;
+   for(let i=0;i<9;i++){
+    const u=-212+i*53-j%2*26;
+    if(u>=212||fight&&Math.hypot(u+26,v-10)<72)continue;
+    slab(Math.max(u,-212),v,Math.min(212,u+51),v+28,.59,colors[(i+3*j+i*j)%4]);
+   }
+  }
+ }
+ for(const v of [-105,148]){
+  slab(-213,v,213,v+13,.61,fight?'#844036':'#287470');
+  for(const a of [v+1,v+10])slab(-213,a,213,a+2,.63,'#f3c87f');
+  for(let u=-200;u<=200;u+=25){
+   face([[x+u-5,y+v+6,.65],[x+u,y+v+2,.65],[x+u+5,y+v+6,.65],[x+u,y+v+11,.65]],'#fff0bc');
+  }
+ }
+ if(!fight)slab(-103,1,118,78,.75,'#602d2760');
+ for(let i=-1;i<=1;i++)slab(i*180-81,-172,i*180+81,-110,.75,'#69372860');
+}
 function drawTownSquares(face,box){
  const motion=forestStill()?0:arenaLive()?performance.now()/1000:t;
  for(const town of towns){
-  if(town.id==='study'||dist(town,p)>1250)continue;
+  // A friendly duel moves only the camera to the arena.
+  const viewer=bout?.you||p;
+  if(town.id==='study'||dist(town,viewer)>1250)continue;
   const x=town.x,y=town.y,fight=town.id==='fight';
+  if(dist(town,viewer)<850)townPaving(face,x,y,fight,forestQuality());
   function block(u,v,z,w,d,h,color,top=color){
    box(x+u-w/2,y+v-d/2,z,x+u+w/2,y+v+d/2,z+h,[color,color,top]);
   }
   function flag(u,v,color){
-   block(u,v,0,5,5,154,'#553c2c');
-   block(u,v,151,9,9,9,'#ffd679');
-   face([[x+u,y+v,149],[x+u+49,y+v+8*Math.sin(motion*3+u),132+4*Math.sin(motion*2)],[x+u,y+v,111]],color);
+   const top=fight?197:149;
+   block(u,v,0,5,5,top+5,'#553c2c');
+   block(u,v,top+2,9,9,9,'#ffd679');
+   face([[x+u,y+v,top],[x+u+49,y+v+8*Math.sin(motion*3+u),top-17+4*Math.sin(motion*2)],[x+u,y+v,top-38]],color);
   }
   function person(u,v,color,id){
    const gesture=Math.max(0,Math.sin(motion*2+u*.013))**3;
@@ -8250,6 +8475,8 @@ function drawTownSquares(face,box){
     const a=x+u-81+i*18,b=a+18,c=i%2?cream:color;
     for(const dy of [-53,53])face([[a,y+v,119],[b,y+v,119],[b,y+v+dy,84],[a,y+v+dy,84]],c);
     block(u-72+i*18,v+53,73,18,3,12,c);
+    face([[a,y+v+54,73],[b,y+v+54,73],[a+9,y+v+54,66]],c);
+    face([[a,y+v+54.6,79],[b,y+v+54.6,79],[b,y+v+54.6,81],[a,y+v+54.6,81]],'#ffc765');
    }
    for(const side of [-1,1]){
     const a=x+u+81*side;
@@ -8273,14 +8500,15 @@ function drawTownSquares(face,box){
    for(let i=0;i<6;i++)block(u,85+i*20,0,17,17,42+i%2*8,timber,'#e1ae78');
   }
   for(let i=0;i<3;i++)stall((i-1)*180,-160,palette[i],i);
-  for(const side of [-1,1])flag(side*141,12,palette[0]);
+  const span=fight?182:141;
+  for(const side of [-1,1])flag(side*span,12,palette[0]);
   const match=fight&&arenaLive();
-  if(dist(town,p)<690){
+  if(dist(town,viewer)<690){
    const q=lifeDetail(),clock=match?Math.min(30,Math.max(0,1+(1-secondsToStart(match)/(world?15:4))*17)):bout||forestStill()&&forestTime()%180<=60?30:forestTime()%180;
    // Bunting hangs between the flag poles.
    {
-    const width=141,d=12;
-    const point=(u,drop)=>[x+u,y+d+drop*.27*Math.cos(motion*2+u/40),142-26*(1-(u/width)**2)-drop];
+    const width=span,d=12;
+    const point=(u,drop)=>[x+u,y+d+drop*.27*Math.cos(motion*2+u/40),(fight?190:142)-26*(1-(u/width)**2)-drop];
     for(let i=0;i<12;i++){
      const a=width*(i/6-1),b=width*((i+1)/6-1);
      face([point(a,0),point(b,0),point(b,1.3),point(a,1.3)],timber);
@@ -8318,6 +8546,9 @@ function drawTownSquares(face,box){
    for(let i=0;i<24;i++){
     const j=(i+1)%24;
     face([ground[i],ground[j],rim[j],rim[i]],i%2?'#8f5437':'#6b392a');
+    const inset=(k,z)=>[ground[i][0]*(1-k)+ground[j][0]*k,ground[i][1]*(1-k)+ground[j][1]*k,z];
+    face([inset(0,14),inset(1,14),inset(1,16),inset(0,16)],'#e8974d');
+    face([inset(.27,8),inset(.5,3),inset(.73,8),inset(.5,13)],i%2?'#ffc861':'#c97342');
    }
    for(const [r,z,color] of [[110,18,'#603c33'],[105,18.3,cream],[98,18.6,'#a04c36'],[39,19,cream],[35,19.3,'#893e31']])face(ring(r,z),color);
    stageScreens(face,box,x,y);
@@ -8330,8 +8561,13 @@ function drawTownSquares(face,box){
     const z=20+Math.abs(Math.sin(phase*2))*2;
     for(const dir of [-1,1])block(u+dir*7,v,20,11,14,18,'#393634');
     block(u,v,z+16,22,18,24,shirt);
+    block(u,v,z+18,23,19,5,'#503434');
+    block(u,v+10,z+18,6,2,5,'#e1ac59');
+    block(u,v,z+37,23,19,4,cream);
     block(u,v,z+40,19,18,18,'#dfaa70');
-    block(u,v,z+54,24,22,9,'#94a2ad');
+    block(u+side*7,v,z+43,7,20,13,'#573b31');
+    block(u,v,z+54,24,22,3,'#465461');
+    block(u,v,z+57,24,22,6,'#94a2ad','#c9dddc');
     block(u,v,z+63,6,16,8,shirt);
     for(const dy of [-4,4])block(u-side*10,v+dy,z+48,3,3,3,'#31201c');
     block(u-side*14,v+12,z+21+9*guard,5,21,24,'#556773');
@@ -8342,6 +8578,7 @@ function drawTownSquares(face,box){
     face([sword(0,-9),sword(4,-9),sword(4,9),sword(0,9)],cream);
    }
   }else{
+   drawPetStory(face,block);
    for(const u of [-90,90])for(const v of [10,54])block(u,v,0,9,9,25,timber);
    block(0,32,23,218,64,5,timber,'#f1bc72');
    block(0,32,28,82,66,1,'#b94439');
@@ -8368,6 +8605,167 @@ function drawTownSquares(face,box){
   }
  }
 }
+// The quest belongs to this player's save. Keep its actors out of wildlife,
+// combat and the companion slot, including in an open multiplayer room.
+const petMarket=towns[2];
+const petSpot=(u,v)=>({x:petMarket.x+u,y:petMarket.y+v});
+const milaHome=petSpot(0,127),pawSpot=petSpot(-177,-61),pupSpot=petSpot(176,69);
+const petStages={
+ offer:['Поговорить с Милой','В Деревне торговли у праздничного стола тебя ждёт Мила.'],
+ prints:['Следы в муке','Поищи белые следы у зелёного прилавка. От входа на рынок он слева.'],
+ puppy:['Найти Бублика','От жёлтого прилавка иди к башне рядом с флагом. Ищи красный ошейник.'],
+ return:['Вернуться к Миле','Мила ждёт у праздничного стола со стороны входа на рынок.']
+};
+const petScenes=new WeakMap();
+function petStage(){return s.missions?.lostPet?'done':s.lostPet||'offer'}
+function petScene(){
+ if(!petScenes.has(s)){
+  const met=petStage()!=='offer';
+  petScenes.set(s,{mila:{...(met?milaHome:petSpot(-154,124)),heading:Math.PI/2},
+   pup:{collar:true,...(['return','done'].includes(petStage())?petSpot(36,127):pupSpot),heading:Math.PI/2},running:false});
+ }
+ return petScenes.get(s);
+}
+function petGoal(){
+ const stage=petStage();
+ if(!['offer','prints','puppy','return'].includes(stage))return null;
+ const {mila,pup}=petScene();
+ if(stage==='prints'&&dist(p,pup)>64)return {stage,point:pawSpot};
+ if(stage==='puppy'||stage==='prints')return {stage:'puppy',point:pup};
+ return {stage,point:mila};
+}
+function petNearby(goal){
+ if(!goal||townAtPlayer()!==petMarket||dist(p,goal.point)>100)return false;
+ if(goal.stage==='offer'&&goal.point.walking&&dist(p,goal.point)>65)return false;
+ if(goal.stage==='return'&&petScene().running)return false;
+ return clearMarketLine(p,goal.point);
+}
+function clearMarketLine(a,b){
+ const steps=Math.ceil(dist(a,b)/7);
+ for(let n=1;n<steps;n++){
+  if(hitsTown(petMarket,a.x+(b.x-a.x)*n/steps,a.y+(b.y-a.y)*n/steps))return false;
+ }
+ return true;
+}
+// The long feast table splits the market. Lead around its corners and flagpoles.
+const marketCorners=[petSpot(-175,106),petSpot(-175,-55),petSpot(176,-55),petSpot(176,106)];
+function petDirection(target){
+ if(clearMarketLine(p,target))return target;
+ let best=target,length=Infinity;
+ for(const corner of marketCorners){
+  if(dist(p,corner)<15||!clearMarketLine(p,corner))continue;
+  for(const exit of marketCorners){
+   const cost=dist(p,corner)+dist(corner,exit)+dist(exit,target);
+   if(cost<length&&clearMarketLine(corner,exit)&&clearMarketLine(exit,target)){best=corner;length=cost}
+  }
+ }
+ return best;
+}
+function updatePetStory(dt){
+ if(townAtPlayer()!==petMarket)return;
+ const scene=petScene(),{mila,pup}=scene;
+ const approaching=petStage()==='offer'&&Math.abs(p.x-petMarket.x)<200&&p.y>petMarket.y+95;
+ const goal=approaching?{x:p.x,y:Math.max(petMarket.y+100,p.y-72)}:milaHome;
+ mila.walking=!residentStep(mila,goal.x,goal.y,dt,80);
+ if(!mila.walking)mila.heading=Math.atan2(p.y-mila.y,p.x-mila.x);
+ if(scene.running){
+  // Round the east side of the feast table before running back to Mila.
+  const goal=pup.y<milaHome.y-3?petSpot(176,127):petSpot(36,127);
+  if(residentStep(pup,goal.x,goal.y,dt,122)&&pup.x<milaHome.x+40)scene.running=false;
+ }
+ if(!scene.running){
+  const face=petStage()==='done'||petStage()==='return'?mila:p;
+  pup.heading=Math.atan2(face.y-pup.y,face.x-pup.x)+(face===p ? .7 : 0);
+  pup.resting=true;
+ }
+}
+function drawPetStory(face,block){
+ const {mila,pup}=petScene(),stage=petStage(),goal=petGoal();
+ drawPasser(face,mila.x,mila.y,mila.heading,'#bb4272',5,false,
+  mila.walking?0:stage==='offer'?1.3+.45*Math.sin(t*5):.35);
+ if(stage==='prints'||stage==='puppy'){
+  function paw(x,y,turn){
+   function mark(u,v,r){
+    const cx=petMarket.x+x+(turn?-v:u),cy=petMarket.y+y+(turn?u:v);
+    face(pineDirections.map(([a,b])=>[cx+a*r,cy+b*r,1.3]),'#fff0c1');
+   }
+   mark(0,0,4);
+   for(const v of [-6,-2,2,6])mark(Math.abs(v)===2?7:4,v,1.7);
+  }
+  for(let n=0;n<20;n++)paw(-182+n*19,-61+(n%2?5:-5),false);
+  for(let n=0;n<5;n++)paw(176+(n%2?5:-5),-42+n*19,true);
+ }
+ if(['prints','puppy','return','done'].includes(stage)&&dist(face.camera||p,pup)>20){
+  face(pineDirections.map(([u,v])=>[pup.x+u*18,pup.y+v*11,1]),'#20160660');
+  drawVolume(face,pup,'🐕',pup.heading);
+ }
+ if(goal&&!(stage==='return'&&petScene().running)){
+  const u=goal.point.x-petMarket.x,v=goal.point.y-petMarket.y;
+  const z=(goal.point===mila?75:goal.point===pup?48:20)+(forestStill()?0:2*Math.sin(t*4));
+  block(u,v,z,6,6,6,'#ffe475');block(u,v,z+10,6,6,15,'#ffe475','#fff3b0');
+ }
+}
+function setPetStage(stage){
+ s.lostPet=stage;
+ if(stage==='done')awardMission('lostPet');
+ const saved=saveForestRun();
+ townHall.close();
+ say(!saved?'Не удалось сохранить задание. Проверь место в браузере.':
+  stage==='later'?'Мила подождёт у стола. Задание останется в меню рынка.':
+  stage==='done'?'Бублик дома! Мила подарила тебе монету.':petStages[stage][1]);
+}
+function petDialogue(){
+ if(townAtPlayer()!==petMarket||startMenuOpen||gamePaused)return;
+ if(petStage()==='done')return;
+ if(petStage()==='later')delete s.lostPet;
+ const goal=petGoal();
+ if(!goal)return;
+ const stage=goal.stage;
+ releaseWorldInput();stopField();closeInventory();
+ if(!townHall.open)townHall.showModal();
+ const next=(text,action)=>townButton(text,action).id='petNext';
+ if(stage==='return'&&petScene().running){townHall.close();say('Бублик бежит к Миле!');return}
+ if(!petNearby(goal)){
+  townPage(petStages[stage][0],petStages[stage][1]+' Стрелка рядом с заданием покажет, куда идти.');
+  next('Продолжить поиск',()=>townHall.close());
+ }else if(stage==='offer'){
+  townPage('Мила · Пропал Бублик!','Я несла пироги на праздник, а мой щенок погнался за голубем. Поможешь? У Бублика красный ошейник. Он прибежит, если свистнуть два раза.\n\nНачни у зелёного прилавка. Там рассыпалась мука.');
+  next('Помогу найти Бублика',()=>setPetStage('prints'));
+  townButton('Позже',()=>setPetStage('later')).id='petLater';
+ }else if(stage==='prints'){
+  townPage('Следы в муке','Четыре маленьких пальца и подушечка. Это лапы! У жёлтого прилавка следы сворачивают к башне с флагом. Оттуда слышно тихое «гав».');
+  next('Пойти по следам',()=>setPetStage('puppy'));
+ }else if(stage==='puppy'){
+  townPage('Бублик, это ты?','Щенок в красном ошейнике прижал уши. Как Мила учила его подзывать?');
+  const hint=()=>{townStatus.textContent='Бублик прислушался. Мила говорила про два коротких свистка. Попробуй ещё раз.'};
+  townButton('Хлопнуть в ладоши',hint);
+  next('Свистнуть два раза',()=>{
+   const scene=petScene();scene.running=true;scene.pup.resting=false;
+   setPetStage('return');
+  });
+  townButton('Свистнуть один раз',hint);
+ }else{
+  townPage('Мила · Вот ты где!','Бублик виляет хвостом и тычется носом Миле в ладонь.\n\n«Спасибо, что нашёл его! Вот тебе монета. Теперь я привяжу ему к ошейнику колокольчик».');
+  next('Получить монету',()=>setPetStage('done'));
+ }
+}
+const petTask=document.createElement('button');
+petTask.id='petTask';petTask.hidden=true;petTask.onclick=petDialogue;
+petTask.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><ellipse cx="4" cy="10" rx="2.5" ry="3"/><ellipse cx="9" cy="5" rx="2.5" ry="3.5"/><ellipse cx="16" cy="5" rx="2.5" ry="3.5"/><ellipse cx="21" cy="10" rx="2.5" ry="3"/><path d="M12 10c-4 0-10 8-7 11 2 2 5 0 7 0s5 2 7 0c3-3-3-11-7-11Z"/></svg><span></span>';
+function refreshPetTask(){
+ const goal=townAtPlayer()===petMarket&&!startMenuOpen&&!gamePaused&&petGoal();
+ const near=petNearby(goal);
+ const hidden=!goal||goal.stage==='offer'&&!near;
+ if(petTask.hidden!==hidden)petTask.hidden=hidden;
+ if(petTask.hidden)return;
+ const target=near?goal.point:petDirection(goal.point);
+ const a=Math.atan2(target.y-p.y,target.x-p.x)-(window.firstPerson?angle:-Math.PI/2);
+ const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(a*4/Math.PI)+8)%8];
+ const label=goal.stage==='return'&&petScene().running?'Бублик бежит к Миле…':near?{offer:'Поговорить с Милой',prints:'Осмотреть следы',puppy:'Позвать Бублика',return:'Обрадовать Милу'}[goal.stage]:
+  arrow+' '+petStages[goal.stage][0]+' · '+Math.ceil(dist(p,goal.point)/40)+' м';
+ if(petTask.lastChild.textContent!==label)petTask.lastChild.textContent=label;
+}
+
 const townHall=el('townHall'),townOptions=el('townOptions'),townStatus=el('townStatus');
 const townVisit=document.createElement('button');
 townVisit.id='townVisit';townVisit.hidden=true;el('stage').before(townVisit);
@@ -8398,6 +8796,7 @@ function counterAtPlayer(){
  return p.y<v.y-37&&p.y>v.y-100&&Math.abs(i)<=1&&Math.abs(p.x-v.x-i*180)<82?i+1:-1;
 }
 function refreshVisit(){
+ refreshPetTask();
  const v=visitTarget(),counter=v?.id==='trade'?counterAtPlayer():-1;
  townVisit.hidden=!v||startMenuOpen;
  if(v&&townVisit.dataset.place!==v.id+counter){
@@ -8510,7 +8909,10 @@ function scoreCard(parent){
 }
 function stageScreens(face,box,x,y){
  const signs=arenaSigns();
- for(const [n,dx] of [-86,86].entries()){
+ // Leave the fighters in the middle, keeping both screens in a narrow spectator view.
+ const bounds=forestViewBounds(),width=bounds.right-bounds.left;
+ const spacing=broadcast?86:Math.max(86,Math.min(163,width*.25-82));
+ for(const [n,dx] of [-spacing,spacing].entries()){
   const X=x+dx,Y=y-87;
   box(X-4,Y-5,0,X+4,Y,92,'#633b32');
   box(X-71,Y-6,75,X+71,Y,166,'#57332c');
@@ -8660,15 +9062,17 @@ function arenaMenu(){
  scoreCard(townOptions);
 }
 const ringHUD=el('ringHUD'),stick=el('ringStick');
-function duel(index,match){
+function duel(index,match,spar=null){
  if(bout||index>(s.arenaWins||0)||!townHall.open)return;
  releaseWorldInput();
- const rival=champions[index],{x,y}=towns[0];
+ const color=i=>features[i][1][spar.look[i]];
+ const rival=spar?{name:spar.name,life:4,coat:color(4),skin:color(0),eyes:color(3),hair:color(1),trim:'#ffdf88'}:champions[index],{x,y}=towns[0];
  // Only the camera steps onto the platform. Saves and room updates still use
  // the safe landing point outside the ring, even if a player disconnects.
- bout={index,match,rival,you:{x,y:y+84},foe:{x,y:y-30,z:20},cx:x,cy:y+25,heading:-Math.PI/2,
+ bout={index,match,rival,spar,you:{x,y:y+84},foe:{x,y:y-30,z:20},cx:x,cy:y+25,heading:-Math.PI/2,
   life:4,enemy:rival.life,clock:0,ready:1.35,guard:false,wind:0,slash:0,stun:0,swing:0,dash:0,rest:0,hurt:0,
   hint:'',until:0,side:1,held:new Set(),dx:0,dy:0,stickId:null};
+ if(spar)paintSpar(bout,0);
  el('rivalName').textContent=rival.name;
  for(const [id,n] of [['ringLife',4],['rivalLife',rival.life]])el(id).innerHTML='<i></i>'.repeat(n);
  townHall.classList.add('fighting');document.body.classList.add('inRing');
@@ -8682,6 +9086,7 @@ function clearRing(){
 }
 function exitRing(){
  if(!bout)return;
+ if(bout.spar){stopChallenge('Поединок завершён досрочно.');return}
  if(bout.done){finishRing(!bout.enemy);return}
  withdraw(bout.match);clearRing();arenaMenu();townOptions.firstChild.focus({preventScroll:true});
 }
@@ -8711,6 +9116,10 @@ function ringHint(text){
 function ringStrike(point){
  const b=bout;
  if(!b||b.swing>0||b.dash>.22||b.done)return;
+ if(b.spar){
+  if(point&&!aimedAt(forestCamera(),b.foe,...point))return ringHint('Целься в соперника');
+  return sparAction('strike');
+ }
  b.swing=.46;
  const d=dist(b.you,b.foe);
  if(d>meleeReach())return ringHint('Подойди ближе');
@@ -8724,6 +9133,7 @@ function ringStrike(point){
 function ringDodge(){
  const b=bout;
  if(!b||b.rest>0||b.done)return;
+ if(b.spar)return sparAction('dodge');
  b.dash=.48;b.rest=1.05;
  const dir=ringInput(b)[0];b.side=Math.abs(dir)>.15?Math.sign(dir):-b.side;
  b.dodgeAngle=b.heading+b.side*Math.PI/2;
@@ -8778,7 +9188,8 @@ function ringMove(who,dx,dy){
 }
 function ringFrame(dt){
  const b=bout,{you,foe,index}=b;
- if(b.done){
+ if(b.spar)paintSpar(b,dt);
+ else if(b.done){
   b.swing=Math.max(0,b.swing-dt);b.slash=Math.max(0,b.slash-dt);
   b.done-=dt;
   if(b.done<=0){finishRing(!b.enemy);return}
@@ -8816,7 +9227,7 @@ function ringFrame(dt){
   }
  }
  const cue=el('ringCue'),urgent=b.wind>0&&b.dash===0&&dist(b.you,b.aim)<31&&!b.done;
- const text=urgent?'Замах! Уклоняйся!':b.until>b.clock?b.hint:
+ const text=b.spar?sparCue(b):urgent?'Замах! Уклоняйся!':b.until>b.clock?b.hint:
    dist(you,foe)>meleeReach()?'Подойди ближе':b.guard?'Щит поднят · жди':b.clock<1.6?'Нажми на соперника':'Время для удара';
  if(cue.textContent!==text)cue.textContent=text;
  cue.className=urgent?'alert':b.until>b.clock&&!b.hurt?'good':'';
@@ -8854,10 +9265,10 @@ function drawChampion(face,b){
  block(0,9,21,6,2,5,gold);
  block(0,9,30,3,1,10,trim);block(0,9,35,10,1,3,trim);
  block(0,0,41,23,19,5,trim,gold);
- block(0,0,46,19,18,14,'#f1ae76');
+ block(0,0,46,19,18,14,rival.skin||'#f1ae76');
  for(const s of [-1,1]){
-  block(s*4,9.5,50,2.4,1,3.8,navy);
-  block(s*4,9.5,54.2,5,1,1.3,leather);
+  block(s*4,9.5,50,2.4,1,3.8,rival.eyes||navy);
+  block(s*4,9.5,54.2,5,1,1.3,rival.hair||leather);
   block(s*10,1,46,3,18,12,steel,silver,navy);
   block(s*15,0,36,9,18,8,steel,silver,navy);
  }
@@ -9229,6 +9640,7 @@ function marketMenu(){
  townPage('Деревня торговли','У тебя '+s.coins+' мон. Выбери прилавок или садись за праздничный стол.');
  stalls.forEach(([name],i)=>townButton(name,()=>marketStall(i)));
  townButton('Пир · Праздничный стол',()=>feast());
+ if(petStage()!=='done')townButton('Мила · Пропавший щенок',petDialogue).id='petMarketTask';
 }
 function marketStall(i,note=''){
  const [name,goods]=stalls[i];
@@ -9612,6 +10024,10 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Нажми «Сад и огород». Выбери «Сделать грядку» или «Посадить ёлку» и нажми на плюс на свободной земле. На посадку нужно одно семя.',
    'Ёлка растёт 35 секунд, грядка — 45, а у фермера — 25. Когда появятся плоды, нажми «Собрать урожай».',
    'Кнопка «Поесть» (J) пригодится, когда проголодаешься. Нет семян? Сруби взрослое дерево.'],
+  lostPet:['land','Как найти пропавшего щенка','Бублик пропал питомец Мила собака следы задание рынок свисток','mapBtn',
+   'Доедь до Деревни торговли. На площади к тебе подойдёт Мила в розовом. Нажми «Поговорить с Милой». Если отложил задание, открой «Рынки и пир» и выбери «Мила · Пропавший щенок».',
+   'Иди по стрелке на кнопке с лапками. У зелёного прилавка осмотри следы в муке. Отыщи щенка в красном ошейнике и вспомни, как его подзывать.',
+   'Вернись к Миле у праздничного стола за монетой. Задание можно продолжить после выхода. Твой собственный спутник останется с тобой.'],
   pets:['land','Как приручить зверя или вырастить детёныша','спутник питомец собака звери животные корова молоко родители разведение покормить','act',
    'Возьми угощение из магазина у дома. Подойди к дикому зверю и нажми «Действие» (E). Спутник пойдёт с тобой.',
    'Для детёныша выбери профессию фермера и собери два плода. Подойди к паре взрослых овец, коров, кроликов или куриц одного вида.',
@@ -9638,7 +10054,8 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Нажми «Создать открытую комнату», чтобы начать с копии своих построек. Любой сможет войти, строить и пользоваться общими сундуками.',
    'Строка «Игроки» показывает всех в комнате. Твоя метка выделена. Метки друзей помогут найти их на карте и в рации.'],
   journal:['online','Как показать достижение и строить по очереди','мир друзей дневник письмо подарок проект команда чертёж достижение почта профиль','',
-   'В открытой комнате нажми «Мир друзей» рядом со списком игроков. Выбери имя. Пусть друг один раз сделает то же самое в этой комнате.',
+   'Нажми на имя справа и выбери «Интеллектуальная дуэль» или «Бой на арене». Друг может принять вызов или отказаться. В дуэли пять вопросов на двоих. На арене используй удар и уклон. Здоровье, вещи и рейтинг сохраняются.',
+   'Справа под картой нажми на имя, чтобы написать игроку. Для отправки выбери имя в комнате. Сверху будут те, с кем ты переписывался или говорил по рации. Новые письма ищи в «Мире друзей».',
    'Подойди к дому и выбери «Дневник» → «Показать достижение». Когда друг зайдёт, он увидит новость и сможет ответить.',
    'В «Проектах» начни домик или поделись своим чертежом из «По плану». Открой «Кто может строить» и добавь друга. Он сможет ставить и разбирать детали.',
    'В «Почте» выбери друга и напиши письмо. Нажми на рисунок со стены или из альбома, чтобы отправить копию. Можно добавить подарок и чертёж с доски «Проекты». Друг увидит письмо, даже когда ты выйдешь.'],
@@ -9683,7 +10100,8 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   dawn:['protect','food','Укройся до утра или нажми «Действие» рядом с кроватью.'],
   friend:['pets','shop','Возьми угощение и нажми «Действие» возле зверя.'],
   mine:['mine','tools','Сделай кирку, выкопай вход на улице и подойди к нему.'],
-  village:['map','lessons','Открой карту, выбери любую деревню и нажми «Доехать».']
+  village:['map','lessons','Открой карту, выбери любую деревню и нажми «Доехать».'],
+  lostPet:['lostPet','map','В Деревне торговли помоги Миле разыскать Бублика.']
  };
  const pinKey='forest-show-lessons-v1';
  let pinned=false,lastProgress='',flash,flashTimer;
@@ -9921,14 +10339,15 @@ main{max-width:none;padding:0}
 #stage button:focus-visible,#playTools button:focus-visible{outline:3px solid #ffe592;outline-offset:-3px}
 #playStats{color:#fff5da;background:var(--pane);font:700 14px/1.2 system-ui;font-variant-numeric:tabular-nums;gap:12px;padding:7px 10px;border-radius:12px;flex-wrap:wrap}
 #hudCorner #playStats{pointer-events:none}
+#petTask{max-width:min(222px,100%);min-height:44px;background:#ffe4a0;color:#42251c;border:2px solid #fff3cc;border-radius:13px;font:750 14px/1.2 system-ui;padding:7px 10px;box-shadow:0 2px 6px #37230e44}
+#petTask svg{vertical-align:middle;margin-right:6px;color:#8f452c}
+#petTask[hidden],#stage:has(#pauseScreen:not([hidden])) #petTask{display:none}
+@media(max-width:550px){#petTask{max-width:min(100%,100vw - 153px);font-size:13px}}
 #playStats>div{display:flex;align-items:center;gap:4px}
 #playStats .bar{width:54px}
 #playStats #hungerHud span{width:54px}
 #playStats svg{height:18px;width:18px;flex:none}
-#hudCorner #roomStatus,#hudCorner #roomRoster,#hudCorner #lessonStrip{position:static;margin:0;padding:5px 8px;line-height:1.2;font-size:13px;gap:5px;max-height:16dvh;overflow:auto}
-#hudCorner #roomRoster{max-width:min(540px,100%);background:var(--pane)}
-#hudCorner #roomRoster span{padding:3px 6px}
-#roomRoster strong{margin:0}
+#hudCorner #roomStatus,#hudCorner #lessonStrip{position:static;margin:0;padding:5px 8px;line-height:1.2;font-size:13px;gap:5px;max-height:16dvh;overflow:auto}
 #hudCorner #lessonStrip{max-height:22dvh;max-width:min(390px,100%)}
 #lessonStrip #lessonDetail,#lessonStrip small{font-size:13px}
 #mapBtn{position:absolute;right:var(--hud-right);top:var(--hud-top);width:var(--mini-size);height:var(--mini-size);z-index:9;padding:0;overflow:hidden}
@@ -9970,7 +10389,7 @@ main{max-width:none;padding:0}
  #hudBar #playMenu,#hudBar #fullView{padding:0;width:44px}
  #hudBar{gap:4px}
  #hudCorner{gap:4px}
- #hudCorner #roomStatus,#hudCorner #roomRoster{font-size:12px;padding:4px 6px;gap:3px}
+ #hudCorner #roomStatus{font-size:12px;padding:4px 6px;gap:3px}
  #playStats{gap:10px;padding:6px 8px;font-size:13px}
  #playStats .bar,#playStats #hungerHud span{display:none}
  #playStats svg{width:15px;height:15px}
@@ -9998,7 +10417,7 @@ main{max-width:none;padding:0}
 @media(orientation:landscape) and (max-height:520px){
  #stage #msg{font-size:12px;bottom:calc(var(--hud-bottom) + var(--slots-height) + 6px);max-width:calc(100% - 290px)}
  #stage #fieldTools{grid-template-columns:120px;justify-items:end}
- #hudCorner #roomRoster,#hudCorner #roomStatus{max-height:22dvh}
+ #hudCorner #roomStatus{max-height:22dvh}
 }
 </style>
 <script>
@@ -10030,9 +10449,11 @@ main{max-width:none;padding:0}
  health.replaceChildren(el('hp'),el('life').parentElement);
  health.insertAdjacentHTML('afterbegin','<svg aria-label="Здоровье" role="img" viewBox="0 0 24 24"><path fill="#f5897d" d="M12 22 3 13C-4 5 7-2 12 6 17-2 28 5 21 13Z"/></svg>');
  el('playStats').append(health,hungerHud,el('wood').parentElement,el('coins').parentElement);
- el('hudCorner').append(roomRoster,el('roomStatus'),el('lessonStrip'));
+ stage.append(roomRoster);
+ el('hudCorner').append(el('roomStatus'),el('lessonStrip'));
  el('actions').append(shootButton,jump,action,townVisit);
  stage.append(el('mapBtn'),bag);
+ el('lessonStrip').before(petTask);
  const head=document.querySelector('main>header'),close=document.createElement('button');
  close.id='closeTools';close.textContent='Закрыть';close.autofocus=true;head.append(close);
  tools.append(head,quickPlay,document.querySelector('.hud'),roomBar,document.querySelector('.controls'),document.querySelector('main>details'));
@@ -10318,7 +10739,49 @@ main{max-width:none;padding:0}
 <style>
 #quickPlay #friendsMenu[hidden],#roomRoster #friendsOpen[hidden],#worksite #shareProject[hidden]{display:none!important}
 #roomRoster #friendsOpen,#playTools #friendsMenu,#worksite #shareProject{background:#ffda8c;color:#372713;border:1px solid #efbc61;font-weight:800}
-#roomRoster #friendsOpen{padding:5px 10px;min-height:32px;font-size:13px;border-radius:10px}
+#roomRoster{
+ --list-top:calc(var(--hud-top) + var(--mini-size) + 8px);
+ position:absolute;z-index:8;right:var(--hud-right);top:var(--list-top);
+ display:flex;flex-direction:column;gap:4px;padding:5px;width:170px;
+ max-height:calc(100% - var(--list-top) - var(--thumb-bottom) - 178px);
+ background:var(--pane);border:var(--edge);border-radius:15px;box-shadow:0 4px 14px #06191033;
+ font:600 14px/1.2 system-ui;color:#fff4d8
+}
+#roomRoster[hidden]{display:none}
+@media(pointer:fine){#roomRoster{max-height:calc(100% - var(--list-top) - var(--thumb-bottom) - 124px)}}
+#stage:has(#shoot[hidden]):not(.fieldActive) #roomRoster{max-height:calc(100% - var(--list-top) - var(--thumb-bottom) - 122px)}
+#roomRoster .rosterHead{padding:4px 5px 2px}
+#roomRoster strong{display:flex;align-items:center;gap:7px}
+#roomRoster strong:before{content:'';width:8px;height:8px;border-radius:50%;background:#90edac;box-shadow:0 0 0 3px #8febb124}
+#roomRoster span{display:block;overflow-wrap:anywhere;min-width:0}
+#roomRoster .me{margin-top:4px;color:#b6dfcf;font-size:12px}
+#rosterList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#80aa92 transparent}
+#rosterList:empty{display:none}
+#roomRoster .rosterRow{
+ display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-height:33px;
+ padding:5px 7px;border:0;border-radius:8px;background:#ffffff0b;color:#effbf0;font:inherit;text-align:left
+}
+#roomRoster .rosterRow+.rosterRow{margin-top:2px}
+#roomRoster .known{background:#356651}
+#roomRoster .unread{background:#aaf4b4;color:#16392f}
+#roomRoster svg{width:15px;flex:none;opacity:.82}
+#roomRoster button.rosterRow:hover{background:#467b62;color:white}
+#roomRoster #friendsOpen{padding:5px 3px;min-height:32px;font-size:13px;border-radius:10px;flex:none}
+@media(max-width:820px),(max-height:520px){
+ #roomRoster{width:130px;font-size:13px;padding:4px;gap:3px;--list-top:calc(var(--hud-top) + var(--mini-size) + 6px)}
+ #roomRoster .rosterRow{min-height:36px;padding:5px}
+ #roomRoster #friendsOpen{font-size:12px}
+}
+@media(orientation:portrait) and (max-width:550px){
+ #roomRoster{--list-top:calc(var(--hud-top) + 126px)}
+ #hudCorner #roomStatus{max-width:calc(100vw - 155px)}
+}
+@media(orientation:landscape) and (max-height:430px){
+ #roomRoster{--list-top:var(--hud-top);right:calc(var(--hud-right) + var(--mini-size) + 6px);max-height:calc(100% - var(--list-top) - var(--thumb-bottom) - 168px)}
+ #roomRoster .rosterHead{padding:1px 4px}
+ #roomRoster .me{margin-top:1px}
+ #roomRoster .rosterRow{min-height:30px}
+}
 #roomRoster #friendsOpen.news{background:#aaf4b4}
 #worksite #shareProject{margin-top:8px;width:100%}
 #friendsHub{box-sizing:border-box;width:min(636px,96vw);max-width:96vw;height:min(724px,94dvh);max-height:94dvh;padding:0;overflow:hidden;border:1px solid #78a795;border-radius:20px;color:#f6edd6;background:#102e27;font:15px/1.45 system-ui;text-align:left;box-shadow:0 12px 70px #02170f80}
@@ -10405,7 +10868,33 @@ function friendLocked(i,j){
 (()=>{
  const hub=el('friendsHub'),nav=hub.querySelector('nav'),body=el('friendBody'),note=el('friendsNote');
  let tab='feed',lastBoard=null,lastRoom=null,afterCommand='',draftMessage='',newPlan=null;
- let mailDraft=null;
+ let mailTarget=null,focusLetter=false;
+ function chooseRecipient(id,label,peer){
+  mailTarget={room:world,id,label,peer};focusLetter=true;
+ }
+ window.writePlayer=player=>{
+  if(!board()||!roomPeers.has(player.id)||player.address!==roomPlayer(player.id).address)return;
+  chooseRecipient(player.address,friendName(player.id),player.id);
+  open(me()?'mail':'profile');
+ };
+ function duelButtons(box,address){
+  const peer=(mailTarget?.id===address&&mailTarget.peer)||[...roomPeers.keys()].find(id=>roomPlayer(id).address===address);
+  if(!peer||!roomPeers.get(peer)?.figure.duels)return;
+  const row=node(box,'div','','duelChoices');
+  const ask=mode=>{
+   if(!roomPeers.has(peer)||roomPlayer(peer).address!==address){note.textContent='Игрок уже вышел. Выбери его снова.';return}
+   if(!canChallenge()||challenge){note.textContent=radio?'Сначала заверши разговор по рации.':'Сейчас нельзя начать дуэль. Вернись в игру и попробуй снова.';return}
+   hub.close();invitePlayer(peer,mode);
+  };
+  btn(row,'quizDuel','Интеллектуальная дуэль',()=>ask('quiz'));
+  btn(row,'ringDuel','Бой на арене',()=>ask('ring'));
+ }
+ function startLetter(){
+  if(!focusLetter||!me()||tab!=='mail'||!el('mailText'))return;
+  focusLetter=false;
+  if(!matchMedia('(pointer:coarse)').matches||!body.querySelector('.duelChoices'))el('mailText').focus({preventScroll:true});
+  el('mailTo').closest('article').scrollIntoView({block:'start'});
+ }
  const tabs={feed:'Дневник',plans:'Проекты',mail:'Почта',profile:'Профиль'};
  const phrases=['Посмотри, что я построил!','Помоги достроить крышу.','Продолжи по моему чертежу.','Оставил материалы в сундуке.','Спасибо за помощь!','Давай украсим дом вместе!'];
  const reactions={like:'Нравится',wow:'Здорово!',help:'Помогу',seen:'Видел'};
@@ -10452,7 +10941,7 @@ function friendLocked(i,j){
  function recent(entry){
   return entry.by!==me()?entry.id>board().seen:Object.values(entry.reactions).some(a=>a.id>board().seen);
  }
- function inbox(){return board().letters.filter(n=>n.to===me())}
+ function inbox(){return board().letters.filter(n=>n.by!==me())}
  const rosterButton=btn(roomRoster,'open','Мир друзей',()=>open());rosterButton.id='friendsOpen';
  const menuButton=btn(el('quickPlay'),'menu','Мир друзей',()=>open());menuButton.id='friendsMenu';
  const share=btn(el('buildNow').parentNode,'share','В общий проект',()=>{
@@ -10464,12 +10953,13 @@ function friendLocked(i,j){
  function open(next){
   if(!world||!board())return;
   stopField();releaseWorldInput();lastRoom=world;
-  tab=next||(me()?'feed':'profile');draftMessage='';
+  if(!next&&!me()){mailTarget=null;focusLetter=false}
+  tab=next||(me()?'feed':inbox().length?'mail':'profile');draftMessage='';
   if(!hub.open)hub.showModal();
   render();world.checkAt=0;flushWorld();
  }
  el('friendsClose').onclick=()=>hub.close();
- hub.addEventListener('close',()=>{last=performance.now();keys={};newPlan=null;afterCommand='';c.focus({preventScroll:true})});
+ hub.addEventListener('close',()=>{focusLetter=false;last=performance.now();keys={};newPlan=null;afterCommand='';c.focus({preventScroll:true})});
  function write(command,go='',item){
   if(!world||world!==lastRoom||world.pending||!board())return;
   if((world.dirty||world.flight)&&['friendPlan','friendPost','friendAccess','friendArchive'].includes(command.kind)){
@@ -10486,11 +10976,13 @@ function friendLocked(i,j){
  const fail={painting:'Рисунок изменился. Выбери его заново.',contact:'Убери из письма телефон, электронную почту и ссылки.',invalid:'Проверь выбор или срок запроса.',stale:'Действие устарело. Проверь дневник.',full:'Нет места. Разбери почту или закрой старый проект.',missing:'Пока нечего показать. Подойди к своей постройке.',taken:'Имя уже занято. Выбери другое.',occupied:'Здесь уже есть постройка или проект. Перенеси чертёж на свободное место.',closed:'Письмо уже получено или возвращено.',wait:'Подожди несколько секунд перед новой записью.'};
  window.friendsRefresh=()=>{
   const b=board();menuButton.hidden=rosterButton.hidden=!b;
-  if(!b){lastBoard=null;mailDraft=null;return}
-  if(!rosterButton.isConnected)roomRoster.prepend(rosterButton);
-  const unread=inbox().length+b.feed.filter(recent).length;
-  rosterButton.textContent=unread&&me()?'Друзья · +'+unread:'Мир друзей';
-  rosterButton.classList.toggle('news',!!(unread&&me()));
+  if(!b){lastBoard=null;mailTarget=null;focusLetter=false;return}
+  if(mailTarget&&(mailTarget.room!==world||lastBoard?.me&&lastBoard.me!==b.me)){
+   mailTarget=null;focusLetter=false;
+  }
+  const unread=inbox().length+(me()?b.feed.filter(recent).length:0);
+  rosterButton.textContent=unread?'Друзья · +'+unread:'Мир друзей';
+  rosterButton.classList.toggle('news',!!unread);
   const reply=world.socialResult;
   if(reply){
    delete world.socialResult;
@@ -10498,7 +10990,8 @@ function friendLocked(i,j){
    if(reply.result==='ok'){
     if(afterCommand)tab=afterCommand;
     if(reply.kind==='friendPlan')newPlan=null;
-    if(reply.kind==='friendLetter')mailDraft=null;
+    if(reply.kind==='friendLetter')world.mailDrafts?.delete(reply.to);
+    if(reply.kind==='friendProfile'&&focusLetter&&mailTarget)tab='mail';
    }
    afterCommand='';
   }
@@ -10532,7 +11025,7 @@ function friendLocked(i,j){
   if(tab==='feed')feed();
   if(tab==='profile')profile();
   if(tab==='plans')plans();
-  if(tab==='mail'&&me())mail();
+  if(tab==='mail')mail();
   if(tab==='show')show();
   for(const [id,value] of old){
    const field=id&&el(id);
@@ -10543,10 +11036,13 @@ function friendLocked(i,j){
   if(cursor)el(focused)?.setSelectionRange(...cursor);
   if(galleryScroll&&el('mailGallery'))el('mailGallery').scrollTop=galleryScroll;
   body.scrollTop=keep?scroll:0;
+  startLetter();
  }
  function profile(){
   const mine=user(me()),box=card('intro');
-  heading(box,me(),mine?.name||'Как тебя называть?',mine?'Твой профиль в этой комнате':'Придумай короткое игровое имя');
+  heading(box,me(),mine?.name||mailTarget?.label||'Как тебя называть?',mine?'Твой профиль в этой комнате':mailTarget?'Дуэль или письмо':'Придумай короткое игровое имя');
+  if(!mine&&mailTarget)duelButtons(box,mailTarget.id);
+  if(!mine&&mailTarget)node(box,'p','Выбери имя для отправки сообщения игроку '+mailTarget.label+'.');
   if(!mine||board().primary){
    const label=node(box,'label','Игровое имя · от 2 до 14 букв');
    const input=node(label,'input');input.id='friendNick';input.maxLength=14;input.placeholder='Например, Лисёнок';input.autocomplete='off';input.value=mine?.name||hero?.name||'';
@@ -10826,11 +11322,13 @@ function friendLocked(i,j){
   }
  }
  function mail(){
-  const b=board();
+  const b=board(),incomingCards=new Map();
   const messages=(incoming)=>{
-   for(const letter of b.letters.filter(n=>incoming?n.to===me():n.by===me())){
+   for(const letter of b.letters.filter(n=>incoming?n.by!==me():n.by===me())){
     const box=card(incoming?'new':''),peer=incoming?letter.by:letter.to;
-    heading(box,peer,(incoming?'От кого · ':'Кому · ')+name(peer),age(letter.at));
+    if(incoming&&!incomingCards.has(peer))incomingCards.set(peer,box);
+    const recipient=letter.toGuest&&!incoming?[...roomPeers.keys()].find(id=>roomPlayer(id).address===peer):null;
+    heading(box,peer,(incoming?'От кого · ':'Кому · ')+(recipient?friendName(recipient):name(peer)),age(letter.at));
     const paper=node(box,'div','','letterPaper');
     const text=letter.text??phrases[letter.phrase];
     if(text)node(paper,'p',text,'letterText');
@@ -10856,27 +11354,41 @@ function friendLocked(i,j){
       });
       if(readAlbum().includes(letter.pixels)){save.textContent='Уже в альбоме';save.disabled=true}
      }
+     btn(line,'reply','Ответить',()=>{
+      chooseRecipient(peer,name(peer));openTab(me()?'mail':'profile');
+     });
      btn(line,'collect',letter.item?'Забрать подарок':'Прочитано',act('friendOpen'),'primary');
      if(letter.item)btn(line,'return','Вернуть подарок',act('friendReturn'));
     }else btn(line,'recall','Отозвать письмо',act('friendRecall'));
    }
   };
   messages(true);
+  if(!me())return;
   const box=card('intro');
   node(box,'h3','Написать другу');
-  if(!others().length){
+  const recipients=others().map(p=>[p.id,p.name]);
+  if(mailTarget&&mailTarget.id!==me()&&!user(mailTarget.id)&&b.guestMail)
+   recipients.push([mailTarget.id,mailTarget.label+' · гость']);
+  if(!recipients.length){
    node(box,'p','Друг появится здесь, когда выберет имя в этой комнате. Потом можно писать, даже когда его нет в игре.');return;
   }
-  if(!mailDraft||mailDraft.room!==world||mailDraft.by!==me()){
-   mailDraft={room:world,by:me(),to:others()[0].id,text:'',pixels:null,project:'',item:''};
-  }
-  const draft=mailDraft;
+  const target=mailTarget?.id||recipients[0][0];
+  // Drafts stay on this device for the current visit and are never copied between recipients.
+  const drafts=world.mailDrafts??=new Map();
+  if(!drafts.has(target))drafts.set(target,{to:target,text:'',pixels:null,project:'',item:''});
+  const draft=drafts.get(target);
+  if(incomingCards.has(target))btn(box,'readFrom','↑ Письмо · '+name(target),()=>{
+   incomingCards.get(target).scrollIntoView({block:'start'});
+  });
   function field(key,id,title,items){
    const input=select(box,id,title,items);
    input.value=draft[key];input.onchange=()=>draft[key]=input.value;
    return input;
   }
-  const to=field('to','mailTo','Кому',others().map(p=>[p.id,p.name]));
+  const to=field('to','mailTo','Кому',recipients);
+  to.onchange=()=>{chooseRecipient(to.value,to.selectedOptions[0].text);render()};
+  const guest=!user(target);
+  duelButtons(box,target);
   const label=node(box,'label'),line=node(label,'span','','line');
   node(line,'strong','Твоё письмо');
   const count=node(line,'small','','mailCount');
@@ -10886,13 +11398,20 @@ function friendLocked(i,j){
   text.oninput=()=>{draft.text=text.value;count.textContent=text.value.length+' / '+text.maxLength};
   text.oninput();
   node(box,'small','Пиши об игре. Не указывай свой адрес, телефон или пароль.');
-  mailGallery(box,draft);
+  if(guest)node(box,'small','Гостю можно отправить текст. Подарки и рисунки откроются, когда он выберет имя в комнате.');
+  else mailGallery(box,draft);
   const plans=b.plans.filter(p=>teamCanBuild(p,me()));
-  const plan=field('project','mailProject','Чертёж дома из «Проектов»',[['','Без чертежа'],...plans.map(p=>[p.id,'Проект №'+p.id+' · '+name(p.by)])]);
-  const item=field('item','mailItem','Подарок из рюкзака',[['','Без подарка'],...cargoItems.filter(k=>stockProgress(k)>0||k===draft.item).map(k=>[k,labelsProgress[k]+' · '+stockProgress(k)])]);
-  node(box,'small','Письмо можно отозвать, пока его не забрали. Чтобы друг мог строить, добавь его в проект.');
+  const plan=!guest&&field('project','mailProject','Чертёж дома из «Проектов»',[['','Без чертежа'],...plans.map(p=>[p.id,'Проект №'+p.id+' · '+name(p.by)])]);
+  const item=!guest&&field('item','mailItem','Подарок из рюкзака',[['','Без подарка'],...cargoItems.filter(k=>stockProgress(k)>0||k===draft.item).map(k=>[k,labelsProgress[k]+' · '+stockProgress(k)])]);
+  if(!guest)node(box,'small','Письмо можно отозвать, пока его не забрали. Чтобы друг мог строить, добавь его в проект.');
   btn(box,'send','Отправить письмо',()=>{
-   if(!to.value||plan.selectedIndex<0){note.textContent='Проверь получателя и чертёж.';return}
+   if(!to.value||to.value!==target||target===me()||(plan&&plan.selectedIndex<0)){note.textContent='Проверь получателя и чертёж.';return}
+   if(guest){
+    if(!text.value.trim()){note.textContent='Напиши пару слов.';text.focus();return}
+    write({kind:'friendLetter',to:target,toGuest:true,text:text.value.trim()},'mail');
+    if(world.pending?.kind==='friendLetter')lockLetter();
+    return;
+   }
    if(!text.value.trim()&&!draft.pixels&&!plan.value&&!item.value){
     note.textContent='Напиши пару слов или приложи рисунок, чертёж или подарок.';text.focus();return;
    }
@@ -11368,7 +11887,7 @@ el('gardenHomeDraft').onclick=()=>{
  <form>
   <h2 id="heroTitle">Создай своего героя</h2>
   <div class="heroTop"><canvas id="heroPreview" width="216" height="216" aria-label="Портрет героя"></canvas><label>Игровой ник<input id="heroName" maxlength="14" placeholder="Например, Лис" autocomplete="off" required></label></div>
-  <small>Придумай ник из 2–14 букв без фамилии. На арене все увидят твой портрет и ник комнаты.</small>
+  <small>Придумай ник из 2–14 букв без фамилии. В комнате виден твой ник, на арене ещё и портрет.</small>
   <div id="heroChoices"></div>
   <span role="alert" id="heroError"></span>
   <footer><button type="button" id="heroCancel">Отмена</button><button id="heroSave">Готово</button></footer>
@@ -11508,6 +12027,306 @@ function portrait(ctx,look,x,y,size){
  };
  if(hero)window.introFilm();
 })();
+</script>
+<style>
+#friendsHub .duelChoices{display:grid;grid-template-columns:1.35fr 1fr;gap:7px}
+#friendsHub .duelChoices button{line-height:1.2;padding:7px 4px;overflow-wrap:anywhere;background:#245b79;border-color:#76acc5}
+#friendsHub .duelChoices button+button{background:#83402f;border-color:#db946a}
+#duelInvite{position:absolute;z-index:12;top:44%;left:50%;transform:translate(-50%,-50%);width:min(352px,92vw);text-align:center;box-shadow:0 6px 26px #03171188;border-radius:17px;border:1px solid #e6ca82;background:#103730f7;padding:14px;color:#ffe4a9}
+#duelInvite strong{display:block;font-size:18px;overflow-wrap:anywhere}
+#duelInvite p{margin:6px 0 12px;color:#d9f4e3;font-size:14px}
+#duelInvite button{padding:9px 14px;min-height:44px;background:#ffdb91;color:#302410;font-size:15px}
+#duelInvite #duelReject{background:#34574b;color:white;margin-left:8px}
+#townHall .duelAnswers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#townHall .duelAnswers button{min-width:0;min-height:54px;padding:6px;overflow-wrap:anywhere;font-size:clamp(14px,4vw,19px)}
+#townHall .duelAnswers button:disabled{opacity:.82}
+#townHall .duelAnswers .chosen{background:#accfee;color:#182a47}
+#townHall .duelAnswers .correct{background:#a2e8a7;color:#154020;opacity:1}
+#townHall .duelAnswers .wrong{background:#ffb5a8;color:#582917}
+#townOptions .duelQuestion{text-align:center;color:#ffdf9a;font-size:clamp(18px,4vw,26px)}
+#ringBars #rivalName{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+</style>
+<script>
+// Friendly, session-only matches. The inviter runs one simulation for both views.
+// No ranking, hero damage, school progress or currency depends on a peer message.
+let challenge=null;
+const duelInvite=document.createElement('aside');
+duelInvite.id='duelInvite';duelInvite.hidden=true;duelInvite.setAttribute('role','region');
+duelInvite.setAttribute('aria-label','Вызов на дуэль');
+duelInvite.innerHTML='<strong role="status"></strong><p></p><button id="duelAccept">Принять</button><button id="duelReject">Отказаться</button>';
+el('stage').append(duelInvite);
+function canChallenge(){
+ return world&&roomJoined&&roomReady&&roomSocket?.readyState===WebSocket.OPEN&&!startMenuOpen&&!document.hidden&&!gamePaused&&!mineOpen&&s.hp>0&&!bout&&!broadcast&&!booking&&!radio&&
+  !document.querySelector('dialog[open]:not(#friendsHub),#mapPanel:not([hidden]),#inventoryPanel:not([hidden])');
+}
+function challengeSignal(d,kind,data={}){
+ const look=d.mode==='ring'&&(kind==='accept'||kind==='invite')?hero?.look:undefined;
+ roomSend({type:'duel',id:roomId,target:d.peer,match:d.match,kind,look,...data});
+}
+function challengeTitle(d){return d.mode==='quiz'?'Интеллектуальная дуэль':'Бой на арене'}
+function challengeRules(d){
+ return d.mode==='quiz'?'5 вопросов по математике и английскому. По 15 секунд на ответ.':'До четырёх попаданий. Удар и уклонение. Здоровье героя сохранится.';
+}
+function newChallenge(peer,mode,match,host){
+ const d={peer,mode,match,host,name:friendName(peer),phase:host?'offer':'incoming',seen:performance.now(),seq:0,lastSeq:0};
+ challenge=d;
+ d.timer=setInterval(()=>tickChallenge(d),mode==='quiz'?250:125);
+ return d;
+}
+function waitChallenge(d){
+ stopField();releaseWorldInput();
+ townPage(challengeTitle(d),(d.host?'Ждём ответа · ':'Подключаемся · ')+d.name+'\n'+challengeRules(d));
+ townButton('Отменить вызов',()=>stopChallenge('Вызов отменён.')).id='cancelDuel';
+ townHall.showModal();
+}
+function invitePlayer(peer,mode){
+ const d=newChallenge(peer,mode,crypto.randomUUID(),true);
+ waitChallenge(d);challengeSignal(d,'invite',{mode});
+}
+function stopChallenge(message='',notify=true){
+ const d=challenge;if(!d)return;
+ challenge=null;clearInterval(d.timer);duelInvite.hidden=true;
+ if(notify)challengeSignal(d,'stop');
+ if(d.phase!=='incoming'){
+  if(bout?.spar===d)clearRing();
+  if(townHall.open)townHall.close();
+ }
+ if(message)say(message);
+}
+window.cancelChallenge=()=>stopChallenge();
+townHall.addEventListener('close',()=>{if(!townHall.open&&challenge?.phase!=='incoming')stopChallenge()});
+addEventListener('pagehide',window.cancelChallenge);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopChallenge('Дуэль остановлена.')});
+el('duelReject').onclick=()=>stopChallenge('Вызов отклонён.');
+el('duelAccept').onclick=()=>{
+ const d=challenge;if(d?.phase!=='incoming')return;
+ if(!canChallenge()||!roomPeers.has(d.peer)||el('friendsHub').open)return stopChallenge('Вызов уже недоступен.');
+ duelInvite.hidden=true;d.phase='accept';d.seen=performance.now();
+ waitChallenge(d);challengeSignal(d,'accept');
+};
+function beginChallenge(d){
+ d.phase='playing';d.seen=d.tick=performance.now();
+ if(d.mode==='ring'){
+  const {x,y}=towns[0];
+  d.state={time:-2,players:[y+80,y-30].map(y=>({x,y,hp:4,wind:0,dash:0,rest:0,hit:0,slash:0}))};
+  d.inputs=[0,1].map(()=>({u:0,v:0,strike:0,dodge:0}));
+  d.used=[{strike:0,dodge:0},{strike:0,dodge:0}];
+  duel(0,null,d);
+ }else{
+  d.state={round:0,score:[0,0],time:15,reveal:false};
+  d.picks=[-1,-1];d.choice=-1;renderQuiz(d);
+ }
+}
+function receiveChallenge(m){
+ if(m.target!==roomId||!roomPeers.has(m.id)||typeof m.match!=='string'||!/^[a-f0-9-]{36}$/.test(m.match))return;
+ let d=challenge;
+ if(m.kind==='invite'&&['ring','quiz'].includes(m.mode)){
+  if(d?.match===m.match||world.lastInvite===m.match||!roomPeers.get(m.id).figure.duels)return;
+  world.lastInvite=m.match;
+  if(d||!canChallenge()||el('friendsHub').open||Date.now()<(world.duelQuietUntil||0)){
+   challengeSignal({peer:m.id,match:m.match},'busy');return;
+  }
+  world.duelQuietUntil=Date.now()+3500;
+  d=newChallenge(m.id,m.mode,m.match,false);
+  d.look=validLook(m.look)?m.look:heroDefault;
+  duelInvite.querySelector('strong').textContent=d.name+' вызывает тебя · '+challengeTitle(d);
+  duelInvite.querySelector('p').textContent=challengeRules(d);
+  duelInvite.hidden=false;return;
+ }
+ if(!d||m.id!==d.peer||d.match!==m.match)return;
+ if(m.kind==='stop'||m.kind==='busy')return stopChallenge(m.kind==='busy'?'Игрок сейчас занят.':d.phase==='offer'?'Игрок отказался от дуэли.':'Соперник отменил вызов.',false);
+ if(d.phase==='offer'&&m.kind==='accept'&&townHall.open){
+  d.look=validLook(m.look)?m.look:heroDefault;
+  beginChallenge(d);return;
+ }
+ if(!Number.isSafeInteger(m.seq)||m.seq<=d.lastSeq||!townHall.open)return;
+ if(!d.host&&m.kind==='state'&&['accept','playing'].includes(d.phase)){
+  if(!validDuelState(d.mode,m.state))return;
+  if(m.finished===true&&(d.mode==='quiz'?m.state.round!==4||!m.state.reveal:
+   m.state.time<90&&m.state.players.every(a=>a.hp>0)))return;
+  if(d.phase==='accept')beginChallenge(d);
+  if(d.mode==='quiz'&&d.state.round!==m.state.round)d.choice=-1;
+  d.state=m.state;
+  if(d.mode==='quiz')renderQuiz(d);
+  if(m.finished===true)return finishChallenge(d);
+ }else if(d.host&&m.kind==='input'&&d.phase==='playing'){
+  if(d.mode==='quiz'){
+   if(!d.state.reveal&&m.round===d.state.round&&d.picks[1]<0&&[0,1,2].includes(m.choice))d.picks[1]=m.choice;
+  }else{
+   if(![m.u,m.v].every(n=>Number.isFinite(n)&&Math.abs(n)<=2)||![m.strike,m.dodge].every(n=>Number.isSafeInteger(n)&&n>=0))return;
+   d.inputs[1]={u:m.u,v:m.v,strike:m.strike,dodge:m.dodge};
+  }
+ }else return;
+ d.lastSeq=m.seq;d.seen=performance.now();
+}
+function validDuelState(mode,s){
+ if(!s||!Number.isFinite(s.time)||s.time< -3||s.time>92)return false;
+ const pair=(a,fn)=>Array.isArray(a)&&a.length===2&&a.every(fn);
+ if(mode==='quiz')return s.time>=0&&s.time<=15&&Number.isInteger(s.round)&&s.round>=0&&s.round<5&&
+  pair(s.score,n=>Number.isInteger(n)&&n>=0&&n<=5)&&typeof s.reveal==='boolean';
+ const center={x:towns[0].x,y:towns[0].y+25};
+ return pair(s.players,a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&dist(a,center)<=91&&
+  Number.isInteger(a.hp)&&a.hp>=0&&a.hp<=4&&[a.wind,a.dash,a.rest,a.hit,a.slash].every(t=>Number.isFinite(t)&&t>=0&&t<=2));
+}
+function tickChallenge(d){
+ if(challenge!==d)return;
+ const now=performance.now(),gap=now-d.seen;
+ if(!world||!roomReady||!roomJoined||startMenuOpen||!roomPeers.has(d.peer))return stopChallenge('Связь с игроком потеряна.');
+ if(['offer','incoming'].includes(d.phase)){
+  if(gap>20000)return stopChallenge('Время вызова истекло.');
+  if(d.phase==='incoming'&&(!canChallenge()||el('friendsHub').open))stopChallenge();
+  return;
+ }
+ if(!townHall.open||gap>4500)return stopChallenge('Связь с соперником прервалась.');
+ if(d.phase==='accept'){challengeSignal(d,'accept');return}
+ if(d.mode==='ring'&&bout?.spar!==d)return stopChallenge('Поединок остановлен.');
+ if(d.host){
+  const dt=Math.min(.25,(now-d.tick)/1000);d.tick=now;
+  const finished=d.lastSeq>0&&(d.mode==='quiz'?stepQuiz(d,dt):stepSpar(d,dt));
+  const frame={seq:++d.seq,state:d.state,finished};
+  challengeSignal(d,'state',frame);
+  if(finished){
+   // Repeat the last frame in case the other player misses the result.
+   const room=world;
+   for(const ms of [220,650,1400])setTimeout(()=>{
+    if(world===room&&roomReady)challengeSignal(d,'state',frame);
+   },ms);
+   finishChallenge(d);
+  }
+ }else{
+  const input=d.mode==='quiz'?{round:d.state.round,choice:d.choice}:sparInput(d);
+  challengeSignal(d,'input',{seq:++d.seq,...input});
+ }
+}
+function finishChallenge(d){
+ const scores=d.mode==='quiz'?d.state.score:d.state.players.map(a=>a.hp);
+ const [mine,theirs]=d.host?scores:[scores[1],scores[0]];
+ const title=mine===theirs?'Ничья!':mine>theirs?'Победа!':'Победил соперник';
+ if(bout?.spar===d)clearRing();
+ challenge=null;clearInterval(d.timer);
+ townPage(title,'Ты · '+mine+'   /   '+d.name+' · '+theirs+'\n'+(d.mode==='quiz'?'Верные ответы из пяти.':'Осталось сил из четырёх. Здоровье героя сохранено.'));
+ townButton('Вернуться в игру',()=>townHall.close()).id='duelDone';
+}
+// Both players derive identical questions from the same match ID and round.
+function duelQuestion(d){
+ const seed=parseInt(d.match.slice(0,7),16),round=d.state.round;
+ const pick=(k,n)=>Math.floor(rand(seed+round*37+k)*n);
+ let prompt,answers;
+ if(round%2){
+  const words=firstWords.flat(),i=(seed+round)%words.length;
+  const from=round===1?0:1;
+  prompt='Переведи «'+words[i][from]+'»';
+  answers=[0,1+pick(2,5),6+pick(3,5)].map(step=>words[(i+step)%words.length][1-from]);
+ }else{
+  const x=3+pick(1,8),y=2+pick(2,7);
+  const a=round===2?x+y:x,b=y,op=round===0?'+':round===2?'−':'×';
+  const value=round===0?a+b:round===2?a-b:a*b;
+  prompt=a+' '+op+' '+b+' = ?';answers=[value,value-1,value+1+pick(3,3)];
+ }
+ const correct=pick(4,3);
+ answers.splice(correct,0,answers.shift());
+ return {prompt,answers,correct};
+}
+function stepQuiz(d,dt){
+ const state=d.state;
+ state.time=Math.max(0,state.time-dt);
+ if(!state.reveal&&(!state.time||d.picks.every(i=>i>=0))){
+  const {correct}=duelQuestion(d);
+  d.picks.forEach((v,i)=>{if(v===correct)state.score[i]++});
+  state.reveal=true;state.time=2;
+ }else if(state.reveal&&!state.time){
+  if(state.round===4)return true;
+  state.round++;state.time=15;state.reveal=false;d.choice=-1;d.picks=[-1,-1];
+ }
+ renderQuiz(d);return false;
+}
+function renderQuiz(d){
+ const s=d.state,q=duelQuestion(d),i=d.host?0:1;
+ if(d.shown!==s.round){
+  d.shown=s.round;
+  townPage('Знатоки · '+(s.round+1)+' из 5','');
+  const prompt=document.createElement('strong');prompt.className='duelQuestion';prompt.textContent=q.prompt;
+  const row=document.createElement('div');row.className='duelAnswers';townOptions.append(prompt,row);
+  d.buttons=q.answers.map((text,k)=>townButton(text,()=>{
+   if(challenge!==d||s.round!==d.state.round||d.choice!==-1||d.state.reveal)return;
+   d.choice=k;if(d.host)d.picks[0]=k;
+   renderQuiz(d);
+  },row));
+ }
+ const legend=s.reveal?'Правильный ответ · '+q.answers[q.correct]:d.choice===-1?'Выбери ответ':'Ответ выбран. Ждём итог раунда.';
+ const label='Ты · '+s.score[i]+'   /   '+d.name+' · '+s.score[1-i]+'   /   '+Math.ceil(s.time)+' с\n'+legend;
+ if(townStatus.textContent!==label)townStatus.textContent=label;
+ d.buttons.forEach((btn,k)=>{
+  btn.disabled=d.choice>=0||s.reveal;
+  btn.className=s.reveal&&k===q.correct?'correct':d.choice===k?s.reveal?'wrong':'chosen':'';
+ });
+}
+// A strike has a visible wind-up. Inputs carry counters so repeated packets
+// cannot add extra blows. Both fighters have the same reach and cooldowns.
+function sparAction(key){
+ const d=bout.spar;
+ if(d.state.time>=0)d.inputs[d.host?0:1][key]++;
+}
+function sparInput(d){
+ const [u,v]=ringInput(bout),input=d.inputs[d.host?0:1];
+ input.u=u;input.v=v;return input;
+}
+function stepSpar(d,dt){
+ const state=d.state,players=state.players;
+ state.time+=dt;
+ if(state.time<0)return false;
+ sparInput(d);
+ const strikes=[];
+ players.forEach((a,i)=>{
+  const other=players[1-i],cmd=d.inputs[i],used=d.used[i];
+  const angle=Math.atan2(other.y-a.y,other.x-a.x),cs=Math.cos(angle),sn=Math.sin(angle);
+  const move=dt*87/Math.max(1,Math.hypot(cmd.u,cmd.v));
+  for(const key of ['rest','hit','slash','dash'])a[key]=Math.max(0,a[key]-dt);
+  if(cmd.dodge>used.dodge&&!a.rest&&!a.wind){
+   a.dash=.55;a.rest=1.1;a.side=cmd.u<0?-1:1;
+  }
+  if(cmd.strike>used.strike&&!a.dash&&!a.wind&&!a.slash){
+   a.wind=.65;a.aimX=other.x;a.aimY=other.y;
+  }
+  used.strike=cmd.strike;used.dodge=cmd.dodge;
+  if(a.dash)ringMove(a,-sn*a.side*dt*85,cs*a.side*dt*85);
+  else if(!a.wind)ringMove(a,(cmd.v*cs-cmd.u*sn)*move,(cmd.v*sn+cmd.u*cs)*move);
+  if(a.wind){
+   a.wind=Math.max(0,a.wind-dt);
+   if(!a.wind){a.slash=.36;strikes.push(i)}
+  }
+ });
+ const [one,two]=players,space=dist(one,two);
+ if(space<70){
+  const angle=Math.atan2(two.y-one.y,two.x-one.x);
+  const dx=Math.cos(angle)*(70-space)/2,dy=Math.sin(angle)*(70-space)/2;
+  ringMove(one,-dx,-dy);ringMove(two,dx,dy);
+ }
+ for(const i of strikes){
+  const a=players[i],other=players[1-i];
+  if(!other.dash&&dist(a,other)<=125&&Math.hypot(other.x-a.aimX,other.y-a.aimY)<32){
+   other.hp--;other.hit=.35;
+  }
+ }
+ return players.some(a=>!a.hp)||state.time>=90;
+}
+function paintSpar(b,dt){
+ const d=b.spar,i=d.host?0:1,a=d.state.players[i],other=d.state.players[1-i];
+ for(const [to,from] of [[b.you,a],[b.foe,other]]){
+  for(const k of ['x','y'])to[k]+=(from[k]-to[k])*(dt?Math.min(1,dt*18):1);
+ }
+ b.heading=Math.atan2(b.foe.y-b.you.y,b.foe.x-b.you.x);
+ b.clock=d.state.time;b.life=a.hp;b.enemy=other.hp;b.dash=Math.min(.48,a.dash);b.rest=a.rest;
+ b.swing=a.slash;b.hurt=a.hit;b.stun=other.hit*.6;b.slash=other.slash;
+ b.wind=other.wind;b.windTime=.65;b.aim=b.you;
+}
+function sparCue(b){
+ if(b.clock<0)return 'Начало через '+Math.ceil(-b.clock)+'…';
+ const mine=b.spar.state.players[b.spar.host?0:1];
+ const cue=b.hurt?'Соперник попал!':b.stun?'Попадание!':b.dash?'Уклон!':b.wind?'Замах! Уклоняйся!':
+  mine.wind?'Замах…':dist(b.you,b.foe)>125?'Подойди ближе':'Удар или уклон';
+ return cue+' · '+Math.ceil(90-b.clock)+' с';
+}
 </script>
 </html>
 
