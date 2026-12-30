@@ -262,7 +262,7 @@ function forestTime(){
 }
 function restUntilMorning(){
  if(!world)t=(Math.floor(forestTime()/180)+1)*180;
- s.hp=100;say(world?'Ты отдохнул. Время в комнате общее.':'Доброе утро! Здоровье восстановлено.');
+ s.hp=100;say(world?'Ты отдохнул. Время у всех общее.':'Доброе утро! Здоровье восстановлено.');
 }
 let supplies=[];let upstairs=false,chapter=1,cam=0, p, s, keys={},last=0,t=0, trees=[],animals=[],shadows=[],pet=null,notice=0;
 let messageTimer;function say(m){el('msg').textContent=m;clearTimeout(messageTimer);messageTimer=setTimeout(()=>el('msg').textContent='',3500);notice=t}
@@ -3101,7 +3101,7 @@ function updateFriends(){
  const panel=el('friendMap'),list=el('friendList');
  panel.hidden=!world;
  if(!world)return;
- el('myMarker').textContent='Ты · '+friendName(roomId)+'   /   В комнате · '+(remoteFigures.length+1);
+ el('myMarker').textContent='Ты · '+friendName(roomId)+'   /   В игре · '+(remoteFigures.length+1);
  if(followedFriend&&!remoteFigures.some(a=>a.id===followedFriend)){
   followedFriend=null;say('Друг вышел из комнаты.');
  }
@@ -3815,6 +3815,10 @@ setInterval(()=>{botStatusHud.hidden=!botEnabled},250);
 #sharedPlay:disabled{opacity:.6}
 #startMenu{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:linear-gradient(145deg,#172b20f5,#304b35f5);padding:12px}
 #startCard{width:min(510px,96vw);max-height:94vh;overflow:auto;background:#263d30;border:2px solid #80916b;border-radius:18px;padding:20px;color:#ffedc8}
+#startMenu.directEntry #startCard>:not(#startStatus,#entryRetry,#menuStatus){display:none!important}
+#startMenu.directEntry #startCard{text-align:center;width:min(360px,92vw);box-sizing:border-box}
+#startMenu.directEntry #startStatus{margin:0;color:#ffedc8}
+#entryRetry{margin-top:14px;min-height:44px}
 #startCard h2{color:#ffcf80;margin:0 0 8px}
 #startOptions #gardenHomeStart,#quickPlay #gardenHomeMenu{background:#b4e8bd;color:#193e34}
 #startOptions #gardenHomeStart[hidden],#quickPlay #gardenHomeMenu[hidden]{display:none}
@@ -3871,9 +3875,25 @@ let startMenuOpen=true,roomSocket=null,roomRole='',roomCode='',roomReady=false,r
 let roomId=crypto.randomUUID(),roomPeers=new Map(),roomJoined=false,roomLastWorld=0,roomTick=0,roomCutStamp='',roomForceCuts=true,roomJoinRetry=0,roomMessageRef=1,roomMobSerial=0;
 document.body.insertAdjacentHTML('beforeend','<div id="startMenu" role="dialog" aria-modal="true" aria-label="Начало игры"><section id="startCard"><h2><span><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path fill="#f3c878" d="M8 16h4v6H8z"/><path fill="#94daa2" d="M10 0 3 10h3l-6 8h20l-6-8h3z"/></svg> Лесной дом</span></h2><p>Как будем играть?</p><div id="startOptions"><button id="startSolo">Играть одному</button><button id="startBot">Играть с помощником</button><button id="startHost">Создать открытую комнату</button></div><section id="roomDirectory" aria-label="Открытые комнаты"><div class="heading">Открытые комнаты<button id="refreshRooms">Обновить</button></div><small id="directoryStatus">Ищем комнаты…</small><div id="roomList"></div><button id="moreRooms" hidden>Ещё комнаты</button></section><div id="savedRooms"></div><p>Или введи код комнаты друга</p><input id="roomInput" maxlength="19" placeholder="Код комнаты" autocomplete="off"><p><button id="startJoin">Войти по коду</button> <button id="startLocal">Игрок рядом</button></p><p id="startStatus" role="status"></p><button id="resumeGame" hidden>Вернуться в игру</button></section></div>');
 el('roomInput').maxLength=24;
-let sharedNumber=0;
+let hero=null;
+let sharedNumber=0,directEntry=singleWorld;
+function entryError(message){
+ startStatus(message);
+ if(directEntry)el('entryRetry').hidden=false;
+}
+function startSharedGame(){
+ if(!directEntry||!hero||joiningWorld||directoryBusy)return;
+ el('entryRetry').hidden=true;
+ startStatus('Входим в общий мир…');
+ refreshDirectory();
+}
 if(singleWorld){
  const card=el('startCard');
+ el('startMenu').classList.add('directEntry');
+ card.insertAdjacentHTML('beforeend','<button id="entryRetry" hidden>Повторить вход</button>');
+ el('entryRetry').onclick=startSharedGame;
+ el('startStatus').textContent='Лесной дом';
+ el('startOptions').hidden=true;
  card.querySelector('p').textContent='Здесь все играют вместе. Строй, оставляй подарки и возвращайся к друзьям.';
  for(const id of ['startSolo','startBot','startHost','roomInput','savedRooms','reset'])el(id).hidden=true;
  el('roomInput').previousElementSibling.hidden=true;
@@ -3919,7 +3939,7 @@ function rememberPlayers(w,called){
 }
 const rosterHead=document.createElement('div'),rosterList=document.createElement('div');
 rosterHead.className='rosterHead';rosterList.id='rosterList';
-roomRoster.setAttribute('aria-label','Игроки в комнате');
+roomRoster.setAttribute('aria-label','Игроки онлайн');
 roomRoster.append(rosterHead,rosterList);
 let rosterStamp='';
 function updateRoster(){
@@ -4019,6 +4039,7 @@ function showStartMenu(){
 }
 function hideStartMenu(){
  if(singleWorld&&(!world||!roomReady))return;
+ directEntry=false;el('startMenu').classList.remove('directEntry');
  startMenuOpen=false;el('startMenu').hidden=true;keys={};allyHeld.clear();el('resumeGame').hidden=false;
  refreshRoomBar();
 }
@@ -4170,6 +4191,7 @@ function drawDirectory(rooms,more){
   sharedNumber=number;
   directoryStatus.textContent='Сейчас в игре · '+online+(Number.isFinite(elapsed)?'  ·  Дней прошло · '+Math.floor(elapsed/180):'');
   el('sharedPlay').disabled=joiningWorld;
+  if(directEntry&&hero&&!document.hidden)enterWorld('@'+number);
   return;
  }
  const keep=new Set();
@@ -4200,6 +4222,7 @@ function drawDirectory(rooms,more){
  directoryStatus.textContent=rooms.length?'Войти может любой. Изменения общие.':'Здесь пока пусто. Создай первую комнату!';
 }
 function directoryOffline(){
+ if(directEntry&&!joiningWorld&&hero)entryError('Не удалось найти общий мир. Проверь интернет.');
  if(singleWorld){
   directoryStatus.textContent='Нет свежих данных. Проверь связь и нажми «Обновить».';
   el('sharedPlay').disabled=joiningWorld||!sharedNumber;return;
@@ -4208,6 +4231,7 @@ function directoryOffline(){
  directoryStatus.textContent='Нет свежих данных. Обновим при восстановлении связи.';
 }
 async function refreshDirectory(){
+ if(world?.resumeOnConnect||directEntry&&(!hero||!el('entryRetry').hidden))return;
  if(!startMenuOpen||document.hidden||directoryBusy||joiningWorld)return;
  directoryBusy=true;
  try{
@@ -4230,9 +4254,9 @@ async function refreshDirectory(){
 el('refreshRooms').onclick=refreshDirectory;
 el('moreRooms').onclick=()=>{directoryLimit+=50;refreshDirectory()};
 setInterval(refreshDirectory,6000);
-addEventListener('DOMContentLoaded',refreshDirectory);
+addEventListener('DOMContentLoaded',singleWorld?startSharedGame:refreshDirectory);
 addEventListener('offline',directoryOffline);
-addEventListener('online',refreshDirectory);
+addEventListener('online',()=>directEntry?startSharedGame():refreshDirectory());
 addEventListener('visibilitychange',refreshDirectory);
 
 // Room numbers are public aliases. Reuse an existing invitation on this browser
@@ -4300,7 +4324,7 @@ function paintRoomStatus(){
  let save=pending?'Есть несохранённые изменения':!online||checking?'Ждём сверки мира':'Мир сохранён';
  if(issue)save=issue+(pending?' · Есть несохранённые изменения':'');
  else if(pending&&w.busy)save='Сохраняем изменения…';
- else if(w.conflict&&!pending)save='Спорную клетку оставили как в комнате. Проверь постройку.';
+ else if(w.conflict&&!pending)save='Спорную клетку оставили как на сервере. Проверь постройку.';
  if(w.conflict&&(pending||issue))save+=' · Проверь спорную клетку.';
  const tone=!online||issue||w.conflict?'warn':pending||checking?'wait':'ok';
  const text=link+' · '+save;
@@ -4328,6 +4352,7 @@ async function reconnectWorld(w){
   if(w!==world||!roomReady)return;
   roomJoined=true;roomCode=w.code;w.restoredUntil=Date.now()+6500;
   w.checkAt=0;w.retryAt=0;w.recheck={};
+  if(w.resumeOnConnect){w.resumeOnConnect=false;hideStartMenu()}
   refreshRoomBar();startStatus('');reportAttendance();residentTick();
  }catch{
   if(w===world)scheduleReconnect(w);
@@ -4622,8 +4647,8 @@ async function flushWorld(leaving=false){
    if(w!==world)return;
    w.retryAt=Date.now()+5000;
    if(w.pending){w.itemNote='Нет подтверждения. Повторяем без двойного списания…';refreshCargo()}
-   w.storageError=error.message==='413'?'Нет места в комнате':
-    error.message==='refused'?'Комната отклонила правку. Проверь постройку':
+   w.storageError=error.message==='413'?(singleWorld?'Нет места в общем мире':'Нет места в комнате'):
+    error.message==='refused'?'Сервер отклонил правку. Проверь постройку':
     'Нет ответа от хранилища. Повторим автоматически';
    if(['413','refused'].includes(error.message))w.flight=null;
   }
@@ -4685,7 +4710,7 @@ function drawRadio(){
  el('radioHint').textContent=radioNote||(call?.track?'Микрофон включён. Друг слышит тебя.':
   call?.request?'Ждём разрешения на микрофон. Передача выключена.':
   connected?'Ты слушаешь. Микрофон выключен.':call?'Микрофон останется выключенным до твоего нажатия.':
-  roomPeers.size?'Выбери друга для разговора вдвоём.':'Ждём друга в комнате.');
+  roomPeers.size?'Выбери друга для разговора вдвоём.':'Ждём друга в игре.');
  radioPanel.dataset.sending=String(!!call?.track);
 }
 function signalRadio(call,kind,sdp){
@@ -4944,7 +4969,8 @@ async function enterWorld(code){
   refreshRoomBar();savePlayer(w);reportAttendance();residentTick();
  }catch(error){
   closeRoom();
-  startStatus(({'404':'Комната не найдена. Проверь код.','save':'Не удалось сохранить личный мир.','429':'Слишком много новых комнат. Попробуй позже.'})[error.message]||'Не удалось открыть комнату. Проверь связь и повтори вход.');
+  if(singleWorld)entryError(error.message==='save'?'Не удалось сохранить игру. Проверь свободное место.':'Не удалось войти в общий мир. Проверь интернет.');
+  else startStatus(({'404':'Комната не найдена. Проверь код.','save':'Не удалось сохранить личный мир.','429':'Слишком много новых комнат. Попробуй позже.'})[error.message]||'Не удалось открыть комнату. Проверь связь и повтори вход.');
  }finally{
   joiningWorld=false;
   if(singleWorld)el('sharedPlay').disabled=!sharedNumber;
@@ -5096,6 +5122,10 @@ function connectRoom(code,role,credentials){
     if(siteDialog.open)siteDialog.close();
     roomJoined=false;roomPeers.clear();remoteFigures=[];remoteMode=false;
     world.recheck={};world.checkAt=0;
+    if(singleWorld&&!startMenuOpen){
+     world.resumeOnConnect=true;
+     el('startMenu').classList.add('directEntry');
+    }
     closeInventory();showStartMenu();el('startCard').scrollTop=0;
     paintRoomStatus();scheduleReconnect(world);flushWorld(true);
     return;
@@ -5129,7 +5159,10 @@ el('startJoin').onclick=async()=>{
   const check=setInterval(()=>{if(roomRole!=='guest'){clearInterval(check);return}if(roomJoined){showRoomBar();clearInterval(check)}},300);
  }catch{closeRoom();startStatus('Не удалось подключиться. Проверь интернет.')}
 };
-shareRoom.onclick=async()=>{try{await navigator.clipboard.writeText(roomLink());roomLabel.textContent='Ссылка скопирована · '+roomCode}catch{roomLabel.textContent='Код комнаты · '+roomCode}};
+shareRoom.onclick=async()=>{
+ try{await navigator.clipboard.writeText(roomLink());roomLabel.textContent=singleWorld?'Ссылка скопирована':'Ссылка скопирована · '+roomCode}
+ catch{roomLabel.textContent=singleWorld?roomLink():'Код комнаты · '+roomCode}
+};
 syncAllies=function(){
  if(world&&!roomReady){flushWorld();return}
  if(!roomReady||!roomSocket)return;
@@ -7127,7 +7160,7 @@ function chooseWall(){
  const nearby=muralBuildings.filter(h=>distance(h)<=240&&(!roomRole||h.id!==11)).sort((a,b)=>distance(a)-distance(b));
  if(!nearby.length||(roomRole&&!world?.fixedArt)){
   if(!siteDialog.open)openLot('paint');
-  if(nearby.length)siteMessage('В этой версии комнаты доступны только стены игроков.');
+  if(nearby.length)siteMessage('В этом мире доступны только стены игроков.');
   return;
  }
  stopField();closeInventory();keys={};drag=null;
@@ -7610,7 +7643,7 @@ function showExchange(){
   box.append(card);
  }
  if(offers.some(o=>o.from===w.author))return;
- if(!peers.length){line(box,'Чтобы предложить обмен, дождись друга в комнате.');return}
+ if(!peers.length){line(box,'Чтобы предложить обмен, дождись друга в игре.');return}
  const owned=cargoItems.filter(k=>stockProgress(k)>0);
  if(!owned.length){line(box,'Собери материалы, чтобы предложить обмен.');return}
  const select=(title,id,options)=>{
@@ -7687,7 +7720,7 @@ function sharedChest(){
   status.textContent='На этом сервере общие сундуки пока недоступны. Предметы остаются в рюкзаке.';
   invBody.append(status);return;
  }
- status.textContent=!ready?'Ждём сохранения сундука…':w.itemNote||'Вещи доступны всем в комнате. Переносится одна штука.';
+ status.textContent=!ready?'Ждём сохранения сундука…':w.itemNote||'Вещи доступны всем в игре. Переносится одна штука.';
  invBody.append(status);
  for(const item of cargoItems){
   const owned=stockProgress(item),stored=bin[item]||0;
@@ -10074,7 +10107,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   art:['Роспись','Рисунки и альбом','M9 15L19 3q4-1 2 3L11 17zM10 16q-5-4-6 2l-2 3q11 1 8-5z'],
   land:['Жизнь в лесу','Профессии, сад, звери','M12 22V10Q12 2 21 3q0 9-9 9M12 17Q3 17 3 8q9 0 9 9'],
   school:['Школа','Уроки и награды','M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v8'],
-  online:['С друзьями','Комнаты, обмен, рация','M4 21v-2a6 6 0 0 1 12 0v2M6 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M18 5v8m-4-4h8'],
+  online:['С друзьями','Друзья, обмен, рация','M4 21v-2a6 6 0 0 1 12 0v2M6 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M18 5v8m-4-4h8'],
   survival:['Выживание','Еда, защита, монеты','M12 2l9 4v5q0 6-9 11Q3 17 3 11V6zM8 11l3 3 5-6']
  };
  const topics={
@@ -10093,8 +10126,8 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Если кнопка серая, нужно ещё бревно. В «Прототипе» эта кнопка скрыта.'],
   map:['basics','Как найти дорогу и друзей','карта маршрут метка заблудился деревня игрок тропа куда идти бой арена рынок пир доехать лестница','mapBtn',
    'Нажми мини-карту вверху справа (M) и выбери деревню. Следуй к жёлтой точке или нажми «Доехать». Кнопка «Домой» вернёт тебя в лесной дом.',
-   'В комнате выбери друга в списке на карте. Указатель будет следовать за ним, пока он в игре.',
-   'Создай героя в начале игры. На арене выбери соперника. Ник и портрет появятся на билборде. В комнате у друзей будет 15 секунд, чтобы нажать «К арене». Рейтинг учитывает победы в этой комнате.',
+   'Выбери друга в списке на карте. Указатель будет следовать за ним, пока он в игре.',
+   'Создай героя в начале игры. На арене выбери соперника. Ник и портрет появятся на билборде. В игре у друзей будет 15 секунд, чтобы нажать «К арене». Рейтинг учитывает победы в общем мире.',
    'На сцене двигайся джойстиком или WASD. Нажми на соперника или «Удар». Когда он замахнётся, нажми «Уклон» или правую кнопку мыши.',
    'На площади нажми E. В деревне боёв тебя ждёт сцена, в деревне «Школа» — уроки и экзамены, в торговой — рынки и пир. В двухэтажных домах ищи лестницу справа от входа.'],
   save:['basics','Как сохранить игру и вернуться','потерял прогресс продолжить выход загрузка сохранение сброс новая игра','',
@@ -10131,7 +10164,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   paint:['art','Как разукрасить стену','рисовать краска раскрасить покрасить дом рисунок роспись стену кисть узор заливка фасад','wallPaintOpen',
    'Подойди к дому или школе и нажми «Роспись». Выбери здание, этаж и «+» на стене. Для своей постройки выбери «Стены на стройке» или сразу нажми на стену в золотой рамке.',
    'Выбери цвет и рисуй кистью. Попробуй заливку или начни с узора «Лиса». Ошибку можно отменить.',
-   'Нажми «Примерить», затем «На стену». В комнате другие увидят рисунок. Отметь «Друзья могут дорисовать», только если хочешь разрешить правки.'],
+   'Нажми «Примерить», затем «На стену». В игре другие увидят рисунок. Отметь «Друзья могут дорисовать», только если хочешь разрешить правки.'],
   album:['art','Как перенести узор на другой дом','альбом рисунки копировать сохранить шаблон','planOpen',
    'В открытой росписи нажми «Альбом» → «Сохранить в альбом». В этом браузере помещается до шести разных рисунков.',
    'Открой роспись другой стены. В альбоме нажми на нужную картинку. Подправь цвета и нажми «На стену».'],
@@ -10171,10 +10204,10 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
   room:['online','Как позвать друга и строить вместе','онлайн создать комнату войти по коду сеть мультиплеер пригласить играть вдвоем ссылка друг','',
    'В меню выбери «Открытые комнаты». Рядом с номером видно, сколько игроков онлайн. Нажми «Войти». Код и разрешение не нужны.',
    'Нажми «Создать открытую комнату», чтобы начать с копии своих построек. Любой сможет войти, строить и пользоваться общими сундуками.',
-   'Строка «Игроки» показывает всех в комнате. Твоя метка выделена. Метки друзей помогут найти их на карте и в рации.'],
+   'Строка «Игроки» показывает всех в игре. Твоя метка выделена. Метки друзей помогут найти их на карте и в рации.'],
   journal:['online','Как показать достижение и строить по очереди','мир друзей дневник письмо подарок проект команда чертёж достижение почта профиль','',
    'Нажми на имя справа и выбери «Интеллектуальная дуэль» или «Бой на арене». Друг может принять вызов или отказаться. В дуэли пять вопросов на двоих. На арене используй удар и уклон. Здоровье, вещи и рейтинг сохраняются.',
-   'Справа под картой нажми на имя, чтобы написать игроку. Для отправки выбери имя в комнате. Сверху будут те, с кем ты переписывался или говорил по рации. Новые письма ищи в «Мире друзей».',
+   'Справа под картой нажми на имя, чтобы написать игроку. Для отправки выбери имя в игре. Сверху будут те, с кем ты переписывался или говорил по рации. Новые письма ищи в «Мире друзей».',
    'Подойди к дому и выбери «Дневник» → «Показать достижение». Когда друг зайдёт, он увидит новость и сможет ответить.',
    'В «Проектах» начни домик или поделись своим чертежом из «По плану». Открой «Кто может строить» и добавь друга. Он сможет ставить и разбирать детали.',
    'В «Почте» выбери друга и напиши письмо. Нажми на рисунок со стены или из альбома, чтобы отправить копию. Можно добавить подарок и чертёж с доски «Проекты». Друг увидит письмо, даже когда ты выйдешь.'],
@@ -10184,18 +10217,18 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'На двух телефонах выбери один номер в списке комнат.'],
   chest:['online','Как пользоваться общим сундуком','сундук хранить положить взять вещи предметы склад','act',
    'На верстаке разложи восемь досок по краю сетки. Поставь сундук через «Построить».',
-   'Подойди и нажми «Действие». В постоянной комнате нажимай «Положить» или «Взять» по одной вещи. Дождись подтверждения.',
-   'Содержимое доступно всем в комнате и останется после выхода. Личные запасы из одиночной игры туда не копируются. Сначала опустоши сундук, если хочешь убрать его.'],
+   'Подойди и нажми «Действие». Нажимай «Положить» или «Взять» по одной вещи. Дождись подтверждения.',
+   'Содержимое доступно всем и останется после выхода. Личные вещи храни в рюкзаке. Сначала опустоши сундук, если хочешь убрать его.'],
   trade:['online','Как обменяться или сделать подарок','обмен передать подарить отправить другу предметы предложение отменить','itemExchange',
-   'Войди в постоянную комнату с другом. Нажми «Обмен» и выбери получателя, предмет и то, что хочешь взамен.',
+   'Когда друг в игре, нажми «Обмен» и выбери получателя, предмет и то, что хочешь взамен.',
    'Для подарка выбери «Ничего · подарок». Нажми «Отправить предложение». До ответа предмет отложен.',
    'Друг принимает предложение или отказывается. Пока ответа нет, ты можешь отменить предложение и вернуть предмет.'],
   radio:['online','Как говорить по рации','рация голос общение микрофон звук слышать разговаривать звонок связь чат','radioButton',
-   'В одной комнате нажми «Рация» и выбери друга. Пусть он нажмёт «Принять». Сразу после соединения оба микрофона выключены.',
+   'Нажми «Рация» и выбери друга. Пусть он нажмёт «Принять». Сразу после соединения оба микрофона выключены.',
    'Чтобы тебя услышали, нажми «Включить передачу» и разреши микрофон. Друг включает свой микрофон сам. Если звука нет, проверь «Включить звук».',
    'Нажми «Выключить передачу», чтобы только слушать, или «Завершить», чтобы закончить разговор. После открытия справки передачу надо включить заново.'],
   sync:['online','Что делать, если пропала связь','сохранено сохранить ошибка обрыв интернет не видно изменения восстановить пропало','',
-   'В постоянной комнате смотри на строку связи. «На связи» означает, что ты видишь других игроков. Для сохранения дождись «Мир сохранён».',
+   'Смотри на строку связи. «На связи» означает, что ты видишь других игроков. Для сохранения дождись «Мир сохранён».',
    'Если остались несохранённые изменения, не закрывай игру. Проверь интернет, дождись восстановления или нажми «Повторить», когда кнопка доступна.',
    'Если вы меняли одну клетку одновременно, проверь её после сверки. При необходимости поставь деталь снова.'],
   food:['survival','Как поесть и восстановить здоровье','голод сытость еда готовить лечение аптечка здоровье мясо угощение','cook',
@@ -10214,13 +10247,13 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
  };
  if(singleWorld){
   topics.room.splice(2,4,'мир вместе онлайн пригласить друг вход ссылка','',
-   'Нажмите «Играть вместе» каждый на своём устройстве. Все попадают в один мир.',
+   'Придумай ник и выбери аватар. Игра сама откроет общий мир. Изменить героя можно в «Меню» → «Мой аватар».',
    'Нажми «Меню» → «Скопировать ссылку», чтобы позвать друга. Код не понадобится.');
   topics.save.splice(4,3,'Постройки и общие сундуки сохраняются на сервере. Перед выходом дождись надписи «Мир сохранён».',
-   'Вернись через «Играть вместе». Для своего рюкзака и школьных успехов используй тот же браузер и не очищай его данные.');
+   'Просто открой игру снова. Для своего рюкзака и школьных успехов используй тот же браузер и не очищай его данные.');
   topics.plan[6]='Кнопка «Дом Раяна» открывает образец с садом. По нему можно построить дом в общем мире.';
   topics.team.splice(1,6,'Как играть вдвоём','друзья совместная игра вдвоем онлайн','',
-   'Откройте игру каждый на своём устройстве и нажмите «Играть вместе». Найти друг друга поможет карта.');
+   'Откройте игру каждый на своём устройстве. Найти друг друга поможет карта.');
  }
  const lessonsByMission={
   tree:['tree','walk','Открой дверь и подойди к дереву. Нажми «Действие» (E).'],
@@ -11103,7 +11136,7 @@ function friendLocked(i,j){
  for(const [key,title] of Object.entries(tabs)){
   const b=btn(nav,key,title,()=>openTab(key));b.dataset.tab=key;
  }
- const ok={friendProfile:'Профиль сохранён в этой комнате.',friendPost:'Достижение в дневнике!',friendPlan:'Проект появился в комнате.',friendAccess:'Права обновлены.',friendArchive:'Чертёж снят с доски. Постройка осталась.',friendLetter:'Письмо отправлено.',friendOpen:'Письмо получено.',friendReturn:'Письмо возвращено.',friendRecall:'Письмо отозвано.',friendSeen:'Все события просмотрены.',friendReact:'Автор увидит твою реакцию.',friendPair:'Покажи номер на первом устройстве.',friendApprove:'Второе устройство подключено.',friendUnlink:'Дополнительные устройства отключены.'};
+ const ok={friendProfile:'Профиль сохранён в общем мире.',friendPost:'Достижение в дневнике!',friendPlan:'Проект появился в игре.',friendAccess:'Права обновлены.',friendArchive:'Чертёж снят с доски. Постройка осталась.',friendLetter:'Письмо отправлено.',friendOpen:'Письмо получено.',friendReturn:'Письмо возвращено.',friendRecall:'Письмо отозвано.',friendSeen:'Все события просмотрены.',friendReact:'Автор увидит твою реакцию.',friendPair:'Покажи номер на первом устройстве.',friendApprove:'Второе устройство подключено.',friendUnlink:'Дополнительные устройства отключены.'};
  const fail={painting:'Рисунок изменился. Выбери его заново.',contact:'Убери из письма телефон, электронную почту и ссылки.',invalid:'Проверь выбор или срок запроса.',stale:'Действие устарело. Проверь дневник.',full:'Нет места. Разбери почту или закрой старый проект.',missing:'Пока нечего показать. Подойди к своей постройке.',taken:'Имя уже занято. Выбери другое.',occupied:'Здесь уже есть постройка или проект. Перенеси чертёж на свободное место.',closed:'Письмо уже получено или возвращено.',wait:'Подожди несколько секунд перед новой записью.'};
  window.friendsRefresh=()=>{
   const b=board();menuButton.hidden=rosterButton.hidden=!b;
@@ -11141,7 +11174,7 @@ function friendLocked(i,j){
   const expanded=keep?[...body.querySelectorAll('details[open]')].map(e=>e.id):[];
   const old=keep&&tab!=='mail'?Array.from(body.querySelectorAll('input,select'),e=>[e.id,e.value]):[];
   body.replaceChildren();
-  el('friendSubtitle').textContent='Комната №'+world.number+(me()?' · '+user(me()).name:'');
+  el('friendSubtitle').textContent=(singleWorld?'Общий мир':'Комната №'+world.number)+(me()?' · '+user(me()).name:'');
   note.textContent=world.pending?(world.storageError||'Ждём подтверждения…'):draftMessage;
   for(const button of nav.children){
    const key=button.dataset.tab;
@@ -11171,7 +11204,7 @@ function friendLocked(i,j){
  }
  function profile(){
   const mine=user(me()),box=card('intro');
-  heading(box,me(),mine?.name||mailTarget?.label||'Как тебя называть?',mine?'Твой профиль в этой комнате':mailTarget?'Дуэль или письмо':'Придумай короткое игровое имя');
+  heading(box,me(),mine?.name||mailTarget?.label||'Как тебя называть?',mine?'Твой профиль в общем мире':mailTarget?'Дуэль или письмо':'Придумай короткое игровое имя');
   if(!mine&&mailTarget)duelButtons(box,mailTarget.id);
   if(!mine&&mailTarget)node(box,'p','Выбери имя для отправки сообщения игроку '+mailTarget.label+'.');
   if(!mine||board().primary){
@@ -11182,7 +11215,7 @@ function friendLocked(i,j){
     const badge=box.querySelector('.icon');badge.style.background=colors[avatar.value];
     badge.querySelector('svg').innerHTML=icons[avatar.value];
    };
-   node(box,'small','Имя, постройки и росписи увидят все в открытой комнате. Не пиши фамилию и личные данные.');
+   node(box,'small','Имя, постройки и росписи увидят все в игре. Не пиши фамилию и личные данные.');
    btn(box,'saveProfile',mine?'Сохранить имя':'Создать профиль',()=>{
     const name=input.value.trim();
     if(!/^[А-Яа-яЁёA-Za-z]{2,14}$/u.test(name)){note.textContent='Введи от 2 до 14 букв без пробелов.';return}
@@ -11191,7 +11224,7 @@ function friendLocked(i,j){
   }else node(box,'p','Это дополнительное устройство. Имя можно менять на первом устройстве.');
   if(!mine&&!others().length||mine&&!board().primary)return;
   const link=card();node(link,'h3',mine?'Добавить своё устройство':'У меня уже есть профиль');
-  node(link,'small','Открой эту же комнату на двух устройствах. Общими станут дневник, почта и проекты. Рюкзак, росписи с личными правами и школьный прогресс привязаны к устройству.');
+  node(link,'small','Открой игру на двух устройствах. Общими станут дневник, почта и проекты. Рюкзак, росписи с личными правами и школьный прогресс привязаны к устройству.');
   if(!mine){
    const to=select(link,'pairTo','Мой профиль',others().map(p=>[p.id,p.name]));
    if(board().request?.until>Date.now()){
@@ -11307,11 +11340,11 @@ function friendLocked(i,j){
    const answers=Object.entries(f.reactions).map(([id,r])=>name(id)+' · '+reactions[r.emoji]);
    if(answers.length)node(box,'small',answers.join('   /   '));
   }
-  node(body,'small','В дневнике хранятся 36 последних событий комнаты.');
+  node(body,'small','В дневнике хранятся 36 последних событий мира.');
  }
  function show(){
   const box=card('intro');node(box,'h3','Чем гордишься?');
-  node(box,'small','Эту запись увидят все в комнате. Для дома и находки откроется маршрут к месту, где ты сейчас стоишь.');
+  node(box,'small','Эту запись увидят все в игре. Для дома и находки откроется маршрут к месту, где ты сейчас стоишь.');
   const add=(topic,value=0)=>btn(box,'post-'+topic,topics[topic]+(topic==='pet'?' · '+pets[value]:value?' · '+value:''),()=>write({kind:'friendPost',topic,value,x:cellOf(p.x),y:cellOf(p.y)},'feed'));
   add('home');add('place');
   if(board().feed.some(f=>f.by===me()&&f.type==='art'))add('art');
@@ -11348,7 +11381,7 @@ function friendLocked(i,j){
    if(newPlan){
     node(intro,'h3','Новый проект · деталей '+newPlan.parts.length);
     picture(intro,newPlan.parts);node(intro,'small','Защита действует в клетках чертежа. Остальная земля и содержимое общих сундуков доступны всем.');
-    const mode=select(intro,'planAccess','Кто может строить и разбирать',[['private','Только я · потом добавлю друзей'],['all','Вся комната']]);
+    const mode=select(intro,'planAccess','Кто может строить и разбирать',[['private','Только я · потом добавлю друзей'],['all','Все игроки']]);
     btn(intro,'publish','Начать проект',()=>{
      const blocked=newPlan.parts.some(([u,v,k])=>{
       const ground=plotTerrain(newPlan.x+u,newPlan.y+v);
@@ -11373,20 +11406,20 @@ function friendLocked(i,j){
    const meter=node(box,'progress');meter.max=plan.parts.length;meter.value=plan.done;meter.setAttribute('aria-label','Готовность');
    node(box,'strong','Готово '+plan.done+' из '+plan.parts.length+' · '+Math.round(100*plan.done/plan.parts.length)+'%');
    if(plan.builders.length)node(box,'small','Строили вместе · '+plan.builders.map(name).join(', '));
-   node(box,'small',plan.mode==='all'?'Строить может вся комната':'Могут строить · '+[plan.by,...plan.helpers].map(name).join(', '));
+   node(box,'small',plan.mode==='all'?'Строить могут все':'Могут строить · '+[plan.by,...plan.helpers].map(name).join(', '));
    const row=node(box,'div','','line');
    btn(row,'visit','Посмотреть',()=>travel({x:plan.i,y:plan.j}));
    if(me()&&teamCanBuild(plan,me()))btn(row,'continue',complete?'Открыть план':'Продолжить',()=>travel({x:plan.i,y:plan.j},plan),'primary');
    if(plan.by!==me())continue;
    const team=node(box,'details');team.id='projectTeam'+plan.id;node(team,'summary','Кто может строить');
    node(team,'p','Разрешение включает разборку деталей. Права на роспись сохраняются.');
-   btn(team,'access',plan.mode==='all'?'Закрыть для остальных':'Открыть всей комнате',()=>write({kind:'friendAccess',project:plan.id,mode:plan.mode==='all'?'private':'all',helpers:plan.helpers}));
+   btn(team,'access',plan.mode==='all'?'Закрыть для остальных':'Открыть всем',()=>write({kind:'friendAccess',project:plan.id,mode:plan.mode==='all'?'private':'all',helpers:plan.helpers}));
    if(plan.mode==='private')for(const other of others()){
     const has=plan.helpers.includes(other.id);
     btn(team,'helper',(has?'Убрать · ':'Добавить · ')+other.name,()=>write({kind:'friendAccess',project:plan.id,mode:'private',
      helpers:has?plan.helpers.filter(h=>h!==other.id):[...plan.helpers,other.id]}));
    }
-   if(!others().length)node(team,'small','Друг появится здесь, когда создаст профиль в этой комнате.');
+   if(!others().length)node(team,'small','Друг появится здесь, когда создаст профиль в общем мире.');
    const end=btn(team,'archive','Снять проект с доски',()=>{
     end.textContent='Подтвердить снятие защиты';
     end.onclick=()=>write({kind:'friendArchive',project:plan.id});
@@ -11412,7 +11445,7 @@ function friendLocked(i,j){
   const hint=node(box,'small');
   if(draft.pixels&&!pictures.has(draft.pixels))pictures.set(draft.pixels,'Из черновика');
   if(!pictures.size){
-   hint.textContent='Нарисуй что-нибудь на стене через «Роспись» в этой комнате. Здесь появится твой рисунок.';
+   hint.textContent='Нарисуй что-нибудь на стене через «Роспись» в общем мире. Здесь появится твой рисунок.';
    return;
   }
   const gallery=node(box,'div','','gallery');gallery.id='mailGallery';
@@ -11501,7 +11534,7 @@ function friendLocked(i,j){
   if(mailTarget&&mailTarget.id!==me()&&!user(mailTarget.id)&&b.guestMail)
    recipients.push([mailTarget.id,mailTarget.label+' · гость']);
   if(!recipients.length){
-   node(box,'p','Друг появится здесь, когда выберет имя в этой комнате. Потом можно писать, даже когда его нет в игре.');return;
+   node(box,'p','Друг появится здесь, когда выберет имя в общем мире. Потом можно писать, даже когда его нет в игре.');return;
   }
   const target=mailTarget?.id||recipients[0][0];
   // Drafts stay on this device for the current visit and are never copied between recipients.
@@ -11529,7 +11562,7 @@ function friendLocked(i,j){
   text.oninput=()=>{draft.text=text.value;count.textContent=text.value.length+' / '+text.maxLength};
   text.oninput();
   node(box,'small','Пиши об игре. Не указывай свой адрес, телефон или пароль.');
-  if(guest)node(box,'small','Гостю можно отправить текст. Подарки и рисунки откроются, когда он выберет имя в комнате.');
+  if(guest)node(box,'small','Гостю можно отправить текст. Подарки и рисунки откроются, когда он выберет имя в игре.');
   else mailGallery(box,draft);
   const plans=b.plans.filter(p=>teamCanBuild(p,me()));
   const plan=!guest&&field('project','mailProject','Чертёж дома из «Проектов»',[['','Без чертежа'],...plans.map(p=>[p.id,'Проект №'+p.id+' · '+name(p.by)])]);
@@ -11991,8 +12024,17 @@ el('gardenHomeDraft').onclick=()=>{
 <style>
 #heroMaker{padding:0;width:min(470px,96vw);max-width:96vw;max-height:96dvh;background:#113934;color:#fff4d8;border:1px solid #679885;border-radius:22px;font:16px/1.3 system-ui;overflow:auto;overscroll-behavior:contain}
 #heroMaker::backdrop{background:#081d1bee}
-#heroMaker form{padding:16px;display:grid;gap:12px}
-#heroMaker h2{margin:0;color:#ffda8b;font-size:23px}
+#heroMaker form{padding:16px;display:grid;gap:10px}
+#heroIdentity{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:15px}
+#heroIdentity button,#heroAge{border-radius:11px;border:1px solid #669587;min-width:0;min-height:44px;background:#24534e;color:#fff4d8;font:inherit;padding:5px}
+#heroIdentity button[aria-pressed=true]{background:#aff0d2;border-color:#aff0d2;color:#103930;font-weight:700}
+#heroIdentity button[aria-pressed=true]::before{content:'✓ '}
+#heroIdentity label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#heroAge{font-size:16px;padding:5px 10px;background:#092d29}
+#heroMaker footer{position:sticky;bottom:0;background:#113934;padding:5px 0}
+#heroMaker :focus-visible{outline:2px solid #ffe192;outline-offset:2px}
+#heroMaker :is(input,select,button){scroll-margin-bottom:60px}
+#heroMaker h2{outline:none;margin:0;color:#ffda8b;font-size:23px}
 #heroMaker small{color:#c6e1d7}
 #heroMaker input{box-sizing:border-box;width:100%;margin-top:5px;border:1px solid #76ae99;background:#092d29;color:white;border-radius:10px;font:inherit;padding:10px}
 #heroMaker .heroTop{display:grid;grid-template-columns:34% 1fr;align-items:center;gap:14px}
@@ -12012,13 +12054,18 @@ el('gardenHomeDraft').onclick=()=>{
 #heroMaker #heroError{color:#ffbf98}
 #heroError:empty{display:none}
 @media(max-width:370px){#heroMaker form{padding:10px}#heroChoices div{grid-template-columns:62px repeat(5,1fr);gap:4px;font-size:12px}}
-@media(max-height:500px) and (min-width:540px){#heroMaker{width:min(795px,96vw)}#heroMaker form{grid-template-columns:37% 1fr;gap:8px}#heroChoices{grid-column:2;grid-row:1/6;gap:5px}#heroMaker .heroTop{gap:7px}#heroMaker footer button{padding:6px;font-size:14px}}
+@media(max-height:500px) and (min-width:540px){#heroMaker{width:min(795px,96vw)}#heroMaker form{grid-template-columns:37% 1fr;gap:8px}#heroChoices{grid-column:2;grid-row:1/7;gap:5px}#heroMaker .heroTop{gap:7px}#heroMaker footer button{padding:6px;font-size:14px}}
 </style>
 <dialog id="heroMaker" aria-labelledby="heroTitle">
  <form>
-  <h2 id="heroTitle">Создай своего героя</h2>
+  <h2 id="heroTitle" autofocus tabindex="-1">Создай своего героя</h2>
   <div class="heroTop"><canvas id="heroPreview" width="216" height="216" aria-label="Портрет героя"></canvas><label>Игровой ник<input id="heroName" maxlength="14" placeholder="Например, Лис" autocomplete="off" required></label></div>
-  <small>Придумай ник из 2–14 букв без фамилии. В комнате виден твой ник, на арене ещё и портрет.</small>
+  <small>Ник виден всем. Выбери 2–14 букв без фамилии.</small>
+  <div id="heroIdentity" role="group" aria-label="Пол и возраст персонажа">
+   <button type="button" id="heroBoy">Мальчик</button>
+   <button type="button" id="heroGirl">Девочка</button>
+   <label>Возраст героя<select id="heroAge"><option value="">Не указывать</option></select></label>
+  </div>
   <div id="heroChoices"></div>
   <span role="alert" id="heroError"></span>
   <footer><button type="button" id="heroCancel">Отмена</button><button id="heroSave">Готово</button></footer>
@@ -12037,7 +12084,6 @@ const features=[
 const heroDefault=[1,1,0,0,0,0];
 const heroNameOK=n=>typeof n==='string'&&/^[А-Яа-яЁёA-Za-z]{2,14}$/u.test(n);
 const validLook=a=>Array.isArray(a)&&a.length===features.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<5);
-let hero=null;
 try{
  const saved=JSON.parse(localStorage.getItem(heroKey));
  if(heroNameOK(saved?.name)&&validLook(saved.look))hero=saved;
@@ -12074,8 +12120,17 @@ function portrait(ctx,look,x,y,size){
  const open=document.createElement('button');open.id='avatarOpen';
  open.innerHTML='<canvas width="96" height="96"></canvas>Мой аватар <span></span>';
  el('startOptions').before(open);
- let draft;
+ const age=el('heroAge');
+ for(let n=5;n<=17;n++)age.add(new Option(n+' лет',String(n)));
+ let draft,gender,customHair;
+ const genders=[['boy',el('heroBoy')],['girl',el('heroGirl')]];
+ for(const [key,button] of genders)button.onclick=()=>{
+  gender=key;
+  if(!customHair)draft[2]=gender==='girl'?3:0;
+  refresh();
+ };
  function refresh(){
+  for(const [key,button] of genders)button.setAttribute('aria-pressed',String(gender===key));
   portrait(preview.getContext('2d'),draft,0,0,216);
   [...el('heroChoices').children].forEach((row,i)=>[...row.querySelectorAll('button')].forEach((button,j)=>button.setAttribute('aria-pressed',String(draft[i]===j))));
  }
@@ -12086,7 +12141,7 @@ function portrait(ctx,look,x,y,size){
    button.title=name;button.setAttribute('aria-label',label+' · '+name);
    if(palette){const dot=document.createElement('i');dot.style.background=palette[j];button.append(dot)}
    else button.textContent=(i===2?['1','2','3','4','5']:['—','◉◉','•••','═','◒'])[j];
-   button.onclick=()=>{draft[i]=j;refresh()};
+   button.onclick=()=>{if(i===2)customHair=true;draft[i]=j;refresh()};
    row.append(button);
   });
   el('heroChoices').append(row);
@@ -12096,10 +12151,14 @@ function portrait(ctx,look,x,y,size){
   portrait(open.querySelector('canvas').getContext('2d'),hero.look,0,0,96);
  }
  open.onclick=()=>{
+  gender=hero?(hero.gender??null):'boy';
+  customHair=!!hero;
+  age.value=String(hero?.age??'');
+  el('heroSave').textContent=hero?'Сохранить':singleWorld?'Войти в игру':'Готово';
   draft=[...(hero?.look||heroDefault)];input.value=hero?.name||'';
   el('heroCancel').hidden=!hero;el('heroError').textContent='';
   el('heroTitle').textContent=hero?'Мой аватар':'Создай своего героя';
-  refresh();maker.showModal();
+  refresh();maker.showModal();maker.scrollTop=0;
  };
  maker.oncancel=e=>{if(!hero)e.preventDefault()};
  el('heroCancel').onclick=()=>maker.close();
@@ -12107,10 +12166,16 @@ function portrait(ctx,look,x,y,size){
   e.preventDefault();
   const name=input.value.trim();
   if(!heroNameOK(name)){el('heroError').textContent='Введи от 2 до 14 букв без пробелов.';return}
-  hero={name,look:draft};badge();
+  // Only nick and the six appearance indices are shared. Character details stay local.
+  hero={name,look:draft,gender,age:age.value?Number(age.value):null};badge();
   try{localStorage.setItem(heroKey,JSON.stringify(hero))}catch{say('Аватар сохранён только до закрытия страницы.')}
-  maker.close();last=performance.now();window.introFilm();
+  maker.close();last=performance.now();
+  if(singleWorld)startSharedGame();else window.introFilm();
  };
+ if(singleWorld){
+  roomMenu.textContent='Мой аватар';roomMenu.onclick=open.onclick;
+  allyOpen.textContent='Истории';
+ }
  if(hero)badge();else open.onclick();
 })();
 </script>
@@ -12156,7 +12221,7 @@ function portrait(ctx,look,x,y,size){
  window.villageFilm=()=>{
   if(s.hp>0&&!seen.has(2)&&!document.hidden&&towns.some(v=>dist(v,p)<500)&&!document.querySelector('dialog[open]'))play(2);
  };
- if(hero)window.introFilm();
+ if(hero&&!singleWorld)window.introFilm();
 })();
 </script>
 <style>
