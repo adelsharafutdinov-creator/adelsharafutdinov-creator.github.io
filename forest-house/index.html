@@ -81,6 +81,8 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 #tripActions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
 #tripActions button{font-size:14px;min-height:42px}
 #ride{flex:1}
+#ridePark{flex-basis:100%;background:#21384c;color:#ffdf92;border:1px solid #ecb55d}
+#ridePark[hidden]{display:none}
 #rideHome{color:#eeffdf;background:#466448}
 #townVisit{width:100%;margin-bottom:5px;border:1px solid #ebc88b;background:#ffdd97;color:#402d1d;font-weight:750}
 #townVisit[hidden]{display:none}
@@ -122,6 +124,32 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
  #townHall.lesson .wordCard small{display:none}
 }
 #townOptions progress{width:100%;height:12px;accent-color:#80e7bc}
+#townHall.lesson #townOptions #openNotebook{display:flex;align-items:center;justify-content:center;gap:12px;
+ background:#fff3cf;border:2px solid #d5ab66;border-bottom:5px solid #c0884a;color:#243f49;font-size:17px}
+#openNotebook svg{width:62px;height:40px}
+#openNotebook kbd{border:1px solid #759190;border-bottom-width:3px;border-radius:6px;padding:2px 6px;font:bold 16px system-ui}
+@media(pointer:coarse){#openNotebook kbd{display:none}}
+#notebook{width:min(496px,94vw);max-width:94vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+ border:5px solid #287268;border-left:10px solid #195750;border-radius:10px 19px 19px 10px;
+ background:linear-gradient(to right,transparent 22px,#e6a39c 22px 24px,transparent 24px),
+ repeating-linear-gradient(#fffbed 0 29px,#c7dce0 29px 30px);color:#193d49;padding:14px 18px 18px 34px}
+#notebook::backdrop{background:#061f27ac}
+#notebook header,#notebook footer,#notebookHints{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#notebook header{flex-wrap:nowrap;margin:0;color:#265e59;font:bold 16px system-ui}
+#notebook h3{margin:12px 0 16px;font:bold clamp(18px,4vw,23px)/30px system-ui;overflow-wrap:anywhere}
+#notebook label{display:block;color:#385976;font:bold 15px system-ui}
+#notebook input{width:100%;margin:5px 0 14px;padding:8px 10px;font:600 22px system-ui;border:1px solid #88a6bf;border-bottom:3px solid #386aa8;border-radius:6px;background:#ffffffdb;color:#154e98}
+#notebook button{min-height:44px;background:#deece5;color:#204542;font:700 15px system-ui;border:1px solid #acc8be;border-radius:10px;padding:7px 12px;cursor:pointer}
+#notebook button[type=submit]{background:#19675d;color:white;flex:1}
+#notebookHints:not([hidden]){margin-top:10px}
+#notebookHints[hidden]{display:none}
+#notebookHints button{flex:1 1 auto;background:#ffe5ac;overflow-wrap:anywhere}
+@media(max-height:440px){
+ #notebook{padding-block:6px}
+ #notebook h3{margin:3px 0;font-size:17px;line-height:24px}
+ #notebook input{margin-bottom:6px}
+ #townHall.lesson #openNotebook svg{height:28px}
+}
 .schoolGrades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #townHall .schoolGrades button{padding:5px}
 #townHall .schoolGrades .passed{background:#a2e3bc;color:#173c31}
@@ -150,6 +178,46 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
 #townHall.watching{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden;padding:0;border:0;border-radius:0;box-shadow:none}
 #townHall.watching::backdrop{background:transparent}
 #townHall.watching>:not(#watchRing){display:none!important}
+#chessRanks{border:1px solid #629a7f;border-radius:12px;padding:10px;background:#102e2a}
+#chessRanks strong,#chessResult,#townHall [data-chess] .winners{display:block;color:#ffda8d}
+#chessRanks small{display:block;line-height:1.3;color:#c5e1cd;margin-top:6px}
+.chessPlaces{max-height:114px;overflow:auto}
+.chessPlaces div{display:flex;justify-content:space-between;flex-wrap:wrap;font-size:14px;border-bottom:1px solid #fffcdf26;padding:6px 0}
+.chessPlaces .mine{color:#86f4cb}
+#townHall [data-chess] span{overflow-wrap:anywhere;min-width:0}
+#townHall [data-chess]{display:flex;align-items:center;text-align:left;gap:10px;padding:8px;background:#244e44;color:#fff4d8}
+#townHall [data-chess] i{border-radius:12px;padding:3px;background:var(--coat);width:44px;flex-shrink:0}
+#townHall [data-chess] small{display:block;color:#b9e2d0;font-weight:500;line-height:1.35}
+#townHall [data-chess] b{margin-left:auto;color:#ffda8d;font-size:13px;white-space:nowrap}
+#townHall.atChess{width:min(96vw,540px,97dvh - 150px);max-width:96vw;max-height:98dvh;padding:10px}
+#townHall.atChess header{flex-wrap:nowrap}
+#townHall.atChess h2{font-size:18px}
+#townHall.atChess #townStatus{margin:5px 0;text-align:center;color:#ffdf92;font-weight:700}
+#chessGrid{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:3px solid #d6a86a;border-radius:6px;overflow:hidden}
+#townHall #chessGrid button{min-height:0;min-width:0;padding:0;position:relative;border-radius:0;touch-action:manipulation}
+#chessGrid .pine{background:#588578;color:#fff7d6}
+#chessGrid .ivory{background:#f7deb0;color:#466357}
+#townHall #chessGrid .last{background:#ccb04c}
+#townHall #chessGrid .selected{background:#ffb152}
+#townHall #chessGrid .check{background:#ec6d58}
+#chessGrid .target:before,#chessGrid .take:before{content:"";position:absolute;inset:33%;border-radius:50%;background:#102c38aa}
+#chessGrid .take:before{inset:3%;border:4px solid #c44a29;background:none}
+#chessGrid small,#chessGrid em{position:absolute;font:bold 10px system-ui}
+#chessGrid small{left:1px;top:0}
+#chessGrid em{right:1px;bottom:0}
+#chessGrid svg,#townHall [data-chess] svg{width:100%;height:100%;display:block}
+#chessGrid svg{position:absolute;inset:0;filter:drop-shadow(0 1px 1px #19241f55)}
+#chessButtons{display:flex;gap:6px}
+#chessButtons button{flex:1}
+#chessButtons svg{height:32px}
+@media(orientation:landscape) and (max-height:540px){
+ #townHall.atChess[open]{display:grid;grid-template-columns:min(91dvh,57vw) 1fr;grid-template-rows:auto 1fr auto;gap:8px;width:min(96vw,91dvh + 225px);padding:7px}
+ #townHall.atChess #townOptions{display:contents}
+ #townHall.atChess header,#townHall.atChess #townStatus,#chessButtons{grid-column:2;align-self:center}
+ #townHall.atChess #chessGrid{grid-area:1/1/4/2}
+ #chessButtons{display:grid;grid-template-columns:repeat(2,1fr)}
+ #chessButtons button:only-child,#chessButtons button:nth-last-child(2):first-child,#chessButtons button:nth-child(2):last-child{grid-column:1/-1}
+}
 #watchRing{text-align:center}
 #watchTitle,#fightNotice{background:#113434f5;color:#ffdd97;border:1px solid #b9eec7;border-radius:16px;box-shadow:0 3px 9px #13202e33;font-weight:bold}
 #watchTitle{margin:5dvh auto;padding:10px 20px;width:fit-content;font-size:clamp(17px,4vw,25px)}
@@ -202,6 +270,17 @@ details{font-size:14px;color:#bfd0bd;margin:5px 0}summary{cursor:pointer;width:m
  </div>
  <canvas id="lessonScene" width="1000" height="580"></canvas>
  <p id="townStatus" role="status"></p><div id="townOptions"></div>
+</dialog>
+<dialog id="notebook" aria-labelledby="notebookTitle">
+ <form id="notebookForm" autocomplete="off">
+  <header><strong id="notebookTitle">Тетрадь</strong><button type="button" id="closeNotebook">Закрыть</button></header>
+  <h3 id="notebookProblem"></h3>
+  <label for="notebookAnswer">Мой ответ</label>
+  <input id="notebookAnswer" required maxlength="120" spellcheck="false" autocapitalize="off" enterkeyhint="done" aria-describedby="notebookProblem">
+  <footer><button type="button" id="showHints" aria-expanded="false" aria-controls="notebookHints">Варианты</button>
+   <button type="submit">Проверить</button></footer>
+  <div id="notebookHints" hidden></div>
+ </form>
 </dialog>
 <dialog id="classroom" aria-label="Школа"><button id="diaryToggle">Дневник</button><h2>Школа</h2><strong id="report"></strong><p id="feedback" aria-live="polite"></p><div id="lessonBody"></div><form method="dialog"><button>Выйти с урока</button></form></dialog>
 <div id="mapPanel" hidden><div id="mapCard"><header><b>Карта леса</b><button id="mapClose">Закрыть · M</button></header><p id="marketNote" hidden>«За лесом — Деревня торговли. Загляни за прилавки, посмотри, как живут соседи. У праздничного стола тебя ждёт Мила». <b>Лесник</b></p><section id="mapLodge"><div><b>Дом заданий</b><small id="lodgeDistance"></small></div><button id="walkHome">Проложить путь</button><button id="mapTasks">Задания</button></section><canvas id="mapCanvas" width="720" height="440"></canvas><section id="friendMap" hidden><strong id="myMarker"></strong><div id="friendList"></div><span id="friendTip"></span></section><p class="small">Зелёная точка — ты. Нажми на деревню и выбери «Доехать». Кнопка ABC ведёт прямо к английскому.</p><button id="station1">Опушка</button> <button id="station2">Тропа</button> <button id="station3">Дальний лес</button> <button id="schoolRoute">Школа</button> <button id="clearRoute">Убрать отметку</button></div></div>
@@ -258,6 +337,16 @@ addEventListener('keydown',e=>{
  if(el('heroMaker')?.open||el('cinema')?.open){e.stopImmediatePropagation();return}
  if(broadcast){e.stopImmediatePropagation();return}
  if(bout){ringKey(e);return}
+ if(el('notebook')?.open){
+  e.stopImmediatePropagation();
+  if(e.repeat&&e.key==='Enter')e.preventDefault();
+  return;
+ }
+ if(el('townHall')?.open&&el('openNotebook')&&e.code==='KeyE'&&!el('fieldGuide')?.open){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!e.repeat)el('openNotebook').click();
+  return;
+ }
  if(el('trailLesson')?.open){
   e.stopImmediatePropagation();
   if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault();
@@ -320,6 +409,10 @@ addEventListener('keydown',e=>{
  }
 },true);
 function safeFrame(now){
+ if((el('townHall')?.open&&el('townHall').classList.contains('schoolDay'))||el('classroom').open){
+  if(!world&&!document.hidden)s.sunElapsed=advanceForestClock(forestTime(),Math.max(0,Math.min(.1,(now-last)/1000)));
+  if(!schoolOpen())endSchoolDay();
+ }
  if(lessonSeat&&townHall.open){
   last=now;requestAnimationFrame(safeFrame);renderLesson(now);return;
  }
@@ -695,14 +788,16 @@ function followDistance(cs,sn,render){
  return back;
 }
 function forestCamera(render=false){
- const yaw=lessonSeat||broadcast?-Math.PI/2:bout?bout.heading:angle,cs=Math.cos(yaw),sn=Math.sin(yaw),centre=245;
+ // After the bell, show the aisle and exit from the board.
+ const dismissal=lessonSeat?.done&&!forestStill()&&performance.now()-lessonSeat.started>1200;
+ const yaw=dismissal?Math.PI/2-.16:lessonSeat||broadcast?-Math.PI/2:bout?bout.heading:angle,cs=Math.cos(yaw),sn=Math.sin(yaw),centre=245;
  const back=lessonSeat||bout||broadcast?0:followDistance(cs,sn,render),chase=followBlend(back/110);
  const hero=followBlend((back-54)/66);
  const ringView=(bout||broadcast)&&forestViewBounds();
  const scene=lessonSeat&&el('lessonScene');
  const frame=scene&&Math.min(1,scene.clientWidth/scene.clientHeight*.58,scene.clientHeight/scene.clientWidth/.58);
- const focal=scene?720*frame:broadcast?Math.min((ringView.right-ringView.left)*.95,(ringView.bottom-ringView.top)*1.05):bout?Math.min(450*forestFitScale(),(ringView.bottom-ringView.top)*.69):570*forestFitScale()*(window.thirdPerson?Math.min(worldZoom,1):worldZoom);
- const seat=scene&&personalDesk(lessonSeat.v);
+ const focal=scene?(dismissal?370:720)*frame:broadcast?Math.min((ringView.right-ringView.left)*.95,(ringView.bottom-ringView.top)*1.05):bout?Math.min(450*forestFitScale(),(ringView.bottom-ringView.top)*.69):570*forestFitScale()*parkFraming()*(window.thirdPerson?Math.min(worldZoom,1):worldZoom);
+ const seat=dismissal?{x:lessonSeat.v.x-19,y:lessonSeat.v.y-126}:scene&&personalDesk(lessonSeat.v);
  const eyeX=scene?seat.x:broadcast?towns[0].x:bout?bout.you.x:p.x-cs*back,eyeY=scene?seat.y:broadcast?towns[0].y+253:bout?bout.you.y:p.y-sn*back;
  // Let the eye clear a lintel gradually. Switching the jump limit on the
  // exact threshold used to jerk the view vertically when crossing a door.
@@ -725,7 +820,7 @@ function forestCamera(render=false){
  let eye=(p.z||0)+47+rise,pitch=look;
  if(scene){
   const u=lessonSeat.satAt&&!forestStill()?Math.min(1,(performance.now()-lessonSeat.satAt)/420):1;
-  eye=59+Math.sin(u*Math.PI)*9;pitch=-.19;
+  eye=59+Math.sin(u*Math.PI)*9;pitch=dismissal?-.45:-.19;
  }
  if(broadcast){eye=99;pitch=Math.atan(45/focal)-.07}
  if(bout){eye=70-(forestStill()?0:7)*Math.sin(Math.PI*bout.dash/.48);pitch=Math.atan(45/focal)-(c.clientHeight<460?.085:.16)}
@@ -2615,7 +2710,7 @@ reset=function(){resetBeforeExtraRecipes();Object.assign(crafted,{torch:0,chest:
 const contextBeforeTrees=window.drawContext;
 window.drawContext=()=>{
  contextBeforeTrees();
- if(!trees.some(a=>!a.cut&&dist(a,p)<=60))return;
+ if(!el('townVisit')?.hidden||!trees.some(a=>!a.cut&&dist(a,p)<=60))return;
  g.fillStyle='rgba(20,35,27,.85)';g.beginPath();g.roundRect(408,486,184,30,7);g.fill();
  g.fillStyle='#ffdf9f';g.font='600 16px system-ui';g.textAlign='center';g.fillText('E · Срубить дерево',500,507);
 };
@@ -2635,7 +2730,7 @@ const treeContextBeforeFix=window.drawContext;
 window.drawContext=()=>{
  treeContextBeforeFix();
  let nearby=trees.some(a=>!a.cut&&dist(a,p)<=60&&(p.z||0)<15);
- if(nearby){
+ if(nearby&&el('townVisit')?.hidden){
   g.fillStyle='rgba(20,35,27,.9)';g.beginPath();g.roundRect(374,480,252,34,8);g.fill();
   g.fillStyle='#ffdf9f';g.font='600 17px system-ui';g.textAlign='center';g.fillText('E · Срубить дерево',500,503);
  }
@@ -3629,6 +3724,8 @@ const townSquare=(x,y)=>towns.find(v=>v.id!=='study'&&Math.abs(v.x-x)<310&&Math.
 // A player loading an old save inside a new obstacle can always walk out.
 function hitsTown(town,x,y){
  const u=Math.abs(x-town.x),v=y-town.y;
+ if(town.id==='fight'&&x<town.x-50&&parkObstacle(x,y))return true;
+ if(town.id==='fight'&&Math.abs(x-chessPlaza.x)<82&&Math.abs(y-chessPlaza.y)<31)return true;
  if(town.id==='fight'?Math.hypot(u,v-25)<119:u<119&&v>-21&&v<74)return true;
  if(Math.abs(u-246)<39&&v>-26&&v<74||Math.abs(u-246)<18&&v>=74&&v<204)return true;
  if(Math.hypot(u-141,v-12)<13)return true;
@@ -3654,7 +3751,7 @@ function townMarkers(sx,sy){
   mg.beginPath();mg.arc(x,y,8,0,Math.PI*2);mg.fill();mg.strokeStyle='#14332d';mg.stroke();
  }
 }
-el('mapCanvas').insertAdjacentHTML('afterend','<div id="tripList"></div><div id="tripActions"><button id="ride" disabled>Выбери деревню</button><button id="rideHome">Домой</button></div>');
+el('mapCanvas').insertAdjacentHTML('afterend','<div id="tripList"></div><div id="tripActions"><button id="ride" disabled>Выбери деревню</button><button id="rideHome">Домой</button><button id="ridePark" hidden>Парк памяти · К архангелу</button></div>');
 for(const town of towns){
  const btn=document.createElement('button');btn.dataset.trip=town.id;
  btn.innerHTML='<strong>'+town.name+'</strong><small>'+town.activity+'</small>';
@@ -3675,6 +3772,7 @@ function paintRoute(){
  const note=el('marketNote');
  if(note)note.hidden=target?.id!=='trade'||s.cabinStory!=='market';
  for(const button of el('tripList').children)button.setAttribute('aria-pressed',String(button.dataset.trip===target?.id));
+ el('ridePark').hidden=target?.id!=='fight';
  el('ride').disabled=!target;
  el('ride').textContent=target?'Доехать · '+target.short:'Выбери деревню';
 }
@@ -3682,6 +3780,7 @@ function rideTo(town,arenaTrip=false){
  if(!town||startMenuOpen||mineOpen||gamePaused||s.hp<=0||!arenaTrip&&el('mapPanel').hidden&&!townHall.open)return;
  const x=town.x,y=town.y+town.land;
  const free=[[0,0],[35,0],[-35,0],[0,38],[0,-38],[70,0],[-70,0]].filter(([dx,dy])=>
+  (town!==memoryPark&&town!==chessPlaza||Math.abs(y+dy-towns[0].y)<310)&&
   !walls.some(b=>overlaps(x+dx,y+dy,13,b))&&!trees.some(a=>!a.cut&&Math.hypot(x+dx-a.x,y+dy-a.y)<18));
  const others=[...allyFigures(),...villageResidents,...animals];
  const landing=free.find(([dx,dy])=>!others.some(a=>(a.z||0)<65&&Math.hypot(x+dx-a.x,y+dy-a.y)<32))||free[0];
@@ -6369,7 +6468,7 @@ function drawCampus(face,box){
 const boardCache=new Map();
 function boardSurface(v){
  const live=lessonSeat?.v===v?lessonSeat:null;
- const stamp=live?.text||v.topic,done=live?.done;
+ const stamp=live?.text||(schoolOpen()?v.topic:'До утра!'),done=live?.done??classDismissed(v);
  const writing=live&&!done&&!forestStill()?Math.min(8,1+Math.floor((performance.now()-live.started)/70)):8;
  const key=[stamp,done,live?.step,writing].join('|');
  if(boardCache.get(v)?.key===key)return boardCache.get(v);
@@ -6485,7 +6584,7 @@ function enrolledHouse(){
 function nearbyDesk(){
  if(mineOpen||s.hp<=0||startMenuOpen||gamePaused||p.z>0)return null;
  const v=enrolledHouse();
- if(!v||playerVillageHouse()?.style!==v.style)return null;
+ if(!schoolOpen()||!v||playerVillageHouse()?.style!==v.style)return null;
  return dist(p,personalDesk(v))<=32?v:null;
 }
 let deskLabel=null,seatEntry=null;
@@ -6551,7 +6650,7 @@ function drawSubjectRoom(face,box,h,v){
  }
  // Keep the central aisle, stairwell on the right and door landing clear.
  drawPersonalDesk(face,box,v);
- const guest=classWalker(v),friends=classmates(v);
+ const friends=classmates(v);
  for(let i=0;i<6;i++){
   const x=m+[-67,-43,17][i%3],b=y+(i<3?64:100),color=schoolColors[i];
   for(const dx of [-10,8])box(x+dx,b-16,1,x+dx+2,b-6,20,'#534037');
@@ -6560,13 +6659,9 @@ function drawSubjectRoom(face,box,h,v){
   box(x-7,b-15,22.6,x-5,b-7,23,color);
   box(x-9,b-5,8,x+9,b+8,11,'#63402d');
   box(x-9,b+8,6,x+9,b+10,19,'#865538');
-  if(friends[5-i]){
-   drawPasser(face,x,b,-Math.PI/2,'#357eaa',16+i,true,0,'seated');
-  }else if(i===4&&!active){
-   if(guest?.seated)drawPasser(face,x,b,-Math.PI/2,color,guest.phase,true,0,'seated');
-  }else drawPasser(face,x,b,-Math.PI/2,color,10+i,true,0,'seated');
+  if(friends[5-i])drawPasser(face,x,b,-Math.PI/2,'#357eaa',16+i,true,0,'seated');
  }
- drawTeacher(face,m+24,y+25,v,studyHouses.indexOf(v));
+ drawClassGroup(face,v,true,friends.length);
 }
 // Follow the two open gaps between buildings, all the way to the classroom doors.
 const schoolStreets=[
@@ -6831,7 +6926,7 @@ drawVillage=function(face,box){
    }
    villageWallBox(face,door1-13,Y-9,29,door1-7,Y+2,35,'#f3bf5d');
   }
-  if([1,6,7].includes(h.style)&&(forestTime()%180<=60||playerVillageHouse()===h)){
+  if([1,6,7].includes(h.style)&&schoolOpen()){
    const subjectIndex=h.style%3;
    drawTeacher(face,villageCX(h)+27,y+34,studyHouses[subjectIndex],subjectIndex);
   }
@@ -6995,12 +7090,12 @@ lockVillageHouseDoors=function(){
   const inside=playerVillageHouse()===h;
   if(inside&&!h.playerWasInside){
    h.playerWasInside=true;h.playerDoorHold=false;
-   if(enrolledHouse()?.style===h.style){
+   if(schoolOpen()&&enrolledHouse()?.style===h.style){
     if(window.firstPerson&&!window.thirdPerson&&Math.sin(angle)<-.85&&window.viewPitch>=0)window.viewPitch=-.32;
     say('Твоя парта у двери. Подойди и нажми «Сесть» или пробел.');
    }
   }
-  if(inside&&!h.playerDoorHold&&h.open){if(!walls.includes(h.doorWall))walls.push(h.doorWall);h.open=false}
+  if(inside&&!h.classPassing&&!h.playerDoorHold&&h.open){if(!walls.includes(h.doorWall))walls.push(h.doorWall);h.open=false}
   if(inside&&!h.playerDoorHold){const v=villageResidents.find(a=>a.home===h&&a.y<villageFront(h)-18);if(v){v.x=villageCX(h);v.y=villageFront(h)+12;v.mode='wander';v.resting=false}}
   if(!inside&&h.playerWasInside){h.playerWasInside=false;h.playerDoorHold=false;if(h.open&&!overlaps(p.x,p.y,11,h.doorWall)){if(!walls.includes(h.doorWall))walls.push(h.doorWall);h.open=false}}
  }
@@ -8573,6 +8668,11 @@ function receiveCargo(w,cargo){
  }
  if(pending&&!w.pending&&['friendAnnounce','friendFinish','friendWithdraw'].includes(pending.kind)){
   onArenaReceipt(w,pending,receipt?.id===pending.id?receipt.result:'stale');
+ }else if(pending&&!w.pending&&pending.kind==='friendChess'){
+  w.itemNote='';
+  const ok=receipt?.id===pending.id&&receipt.result==='ok';
+  w.chessMessage=ok?'':receipt?.result==='taken'?'Ник занят. Выбери другой в «Мире друзей».':'Рейтинг не обновился. Попробуй ещё раз.';
+  if(ok&&s.chessPending)delete s.chessPending[pending.level];
  }else if(pending&&!w.pending&&pending.kind.startsWith('friend')){
   w.socialResult={kind:pending.kind,to:pending.to,result:receipt?.id===pending.id?receipt.result:'stale'};w.itemNote='';
  }
@@ -8585,6 +8685,7 @@ function receiveCargo(w,cargo){
   received.push(labelsProgress[item]+' × '+delta);
  }
  if(received.length){w.itemNote='В рюкзаке · '+received.join(', ');say(w.itemNote)}
+ if(w===world&&townHall.open)refreshChessScores();
  if(pending&&!w.pending||received.length)savePlayer(w);
  refreshCargo();
 }
@@ -9547,6 +9648,7 @@ el('diaryToggle').onclick=()=>{
  if(el('lessonBody').classList.contains('diary'))lessonMenu();else diary();
 };
 function lessonMenu(note=''){
+ if(!schoolOpen())return endSchoolDay();
  el('diaryToggle').textContent='Дневник';el('lessonBody').classList.remove('diary');
  const done=s.lessons??=[];
  const grade=Math.floor(done.length/4);
@@ -9564,6 +9666,7 @@ function lessonMenu(note=''){
  });
 }
 function lessonQuestion(id,practice=false){
+ if(!schoolOpen())return endSchoolDay();
  el('lessonBody').classList.remove('diary');el('diaryToggle').textContent='Дневник';
  el('report').textContent=subjects[id%4]+' · '+(Math.floor(id/4)+1)+' класс'+(practice?' · Тренировка':'');
 
@@ -9615,6 +9718,16 @@ function drawTownsTop(){
    rect(x-255+j*180,y-180,150,96,color);
    for(let i=0;i<4;i++)rect(x-255+j*180+i*40,y-102,18,18,'#ffdea4');
   }
+  if(fight){
+   for(let j=0;j<5;j++)rect(chessPlaza.x-74+30*j,chessPlaza.y-17,28,31,chessResidents[j][3]);
+   label('Шахматы',chessPlaza.x-44,chessPlaza.y+39,18);
+   circle(memoryPark.x,memoryPark.y,80,'#3f6b58');
+   circle(memoryPark.x,memoryPark.y,52,'#d7c6a9');
+   rect(memoryPark.x-54,memoryPark.y-52,108,12,'#243868');
+   const angel=parkAngel();
+   circle(angel.x,angel.y,12,'#fff6ce');circle(angel.x,angel.y,7,'#385899');
+   label('Парк памяти',memoryPark.x-57,memoryPark.y+5,16);
+  }
   if(fight){circle(x,y+30,94,'#ffe9b6');circle(x,y+30,86,'#ab593f');for(const side of [-1,1])circle(x+side*35+12*Math.sin(t*2.7),y+30,14,side<0?'#c64735':'#40639c')}
   else{rect(x-110,y,220,65,'#884631');for(let i=0;i<5;i++)circle(x-80+i*40,y+30,12,'#fcdb8b')}
   if(v.id==='trade'){
@@ -9646,7 +9759,8 @@ function drawPasser(face,x,y,heading,color,phase,child=false,gesture=0,pose=''){
  if(d>580**2||d<(teacher?14:child?12:25)**2)return;
  const scale=seated&&phase>=10?.61:child?.74:teacher?.92:1,cs=Math.cos(heading),sn=Math.sin(heading);
  if(forestStill())gesture=.4;
- const step=gesture||pose&&pose!=='resident'?0:Math.sin(t*7+phase)*5;
+ const strideTime=lessonSeat?performance.now()/1000:t;
+ const step=gesture||pose&&pose!=='resident'?0:Math.sin(strideTime*7+phase)*5;
  const bounce=seated?-4:Math.abs(step)*.45+Math.max(0,gesture-1)*3;
  if(pose!=='resident')face(pineDirections.map(([u,v])=>[x+u*16*scale,y+v*12*scale,1.4]),'#111d265e');
  const px=((eye.x-x)*cs+(eye.y-y)*sn)/scale,py=((eye.y-y)*cs-(eye.x-x)*sn)/scale;
@@ -9740,54 +9854,90 @@ const schoolRoutes=classrooms.map((room,i)=>{
 function drawTeacher(face,x,y,subject,i){
  drawPasser(face,x,y,Math.PI/2,subject.color,i+4,false,0,'teacher');
 }
-// A group gathers in the Letovo lobby, then splits up along the two
-// outdoor paths. Times here are real seconds within a two-minute period.
+// The teacher enters first and leaves last. Reverse the same path through
+// the aisle, the actual doorway and the paths back to the Letovo lobby.
+function schoolOpen(){return forestTime()%180<60}
 const classPaths=studyHouses.map((v,i)=>{
- const lane=[15048,15466,15088][i],start=[15118,15142,15166][i];
- const road=v.y+44,delay=[3,0,6][i];
- const path=[[0,start,10781],[9+delay,start,10781],[10+delay,15142,10781],
-  [11+delay,15142,10850],[13+delay,lane,10864],[23+delay,lane,road],
-  [27+delay,v.x-7,road],[28+delay,v.x-7,v.y+19],[29+delay,v.x-7,v.y-26],
-  [30+delay,v.x-43,v.y-26],[31+delay,v.x-43,v.y-50]];
- return [...path,...path.slice().reverse().map(([time,x,y])=>[120-time,x,y])];
+ const lane=[15048,15466,15088][i],road=v.y+44;
+ return Array.from({length:7},(_,seat)=>{
+  const teacher=seat===6,order=teacher?0:seat+1;
+  const start=[15142,15082,15202][i]+(order%3-1)*17,delay=[3,0,6][i]+order*.95;
+  const x=v.x+(teacher?24:[-67,-43,17][seat%3]);
+  const y=v.y-(teacher?125:seat<3?86:50);
+  const path=[[0,start,10764+Math.floor(order/3)*14],[1,15142,10781],[2,15142,10850],
+   [4,lane,10864],[14,lane,road],[18,v.x,road],[19,v.x,v.y+19],
+   [20,v.x,v.y-26],[21.5,v.x,y+12],[22.5,x,y+12],[23,x,y]];
+  const inbound=path.map(([time,x,y])=>[time+delay+9,x,y]);
+  return [...inbound,...inbound.slice().reverse().map(([time,x,y])=>[120-time,x,y])];
+ });
 });
-function classWalker(v){
- const day=forestTime()%180;
- if(day>60)return null;
- const i=studyHouses.indexOf(v),clock=forestStill()?60:day*12%120;
- const [x,y,a]=lifeRoute(classPaths[i],clock);
- return {x,y,a,seated:y===v.y-50&&a===null,phase:20+i};
+// Personal lessons can span scheduled breaks. Keep their bell running
+// after standing up, even though the scene pauses the normal walk loop.
+const classBells=new Map();
+function classClock(v){
+ const elapsed=forestTime(),day=elapsed%180;
+ if(day>=60)return null;
+ const live=lessonSeat?.v===v;
+ if(live&&!lessonSeat.done)return 60;
+ const bell=classBells.get(v);
+ if(bell&&bell.player===s&&bell.day===Math.floor(elapsed/180)){
+  const seconds=(performance.now()-bell.at)/1000;
+  if(live||seconds<120-bell.start)return forestStill()?120:bell.start+seconds;
+ }
+ return forestStill()?60:day*12%120;
+}
+function dismissalTime(v){
+ // The last arrival (the back row by the door) leaves first.
+ const routes=classPaths[studyHouses.indexOf(v)];
+ return Math.min(...routes.map(route=>route[route.length/2][0]));
+}
+function classDismissed(v){
+ const clock=classClock(v);
+ return clock!==null&&clock>=dismissalTime(v);
+}
+function classGroup(v){
+ const clock=classClock(v);
+ if(clock===null||clock>=120)return [];
+ const paths=classPaths[studyHouses.indexOf(v)];
+ return paths.map((path,i)=>{
+  const [x,y,a]=lifeRoute(path,clock);
+  return {x,y,a,i,atDesk:a===null&&y<v.y};
+ });
+}
+function drawClassGroup(face,v,inside,friends){
+ for(const {x,y,a,i,atDesk} of classGroup(v)){
+  const inRoom=Math.abs(x-v.x)<90&&y<v.y&&y>v.y-150;
+  if(inRoom!==inside||(i<6&&5-i<friends))continue;
+  if(i===6&&atDesk){drawTeacher(face,x,y,v,studyHouses.indexOf(v));continue}
+  const pose=atDesk?'seated':a===null?'listening':'';
+  drawPasser(face,x,y,a??-Math.PI/2,i===6?v.color:schoolColors[i],10+i,i!==6,0,pose);
+ }
 }
 function updateClassDoors(){
  for(const v of studyHouses){
-  const guest=classWalker(v),h=villageHomes[v.style];
-  if(guest&&Math.abs(guest.y-v.y)<25&&Math.abs(guest.x-v.x)<16){
+  const h=villageHomes[v.style];
+  if(!h.classPassing&&lessonSeat?.v!==v&&dist(p,v)>1000)continue;
+  if(classGroup(v).some(a=>Math.abs(a.y-v.y)<25&&Math.abs(a.x-v.x)<16)){
    if(h.open)continue;
    const i=walls.indexOf(h.doorWall);
    if(i>=0)walls.splice(i,1);
    h.open=h.classPassing=true;
   }else if(h.classPassing&&!overlaps(p.x,p.y,12,h.doorWall)){
-   h.classPassing=false;
-   if(h.open&&!h.playerDoorHold)residentDoor(h,false);
+   if(!h.open||h.playerDoorHold||residentDoor(h,false))h.classPassing=false;
   }
  }
 }
 function drawClassWalk(face){
- if(forestTime()%180>60)return;
+ if(!schoolOpen())return;
  drawTeacher(face,15142,10759,studyHouses[0],0);
- for(const v of studyHouses){
-  const guest=classWalker(v);
-  if(!guest||guest.seated)continue;
-  const {x,y,a,phase}=guest;
-  drawPasser(face,x,y,a??Math.atan2(10759-y,15142-x),schoolColors[4],phase,true,0,a===null?'listening':'');
- }
+ for(const v of studyHouses)drawClassGroup(face,v,false,classmates(v).length);
 }
 function drawSchoolWalk(face){
  if(dist(p,towns[1])>1200)return;
  drawClassWalk(face);
  const time=forestTime()%180,clock=forestStill()&&time<=60?30:time;
  for(const [i,room] of classrooms.entries()){
-  if(clock<=60||classroomAt(p.x,p.y)===room)drawTeacher(face,room.x+11,10697,room.subject,i);
+  if(clock<=60)drawTeacher(face,room.x+11,10697,room.subject,i);
   if(clock>60)continue;
   const [x,y,a]=lifeRoute(schoolRoutes[i],clock);
   drawPasser(face,x,y,a??-Math.PI/2,room.subject.color,i,true,0,a===null?'seated':'');
@@ -9978,6 +10128,7 @@ function drawTownSquares(face,box){
   const viewer=bout?.you||p;
   if(town.id==='study'||dist(town,viewer)>1250)continue;
   const x=town.x,y=town.y,fight=town.id==='fight';
+  if(fight&&!bout&&!broadcast){drawChessCourt(face,box);drawMemoryPark(face,box)}
   if(dist(town,viewer)<850)townPaving(face,x,y,fight,forestQuality());
   function block(u,v,z,w,d,h,color,top=color){
    box(x+u-w/2,y+v-d/2,z,x+u+w/2,y+v+d/2,z+h,[color,color,top]);
@@ -10360,10 +10511,12 @@ function counterAtPlayer(){
 }
 function refreshVisit(){
  refreshPetTask();
- const v=visitTarget(),counter=v?.id==='trade'?counterAtPlayer():-1;
+ const v=visitTarget(),counter=v?.id==='trade'?counterAtPlayer():v?.id==='fight'&&atChess()?-2:v?.id==='fight'&&atPark()?-3:-1;
  townVisit.hidden=!v||startMenuOpen;
  if(v&&townVisit.dataset.place!==v.id+counter){
   townVisit.dataset.place=v.id+counter;
+  if(counter===-3){townVisit.textContent='Архангел · E';return}
+  if(counter===-2){townVisit.textContent='Шахматы · E';return}
   if(counter>=0){townVisit.textContent=(stalls[counter]?.[0]||'Праздничный стол')+' · E';return}
   townVisit.textContent=(v.short&&v.style!=null?v.short:v.name)+' · '+({fight:'Выйти на сцену',trade:'Рынки и пир',study:'Главный кампус'}[v.id]||'Начать урок')+' · E';
  }
@@ -10372,6 +10525,8 @@ function townButton(text,fn,parent=townOptions){
  const btn=document.createElement('button');btn.textContent=text;btn.onclick=fn;parent.append(btn);return btn;
 }
 function townPage(title,note){
+ leaveChess();
+ townHall.classList.remove('schoolDay');
  if(lessonSeat)leaveBoard();
  stopWord();
  townHall.querySelector('.schoolTrips')?.remove();
@@ -10385,7 +10540,7 @@ function visitTown(){
  keys={};drag=null;stopField();closeInventory();
  lodgeVisit(v);
  if(v.style!=null)subjectMenu(v);
- if(v.id==='fight')arenaMenu();
+ if(v.id==='fight'){if(atChess())chessMenu();else if(atPark())parkMenu();else arenaMenu()}
  if(v.id==='study')campusMenu();
  if(v.id==='trade'){
   const counter=counterAtPlayer();
@@ -10395,7 +10550,7 @@ function visitTown(){
 }
 townVisit.onclick=visitTown;
 el('leaveTown').onclick=()=>townHall.close();
-townHall.onclose=()=>{if(!townHall.open){standUp();leaveBoard()}booking=false;if(broadcast)leaveShow();clearRing();stopWord();last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
+townHall.onclose=()=>{if(!townHall.open){leaveChess();standUp();leaveBoard()}booking=false;if(broadcast)leaveShow();clearRing();stopWord();last=performance.now();keys={};saveForestRun();c.focus({preventScroll:true})};
 
 function arenaTime(){return Date.now()+(world?.arenaOffset||0)}
 function arenaData(){return world?world.cargo?.friends?.arena:s.arena}
@@ -10612,6 +10767,723 @@ function showFighters(face,match){
  drawChampion(face,{...pose,...f,heading,foe,rival:champions[match.index]});
  drawChampion(face,{...pose,heading:heading+Math.PI,foe:you,slash:f?.swing*.75||0,rival:{coat:features[4][1][match.look[4]],trim:'#ffe196'}});
 }
+// Local chess. Square 0 is a8. Positive pieces are white and move towards rank 8.
+const forestChess=(()=>{
+ const P=1,N=2,B=3,R=4,Q=5,K=6,values=[0,100,315,335,500,900,20000];
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ const jumps=[[1,2],[1,-2],[-1,2],[-1,-2],[2,1],[2,-1],[-2,1],[-2,-1]];
+ const square=(x,y)=>x>=0&&x<8&&y>=0&&y<8?y*8+x:-1;
+ const rays=Array.from({length:64},(_,i)=>dirs.map(([dx,dy])=>{
+  const line=[];
+  for(let n=1;n<8;n++){
+   const j=square(i%8+n*dx,(i>>3)+n*dy);
+   if(j<0)break;
+   line.push(j);
+  }
+  return line;
+ }));
+ const knights=rays.map((_,i)=>jumps.map(([x,y])=>square(i%8+x,(i>>3)+y)).filter(j=>j>=0));
+ function initial(){
+  const b=new Int8Array(64);
+  b.set([-R,-N,-B,-Q,-K,-B,-N,-R]);b.fill(-P,8,16);
+  b.set([R,N,B,Q,K,B,N,R],56);b.fill(P,48,56);
+  return {b,side:1,castle:15,ep:-1,half:0};
+ }
+ function attacked(b,i,by){
+  if(knights[i].some(j=>b[j]===by*N))return true;
+  for(let d=0;d<8;d++){
+   for(const j of rays[i][d]){
+    if(!b[j])continue;
+    const a=by*b[j];
+    if(a===Q||a===(d<4?R:B))return true;
+    if(j===rays[i][d][0]&&(a===K||a===P&&d>=4&&(j-i)*by>0))return true;
+    break;
+   }
+  }
+  return false;
+ }
+ function check(s){return attacked(s.b,s.b.indexOf(s.side*K),-s.side)}
+ const rights={0:8,7:4,56:2,63:1};
+ function play(s,m){
+  const {from,to,promote}=m,b=s.b.slice(),piece=b[from],kind=Math.abs(piece);
+  const half=kind===P||b[to]?0:s.half+1;
+  let castle=s.castle&~(rights[from]|rights[to]);
+  if(kind===K){
+   castle&=s.side===1?12:3;
+   if(Math.abs(to-from)===2){
+    const rook=to>from?from+3:from-4;
+    b[(to+from)/2]=b[rook];b[rook]=0;
+   }
+  }
+  if(kind===P&&to===s.ep)b[to+s.side*8]=0;
+  b[to]=promote?promote*s.side:piece;b[from]=0;
+  return {b,side:-s.side,castle,ep:kind===P&&Math.abs(to-from)===16?(from+to)/2:-1,half};
+ }
+ function legal(s){
+  const {b,side}=s,king=b.indexOf(side*K),moves=[];
+  function add(from,to,promote=0){
+   const m={from,to,promote},next=play(s,m);
+   if(!attacked(next.b,from===king?to:king,-side))moves.push(m);
+  }
+  function pawn(i,j){
+   if(j<8||j>=56)for(const kind of [Q,R,B,N])add(i,j,kind);
+   else add(i,j);
+  }
+  for(let i=0;i<64;i++){
+   const a=b[i]*side;
+   if(a<=0)continue;
+   if(a===P){
+    const j=i-8*side;
+    if(b[j]===0){
+     pawn(i,j);
+     if((i>>3)===(side===1?6:1)&&!b[j-8*side])add(i,j-8*side);
+    }
+    for(const to of [j-1,j+1]){
+     if(Math.abs(to%8-i%8)!==1||to<0||to>=64)continue;
+     if(b[to]*side<0||to===s.ep)pawn(i,to);
+    }
+   }else if(a===N){
+    for(const j of knights[i])if(side*b[j]<=0)add(i,j);
+   }else{
+    for(let d=0;d<8;d++){
+     if(a===R&&d>=4||a===B&&d<4)continue;
+     for(const j of rays[i][d]){
+      if(side*b[j]>0)break;
+      add(i,j);
+      if(b[j]||a===K)break;
+     }
+    }
+    if(a===K&&s.castle&&i===(side===1?60:4)&&!check(s)){
+     for(const step of [1,-1]){
+      const rook=i+(step===1?3:-4);
+      if((s.castle&rights[rook])&&b[rook]===side*R&&!b[i+step]&&!b[i+step*2]&&
+         (step>0||!b[i-3])&&!attacked(b,i+step,-side))add(i,i+step*2);
+     }
+    }
+   }
+  }
+  return moves;
+ }
+ function key(s,moves){
+  const ep=s.ep!==-1&&moves.some(m=>m.to===s.ep&&Math.abs(s.b[m.from])===P)?s.ep:-1;
+  return [s.b.join(','),s.side,s.castle,ep].join('/');
+ }
+ function materialDraw(s){
+  let minors=0,knight=false,colors=0;
+  for(let i=0;i<64;i++){
+   const a=Math.abs(s.b[i]);
+   if(!a||a===K)continue;
+   if(a!==N&&a!==B)return false;
+   minors++;knight ||= a===N;colors|=1<<((i+(i>>3))%2);
+  }
+  return minors<=1||!knight&&colors!==3;
+ }
+ function outcome(s,moves,repeats){
+  if(!moves.length)return check(s)?(s.side<0?'Мат! Ты победил!':'Мат. Победил соперник.'):'Пат. Ничья.';
+  if(materialDraw(s))return 'Ничья. Мат невозможен.';
+  if(s.half>=100)return 'Ничья по правилу 50 ходов.';
+  if(repeats>=3)return 'Ничья. Позиция повторилась трижды.';
+  return '';
+ }
+ function score(s){
+  let total=0;
+  for(let i=0;i<64;i++){
+   const piece=s.b[i];
+   if(!piece)continue;
+   const side=Math.sign(piece),a=Math.abs(piece),x=i%8,y=i>>3;
+   const center=7-Math.abs(x-3.5)-Math.abs(y-3.5);
+   total+=side*(values[a]+(a===P?(side===1?6-y:y-1)*7+center*3:a===N||a===B?center*6:a===K?-center*4:center));
+  }
+  return s.side*total;
+ }
+ // Iterative deepening retains a complete answer on slower phones.
+ function choose(s,level){
+  const root=legal(s);
+  if(!root.length)return null;
+  if(level===1)return root[Math.floor(Math.random()*root.length)];
+  let best=root[0],nodes=0;
+  const end=performance.now()+[0,0,15,45,110,260][level],timeout={};
+  function order(s,m){return values[Math.abs(s.b[m.to])]*10+values[m.promote]-values[Math.abs(s.b[m.from])]}
+  function search(s,depth,alpha,beta,ply){
+   if((++nodes&127)===0&&performance.now()>end)throw timeout;
+   if(!depth&&!check(s))return score(s);
+   const moves=legal(s);
+   if(!moves.length)return check(s)?ply-100000:0;
+   if(s.half>=100||materialDraw(s))return 0;
+   if(!depth)return score(s)-35;
+   moves.sort((a,b)=>order(s,b)-order(s,a));
+   for(const m of moves){
+    alpha=Math.max(alpha,-search(play(s,m),depth-1,-beta,-alpha,ply+1));
+    if(alpha>=beta)break;
+   }
+   return alpha;
+  }
+  for(let depth=1;depth<level;depth++){
+   let high=-Infinity,pick=best;
+   try{
+    for(const move of root){
+     let value=-search(play(s,move),depth-1,-Infinity,-high,1);
+     if(level===2)value+=Math.random()*65;
+     if(value>high){pick=move;high=value}
+    }
+   }catch(e){if(e!==timeout)throw e;break}
+   best=pick;root.splice(root.indexOf(best),1);root.unshift(best);
+  }
+  return best;
+ }
+ return {initial,legal,play,key,check,outcome,choose};
+})();
+// The memorial is on the other side of the arena entrance from the chess court.
+const memoryPark={id:'memory',name:'Парк памяти',x:towns[0].x-157,y:towns[0].y+177,land:129};
+function atPark(){return Math.abs(p.x-memoryPark.x)<91&&p.y>memoryPark.y-86&&p.y<memoryPark.y+133}
+function parkObstacle(x,y){
+ const u=Math.abs(x-memoryPark.x),v=y-memoryPark.y;
+ return (u<60&&Math.abs(v+46)<12)||Math.hypot(u-54,v-36)<11;
+}
+// Ease out of the wider landscape-phone framing when leaving the entrance.
+function parkFraming(){
+ if(c.clientHeight>=450||c.clientWidth<=c.clientHeight)return 1;
+ const d=Math.hypot(p.x-memoryPark.x,p.y-memoryPark.y-memoryPark.land);
+ return 1-.36*followBlend((88-d)/46);
+}
+let parkArrival=0,parkGreeting=null;
+el('ridePark').onclick=parkVisit;
+function parkVisit(){
+ rideTo(memoryPark);
+ if(atPark()){
+  parkArrival=t;parkGreeting=null;
+  worldZoom=.65;window.viewPitch=c.clientHeight<450?.21:.116;
+  angle=window.walkAngle=Math.atan2(memoryPark.y-p.y,memoryPark.x-p.x);
+  say('Парк памяти · E — поговорить с архангелом');
+ }
+}
+function parkMenu(){
+ townPage('Архангел Рассвета','Добро пожаловать в Парк памяти! Здесь мы вспоминаем игру «Герои Меча и Магии III». Когда-то друзья собирались за одним компьютером и по очереди водили свои армии. А с кем бы ты отправился в поход?');
+ townButton('Покажи полёт с мечом!',()=>{
+  townHall.close();
+  if(!parkGreeting||t>=parkGreeting.start+3){
+   parkGreeting={start:t,elapsed:t-parkArrival};
+   parkArrival+=3;
+  }
+ });
+ townButton('К шахматистам',chessVisit);
+ townButton('К арене',()=>rideTo(towns[0])).className='muted';
+}
+// Local performance, like the villagers. Stride phase follows distance travelled.
+// Walk up the aisle, greet the visitor, then circle back to the arch.
+function parkAngel(){
+ if(!parkGreeting||forestStill()||t>=parkGreeting.start+3)return angelPose(t-parkArrival,p);
+ // Pause in place and take the short turn towards the visitor.
+ const pose=angelPose(parkGreeting.elapsed,p);
+ const mix=followBlend(Math.min(t-parkGreeting.start,parkGreeting.start+3-t)/.8);
+ const delta=Math.atan2(p.x-pose.x,p.y-pose.y)-pose.yaw;
+ pose.yaw+=mix*Math.atan2(Math.sin(delta),Math.cos(delta));
+ pose.greet+=(1-pose.greet)*mix;pose.motion*=1-mix;
+ // Keep the wings moving while the patrol clock is stopped.
+ pose.time+=(2*Math.PI/5)*Math.min(1,(t-parkGreeting.start)/2)*mix;
+ return pose;
+}
+function angelPose(seconds,viewer){
+ const time=forestStill()?3.7:((seconds%10)+10)%10;
+ const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+ const greet=ease((time-2.1)/.9)*ease((5.5-time)/.9);
+ const walk=(start,end)=>{
+  const s=Math.max(0,Math.min(end-start,time-start)),d=end-start,h=.3;
+  const travel=s<h?s*s/(2*h):s>d-h?d-h-(d-s)**2/(2*h):s-h/2;
+  return [travel/(d-h),Math.min(1,s/h,(d-s)/h)];
+ };
+ const [a,inbound]=walk(0,2.4),[b,returning]=walk(5.5,9.5);
+ const x=memoryPark.x-12+12*a-12*b+24*Math.sin(Math.PI*b);
+ const y=memoryPark.y-21+34*a-34*b;
+ const follow=Math.atan2(viewer.x-x,viewer.y-y);
+ const turn=ease((time-4.85)/.75),home=ease((time-9.25)/.75);
+ const heading=Math.atan2(24*Math.PI*Math.cos(Math.PI*b)-12,-34);
+ const back=heading<0?heading+2*Math.PI:heading;
+ const yaw=.339*(1-ease((time-1.95)/.55))+follow*greet*(1-turn)+turn*back+home*(2*Math.PI+.339-back);
+ return {x,y,time,yaw,greet,motion:inbound+returning,step:Math.PI*2*(a*2+b*3)};
+}
+function drawArchangel(face,pose,detail){
+ const {x,y,time,yaw,greet,motion,step}=pose;
+ if(Math.hypot(face.camera.x-x,face.camera.y-y)<14)return;
+ const facing=yaw+.62*greet,cs=Math.cos(facing),sn=Math.sin(facing);
+ const pt=(u,v,z)=>[x+cs*u+sn*v,y+cs*v-sn*u,1.3+z];
+ const poly=(color,...points)=>face(points.map(q=>pt(...q)),color);
+ const gold='#efaf43',lit='#ffed9b',brass='#a76124',white='#fff9e6',ivory='#ece9fc',steel='#9899b9',shadow='#525271';
+ const ink='#192e52',blue='#315691',aqua='#47e5e3',hair='#482931',skin='#f5b784';
+ const trim=[lit,gold,brass,gold],silver=['#55556e','#24253b','#171829','#a3a9c5'],cloth=[blue,ink,'#112241',ink];
+ // Elliptical sections form armour, boots and joints in the moving body frame.
+ function shell(from,to,r,d,R,D,palette,n=6){
+  const ring=([u,v,z],w,h)=>Array.from({length:n},(_,i)=>{
+   const a=(i-.5)*Math.PI*2/n;
+   return pt(u+w*Math.sin(a),v+h*Math.cos(a),z);
+  });
+  const base=ring(from,r,d),top=ring(to,R,D);
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n;
+   face([base[i],base[j],top[j],top[i]],palette[Math.round(i*4/n)%4]);
+  }
+  if(R&&D)face(top,palette[0]);
+  if(r&&d)face(base,palette[2]);
+ }
+ const band=(u,v,z,r,d,h,palette)=>shell([u,v,z],[u,v,z+h],r,d,r,d,palette);
+ // Three dimensional joints follow the moving hilt, including when it rises.
+ const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
+ const sub=(a,b)=>add(a,b,-1);
+ const unit=a=>{const len=Math.hypot(...a)||1;return a.map(v=>v/len)};
+ const cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d];
+ function limb(a,b,r,R,palette,n=6){
+  const axis=unit(sub(b,a));
+  const across=unit(cross(axis,Math.abs(axis[0])<.9?[1,0,0]:[0,1,0]));
+  const normal=cross(axis,across);
+  const ends=[[],[]];
+  for(let i=0;i<n;i++){
+   const k=i*Math.PI*2/n;
+   const dir=across.map((v,j)=>v*Math.cos(k)+normal[j]*Math.sin(k));
+   ends[0].push(add(a,dir,r));ends[1].push(add(b,dir,R));
+  }
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n;
+   poly(palette[Math.floor(i*4/n)],ends[0][i],ends[0][j],ends[1][j],ends[1][i]);
+  }
+  poly(palette[2],...ends[0]);poly(palette[0],...ends[1]);
+ }
+ const bronze=['#f1b077','#b5633d','#75372e','#d48755'];
+ const leather=['#7b4540','#442632','#211c2c','#60342c'];
+ const beat=Math.sin(step)*motion;
+ const hip=41+motion*(Math.cos(2*step)-1)*.65+greet*(9+1.4*Math.sin(time*5));
+ const shoulder=hip+25,head=hip+39;
+ face(pineDirections.map(([u,v])=>pt(u*(24-4*greet),v*14,0)),'#20234267');
+ // The feet leave the ground together but trail at different heights.
+ for(const side of [-1,1]){
+  const u=side*6,shift=beat*side,lift=motion*Math.max(0,Math.cos(step)*side);
+  const knee=[u,4*shift+6*lift+(side<0?-3:10)*greet,hip-17+3*lift+(side<0?1:3)*greet];
+  const foot=[u,5.6*shift-(side<0?18:1)*greet,5+5*lift+(side<0?22:17)*greet];
+  const shin=r=>add(foot,sub(knee,foot),r);
+  limb(knee,[u,0,hip],4.5,6.6,bronze);
+  limb(foot,shin(.96),3.7,5.2,silver);
+  limb(shin(.85),shin(.95),5.4,5.4,trim);
+  limb(shin(.04),shin(.14),4,4,trim);
+  if(detail)poly(steel,add(knee,[-3,4,-2]),add(knee,[0,6,2]),add(knee,[3,4,-2]),add(foot,[0,4,1]));
+  const toe=add(foot,[0,6-3*greet,-2-5*greet]);
+  limb(add(foot,[0,-2,-1]),toe,3.8,3.2,leather);
+  limb(toe,add(toe,[0,2,-greet]),3.3,3,bronze);
+ }
+
+ // Tapered layered flight feathers fold back on the patrol, fan out in greeting.
+ const spread=.41+.55*greet+.04*Math.sin(3*time);
+ for(const side of [-1,1]){
+  const wave=greet*(side*.41+.14*Math.sin(5*time));
+  const wing=(u,v,z)=>[side*(8+u*(.46+.54*spread)),-6+v-u*(.09+.2*(1-spread))+(side<0?-.47:.32)*greet*u,shoulder+z+u*((spread-1)*.52+wave)];
+  const feather=(root,tip,width,bright,shade)=>{
+   const [u,v,z]=root,[U,V,Z]=tip,len=Math.hypot(U-u,Z-z);
+   const p=(f,w,h)=>wing(u+(U-u)*f-(Z-z)*w/len,v+(V-v)*f+h,z+(Z-z)*f+(U-u)*w/len);
+   const a=p(0,0,0),b=p(.57,width,0),c=p(1,0,0),d=p(.62,-width,0),e=p(.55,0,2.5);
+   poly(bright,a,b,e);poly(shade,a,e,d);
+   if(detail&&v<1){
+    const l=p(.89,width*.54,.3),r=p(.89,-width*.54,.3);
+    poly(bright,b,l,c,e);poly(shade,e,c,r,d);
+   }else{poly(bright,b,c,e);poly(shade,e,c,d)}
+   if(detail&&v<1){
+    const keel=p(.55,0,-2.5);
+    poly(ivory,a,keel,b);poly(ivory,b,keel,c);poly(steel,a,d,keel);poly(steel,keel,d,c);
+   }
+  };
+  const arc=i=>[44+16*Math.sin(i*.39)-i*1.6+greet*(side<0?-3:12),-3-i*.28,36-i*8+greet*(side<0?-i*1.4:-i*1.7)];
+  for(let i=0;i<9;i++){
+   const end=arc(i);
+   if(i<8)poly('#87a6c1',wing(2,-2,-11),wing(end[0]*.76,-3,end[2]*.78),wing(arc(i+1)[0]*.76,-3,arc(i+1)[2]*.78));
+   feather([3,-1,14-i*3.1],end,6.1,i%2?white:'#fffef8',i%2?'#a1a5c4':'#c6c5dc');
+  }
+  for(let i=0;i<6;i++)feather([1,1,7-i*3],[36-i*.9,2,31-i*9],6,ivory,i%2?steel:'#c3c0d3');
+  if(detail)for(let i=0;i<4;i++){
+   feather([0,5,4-i*3],[22,5,21-i*8],4,white,steel);
+   feather([0,-6,5-i*3],[26,-7,22-i*10],6,white,steel);
+  }
+ }
+ // Blackened steel with a sun crest and a pair of long blue streamers.
+ shell([0,0,hip],[0,0,shoulder-5],9,6.5,15,8.5,silver,10);
+ shell([0,0,shoulder-5],[0,0,shoulder+1],15,8.5,10,6,silver,10);
+ band(0,0,shoulder,9,7,2,trim);
+ band(0,0,hip,11,8,3,trim);
+ shell([0,0,hip-13],[0,0,hip],15,10,10,7,cloth,10);
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,hem=hip-12-(i%3);
+  const strip=(w,h)=>[(11+4*h)*Math.sin(a+w),(8+3*h)*Math.cos(a+w),hip+(hem-hip)*h];
+  poly(i%2?ink:shadow,strip(-.22,0),strip(.22,0),strip(.22,1),strip(-.22,1));
+  poly(gold,strip(-.22,.91),strip(.22,.91),strip(.22,1),strip(-.22,1));
+  if(detail)poly(lit,strip(0,.61),strip(.09,.72),strip(0,.83),strip(-.09,.72));
+ }
+ const gem=(u,v,z,w,h,color)=>poly(color,[u-w,v,z],[u,v,z+h],[u+w,v,z],[u,v,z-h]);
+ for(const side of [-1,1]){
+  const sash=(u,v,z)=>[side*u,v,hip+z];
+  for(let j=0;j<4;j++){
+   const fold=(i,w)=>sash(6+w+i*(1.9+greet*1.7),-6-i*(2+3*greet)+Math.sin(time*3+i),1-i*7+i*greet*3);
+   poly(j===3?gold:blue,fold(j,-2),fold(j,2),fold(j+1,2),fold(j+1,-2));
+  }
+  shell(sash(6,5.5,15),sash(6,4,24),6.4,4,7,4.7,silver,8);
+  for(let i=0;i<2;i++)shell(sash(3.2,5.6,4+i*5),sash(3.2,5.9,8+i*5),3.1,2.4,3.5,2.5,silver);
+  poly(gold,sash(0,10,13),sash(13,8,22),sash(10,8,22),sash(0,10,17));
+  poly(lit,sash(0,10,17),sash(10,8,22),sash(4,9,21));
+ }
+ gem(0,10.2,hip+16,4,6,gold);gem(0,10.5,hip+16,2.4,3.6,aqua);
+ gem(0,8.3,hip+1,3,2.6,lit);
+ band(0,0,shoulder+1,5,5,9,bronze);
+ // Curly chestnut hair, beard and pronounced brow.
+ const locks=['#67392c','#45222a','#291a28','#804431'];
+ shell([0,1,head-8],[0,1,head+6],6,6.3,8,7,bronze,8);
+ band(0,-3,head-4,8.4,5,11,locks);
+ shell([0,-1,head+4],[0,-1,head+10],9,9,6,5,locks,9);
+ if(detail)for(let i=0;i<11;i++){
+  const a=i*2*Math.PI/11;
+  const u=6.6*Math.sin(a),v=6.2*Math.cos(a)-.6,h=head+3+Math.cos(i*3);
+  shell([u,v,h],[u,v,h+4],2,2,3.8,3.8,locks,5);
+  shell([u,v,h+4],[u*.83,v*.83,head+10+i%2],3.8,3.8,1.9,1.9,locks,5);
+ }
+ shell([0,3,head-10],[0,2,head-3],4,5,6.8,6.5,locks,8);
+ for(const side of [-1,1]){
+  const f=(u,z,v=8.2)=>[side*u,v,head+z];
+  poly(hair,f(6,6,5),f(8,5,3),f(7,-6,4),f(5,-4,7));
+  poly(white,f(1,0),f(4.5,.4),f(4.5,-1.3),f(1,-1.3));
+  poly(ink,f(1.7,0,8.3),f(3.2,.3,8.3),f(3.2,-1,8.3),f(1.7,-1,8.3));
+  poly(hair,f(1,.8),f(5,2.4),f(5,1.3),f(1,.2));
+  poly(side<0?skin:bronze[1],f(0,1),f(1.4,-3),f(0,-3,10));
+  poly(hair,f(0,-3,9),f(5,-4,8.5),f(0,-5,9));
+ }
+ poly('#be7962',[-2,8.9,head-5],[2,8.9,head-5],[1,8.9,head-5.7],[-1,8.9,head-5.7]);
+ // Two hands share one rigid weapon frame. Bend the elbows away from the torso.
+ const grip=[-4-2*greet,16-16*greet+12*Math.sin(greet*Math.PI),shoulder-12+42*greet];
+ const tilt=1.07-1.65*greet;
+ const phi=.64-.52*greet,cu=Math.cos(phi),su=Math.sin(phi);
+ const along=[-cu*Math.cos(tilt),-su*Math.cos(tilt),Math.sin(tilt)];
+ const width=[cu*Math.sin(tilt),su*Math.sin(tilt),Math.cos(tilt)];
+ const blade=(h,w=0,z=0)=>add(add(add(grip,along,h),width,w),[su,-cu,0],z);
+ for(const side of [-1,1]){
+  const hand=blade(-side*3.5),joint=[side*14,0,shoulder-1+4*greet];
+  const delta=sub(hand,joint),axis=unit(delta);
+  const bend=unit(cross(cross(axis,[side,-.25,-1+1.2*greet]),axis));
+  const elbow=add(add(joint,delta,.5),bend,Math.sqrt(Math.max(0,17**2-Math.hypot(...delta)**2/4)));
+  const upper=f=>add(joint,sub(elbow,joint),f);
+  const lower=f=>add(elbow,sub(hand,elbow),f);
+  limb(upper(-.18),upper(.15),4.6,6.6,bronze,8);
+  limb(upper(.15),upper(.56),6.6,5.9,bronze,8);
+  limb(upper(.56),elbow,5.9,4.3,bronze,8);
+  limb(lower(-.09),lower(.3),4.4,5.2,bronze);
+  limb(lower(.24),lower(.9),5.3,3.6,silver);
+  limb(lower(.25),lower(.33),5.5,5.4,trim);
+  limb(lower(.81),lower(.92),4,4,trim);
+  limb(blade(-3.5*side-3.3),blade(-3.5*side+3.3),4,4,bronze,8);
+ }
+ limb(blade(-11),blade(10),1.6,1.6,cloth);
+ limb(blade(-13),blade(-9),2.5,3,trim);
+ for(const side of [-1,1]){
+  const tip=(h,w)=>blade(h,w*side);
+  poly(gold,tip(7,0),tip(10,1),tip(14,11),tip(9,7));
+  poly(lit,tip(10,1),tip(15,9),tip(14,11));
+  poly(brass,tip(9,7),tip(14,11),tip(7,10));
+  poly(gold,tip(7,10),tip(4,7),tip(10,9));
+ }
+ limb(blade(7),blade(12),3,3.3,trim);
+ // Repeating wave is part of the blade itself. The bevel runs along both edges.
+ const segments=detail?56:28;
+ function edge(i,side){
+  const f=i/segments;
+  const w=Math.min(1,8*(1-f));
+  return blade(11+50*f,w*(1.15*Math.sin(14*Math.PI*f)+side*1.95),side?0:-w*1.1);
+ }
+ for(let i=0;i<segments;i++)for(const side of [-1,1]){
+  poly(side<0?'#232033':'#dbdeff',edge(i,0),edge(i+1,0),edge(i+1,side),edge(i,side));
+ }
+}
+
+let memoryPlaque;
+function drawMemoryPark(face,box){
+ const {x,y}=memoryPark,eye=face.camera,distance=dist(eye,memoryPark);
+ if(distance>660||(x-eye.x)*eye.cs+(y-eye.y)*eye.sn < -100)return;
+ const gold='#ecb55d',sun='#fff2ae',dark='#21384c',jade='#287676',marble='#fff5df',blue='#89bcca';
+ const near=distance<345;
+ function block(X,Y,z,w,d,h,c){box(X-w/2,Y-d/2,z,X+w/2,Y+d/2,z+h,c)}
+ function stone(X,Y,z,r,R,h,colors,n=8){
+  const point=(i,r,z)=>[X+r*Math.sin((i+.5)*2*Math.PI/n),Y+r*Math.cos((i+.5)*2*Math.PI/n),z];
+  const top=[];
+  for(let i=0;i<n;i++){
+   const a=point(i,R,z+h),b=point(i+1,R,z+h);
+   if(h)face([point(i,r,z),point(i+1,r,z),b,a],colors[i%colors.length]);
+   if(R)top.push(a);
+  }
+  if(R)face(top,colors[0]);
+ }
+ stone(x,y,.82,80,80,0,[gold],24);
+ stone(x,y,.86,78,78,0,['#35684b'],24);
+ stone(x,y,.90,55,55,0,['#9baabb'],16);
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,point=(r,t,z)=>[x+r*Math.sin(a+t),y+r*Math.cos(a+t),z];
+  face([point(26,-.32,1),point(77,-.11,1),point(77,.11,1),point(26,.32,1)],'#e9d8ae');
+  face([point(24,-.28,1.1),point(54,0,1.1),point(24,.28,1.1)],'#56737a');
+  if(near)for(const d of [.23,.4,.57]){
+   const [X,Y]=point(68,d,0);
+   stone(X,Y,1,7,5,5,['#43795e','#255852'],6);
+   for(let j=-1;j<2;j++)block(X+j*3,Y+j%2*2,6,2.7,3,3+(j===0),j===0?sun:'#f58c74');
+  }
+ }
+ stone(x,y,1.15,27,27,0,[dark],16);
+ stone(x,y,1.18,25,25,0,[gold],16);
+ stone(x,y,1.21,22,22,0,['#497887'],16);
+ // The arched blue and gold memorial stands behind the walkable mosaic.
+ const Y=y-46;
+ block(x,Y,0,97,9,130,[dark,'#455778',blue]);
+ for(const side of [-1,1]){
+  const X=x+side*48;
+  stone(X,Y,0,13,12,10,[marble,blue]);
+  stone(X,Y,10,10,8,128,[blue,marble,'#536f90']);
+  for(const z of [11,126,135])stone(X,Y,z,11,11,3,[gold,sun]);
+  stone(X,Y,138,11,0,32,['#335275',dark,'#5f86a3']);
+  stone(X,Y,167,3,0,10,[gold,sun]);
+  // Gold ribs on the recessed vault.
+  for(const u of [25,37]){
+   block(x+side*u,Y+5,4,1,1,112,gold);
+   const p=(a,z)=>[x+side*a,Y+6,z];
+   face([p(u,124),p(u+4,117),p(u,110),p(u-4,117)],gold);
+  }
+  // Raised blue fire bowls flanking the entrance.
+  const A=x+54*side,B=y+36;
+  stone(A,B,1,10,8,5,[marble,blue]);
+  stone(A,B,6,7,5,23,[dark,'#486083']);
+  stone(A,B,29,6,11,7,[gold,'#bf7440']);
+  stone(A,B,36,9,0,16+2*Math.sin(forestStill()?0:t*4+side),['#88fdfa','#38bcdc']);
+  face.glow?.(A,B,44,33,1.1);
+ }
+ const arch=(i,r,v)=>[x+r*Math.sin(i*Math.PI/20),Y+v,127+r*Math.cos(i*Math.PI/20)];
+ for(let i=-10;i<10;i++){
+  face([[x,Y+4,126],arch(i,52,4),arch(i+1,52,4)],i%2?'#203856':'#294369');
+  face([arch(i,45,5),arch(i,54,5),arch(i+1,54,5),arch(i+1,45,5)],i%2?marble:blue);
+  face([arch(i,43,6),arch(i,45,6),arch(i+1,45,6),arch(i+1,43,6)],gold);
+  face([arch(i,54,5),arch(i,54,-5),arch(i+1,54,-5),arch(i+1,54,5)],'#546b83');
+ }
+ if(near){
+  if(!memoryPlaque){
+   const tile=document.createElement('canvas');tile.width=480;tile.height=300;
+   const q=tile.getContext('2d');q.fillStyle=gold;q.fillRect(0,0,480,300);
+   q.fillStyle=dark;q.fillRect(5,14,470,272);q.scale(1,2.1);q.textAlign='center';
+   q.fillStyle=sun;q.font='bold 45px system-ui';q.fillText('ПАРК ПАМЯТИ',240,63);
+   q.fillStyle=marble;q.font='bold 51px system-ui';q.fillText('ГЕРОИ III',240,119);
+   memoryPlaque={texels:new Uint32Array(q.getImageData(0,0,480,300).data.buffer)};
+  }
+  face([[x-30,Y+6,170],[x+30,Y+6,170],[x+30,Y+6,146],[x-30,Y+6,146]],memoryPlaque);
+ }
+ drawArchangel(face,parkAngel(),near);
+}
+
+
+const chessResidents=[
+ ['Лёва','Новичок','Только учится ходить','#b85028'],
+ ['Ася','Любитель','Замечает незащищённые фигуры','#197669'],
+ ['Тимур','Тактик','Предугадывает твой ответ','#395795'],
+ ['Соня','Стратег','Строит комбинации','#7e448d'],
+ ['Мирон','Мастер','Ищет ловушки на несколько ходов вперёд','#994141']
+];
+const chessPlaza={id:'chess',x:towns[0].x+147,y:towns[0].y+175,land:129,name:'Шахматный двор'};
+function atChess(){
+ return Math.abs(p.x-chessPlaza.x)<96&&p.y>chessPlaza.y+12&&p.y<chessPlaza.y+163;
+}
+function chessVisit(){
+ rideTo(chessPlaza);
+ if(atChess()){angle=window.walkAngle=Math.atan2(chessPlaza.y-p.y,chessPlaza.x-p.x);worldZoom=.65;window.viewPitch=.025;say('Шахматный двор · выбери соперника кнопкой E.')}
+}
+let chessSign;
+function drawChessCourt(face,box){
+ const {x,y}=chessPlaza,eye=face.camera;
+ const distance=dist(eye,chessPlaza);
+ if(distance>660||(eye.y<y-45&&eye.sn<0))return;
+ const dark='#52322b',gold='#ffd77b';
+ box(x-79,y-30,.75,x+79,y+32,1,['#603430',dark,'#286359']);
+ for(const a of [-76,76]){
+  box(x+a-2,y-27,1,x+a+2,y-23,98,dark);
+  box(x+a-4,y-29,71,x+a+4,y-21,79,gold);
+  face.glow?.(x+a,y-20,75,31,.7);
+ }
+ box(x-80,y-28,90,x+80,y-21,94,dark);
+ for(let i=0;i<16;i++)box(x-80+10*i,y-30,94,x-70+10*i,y-19,99,i%2?'#ffde94':'#2e7362');
+ box(x-60,y-23,65,x+60,y-19,92,dark);
+ if(!chessSign){
+  const tile=document.createElement('canvas');tile.width=480;tile.height=300;
+  const q=tile.getContext('2d');q.fillStyle='#ffda8b';q.fillRect(0,0,480,300);
+  q.fillStyle='#183d3b';q.fillRect(4,13,472,274);q.scale(1,2.7);
+  q.fillStyle='#fff0c1';q.textAlign='center';q.font='900 51px system-ui';q.fillText('ШАХМАТЫ',240,76);
+  for(const a of [23,415])for(let i=0;i<9;i+=2)q.fillRect(a+i%3*14,35+Math.floor(i/3)*14,14,14);
+  chessSign={texels:new Uint32Array(q.getImageData(0,0,480,300).data.buffer)};
+ }
+ face([[x-59,y-18,91],[x+59,y-18,91],[x+59,y-18,66],[x-59,y-18,66]],chessSign);
+ chessResidents.forEach(([, , ,color],i)=>{
+  const X=x+(i-2)*30;
+  box(X-12,y-19,1,X+12,y-8,9,dark);
+  drawPasser(face,X,y-13,Math.PI/2,color,5+i,false,0,'seated');
+  box(X-13,y-5,1,X+13,y+11,21,[color,dark,color]);
+  box(X-14,y-10,21,X+14,y+18,24,[dark,dark,'#b67a46']);
+  for(let n=0;n<=i;n++)box(X-2*i+n*4-1,y+11,10,X-2*i+n*4+1,y+12,14,gold);
+  if(distance>340)return;
+  for(let j=0;j<8;j++)for(let k=0;k<8;k++){
+   const a=X-12+j*3,b=y-8+k*3;
+   face([[a,b,24.2],[a+3,b,24.2],[a+3,b+3,24.2],[a,b+3,24.2]],(j+k)%2?'#365d54':'#fbe3aa');
+   if(k===0||k===7)box(a+.4,b+.4,24.3,a+2.6,b+2.6,27+(j===4?3:0),k?'#fff5ce':'#292139');
+  }
+ });
+}
+const chessArt=['',
+ 'M15 35q5-7 5-12a8 8 0 1 1 8 0q0 5 5 12Z',
+ 'M11 35Q13 28 23 22l-9 4-5-5L20 9l-1-6 7 4Q40 11 37 35Z M21 14h1',
+ 'M13 35 20 25Q9 20 24 5q16 16 4 20l7 10Z M24 22l6-8 M18 27h12',
+ 'M13 35l3-17-4-3V7h6v5h4V7h5v5h4V7h6v8l-5 3 3 17Z M16 19h16',
+ 'M14 35 8 13l9 8 7-14 7 14 9-8-6 22Z M14 30h20 M7 11h1m15-6h2m15 6h1',
+ 'M24 4v11m-5-7h10 M14 35l2-7Q5 10 24 17q19-7 8 11l2 7Z M16 28h16'
+];
+function chessIcon(piece){
+ return '<svg viewBox="0 0 48 48" aria-hidden="true" fill="'+(piece>0?'#fff7dd':'#263241')+'" stroke="'+(piece>0?'#362821':'#100f19')+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+chessArt[Math.abs(piece)]+'"/><path d="M13 35H35L39 41H9Z"/></svg>';
+}
+const chessNames=['','Пешка','Конь','Слон','Ладья','Ферзь','Король'];
+const chessSquare=i=>'abcdefgh'[i%8]+(8-(i>>3));
+const chessGames=new WeakMap();
+function chessWins(){return world?world.cargo?.friends?.chess||[]:s.chessWins||[]}
+function chessRanks(wins){
+ const scores=new Map();
+ wins.forEach(({by,level},i)=>{
+  const row=scores.get(by)||{by,points:0,levels:[]};
+  row.points+=level;row.levels.push(level);row.last=i;scores.set(by,row);
+ });
+ return [...scores.values()].sort((a,b)=>b.points-a.points||a.last-b.last);
+}
+function recordChessWin(level,moves){
+ if(!world){
+  const wins=s.chessWins??=[];
+  if(!wins.some(r=>r.level===level))wins.push({by:'solo',level});
+  saveForestRun();return;
+ }
+ if(chessWins().some(r=>r.by===world.cargo?.friends?.me&&r.level===level))return;
+ (s.chessPending??={})[level]=moves;
+ saveForestRun();sendChessWin(level);
+}
+function sendChessWin(level){
+ if(!world||world.pending||!s.chessPending?.[level])return;
+ world.chessMessage='';
+ requestCargo({kind:'friendChess',level,moves:s.chessPending[level],name:hero.name});
+ refreshChessScores();
+}
+function refreshChessScores(){
+ const panel=el('chessRanks'),result=el('chessResult');
+ if(!panel&&!result)return;
+ const wins=chessWins(),rows=chessRanks(wins),me=world?world.cargo?.friends?.me:'solo';
+ const place=rows.findIndex(r=>r.by===me);
+ const mine=place<0?'Пока без места':'Твоё место · '+(place+1)+' · '+rows[place].points+'/15';
+ const pending=Object.keys(s.chessPending||{});
+ const saving=world?.pending?.kind==='friendChess';
+ const note=saving?'Сохраняем победу…':pending.length?world?.chessMessage||'Победа ждёт отправки':mine;
+ if(result)result.textContent=note;
+ if(!panel)return;
+ const stamp=JSON.stringify([wins,rows.map(r=>arenaNickname(r.by)),me,note,pending,!!world?.pending]);
+ if(stamp===panel.dataset.stamp)return;
+ panel.dataset.stamp=stamp;panel.replaceChildren();
+ const line=(parent,tag,text)=>{
+  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;
+ };
+ line(panel,'strong','Рейтинг · '+note);
+ if(pending.length&&!world?.pending)townButton('Отправить победу',()=>sendChessWin(Number(pending[0])),panel);
+ const list=line(panel,'div','');list.className='chessPlaces';
+ rows.forEach((r,i)=>{
+  const row=line(list,'div',(i+1)+'. '+arenaNickname(r.by));
+  if(r.by===me)row.className='mine';
+  line(row,'b',r.points+' очк. · '+r.levels.length+'/5');
+ });
+ line(panel,'small','Первая победа даёт от 1 до 5 очков по уровню. При равенстве выше тот, кто набрал их раньше.');
+ for(const [i] of chessResidents.entries()){
+  const info=el('chessWinners'+i);
+  if(!info)continue;
+  const names=wins.filter(r=>r.level===i+1).map(r=>arenaNickname(r.by));
+  info.textContent=names.length?'Победители · '+names.map((name,j)=>(j+1)+'. '+name).join(' · '):'Пока никто не победил';
+ }
+}
+let chessTimer;
+function chessMenu(){
+ townPage('Шахматный двор','Ты играешь белыми. Нажми на фигуру, затем на отмеченное поле. Партию можно продолжить до перезагрузки.');
+ const panel=document.createElement('section');panel.id='chessRanks';townOptions.append(panel);
+ if(world&&!world.cargo?.friends?.me)townStatus.textContent='Ты играешь белыми. После победы ник «'+hero.name+'» появится в общем профиле и рейтинге.';
+ chessResidents.forEach(([name,rank,desc,color],i)=>{
+  const saved=chessGames.get(s)?.[i];
+  const b=townButton('',()=>chessTable(i));b.dataset.chess=i+1;
+  b.style.setProperty('--coat',color);
+  b.innerHTML='<i>'+chessIcon(i+1)+'</i><span>'+name+' · '+rank+'<small>'+desc+'</small><small class="winners" id="chessWinners'+i+'"></small></span><b>'+(saved&&!saved.result?'Продолжить':'Ур. '+(i+1))+'</b>';
+ });
+ refreshChessScores();
+ townButton('К поединкам',arenaMenu).className='muted';
+}
+function chessTable(i){
+ if(!chessGames.has(s))chessGames.set(s,[]);
+ const games=chessGames.get(s),[name,rank]=chessResidents[i];
+ if(games[i]?.result)delete games[i];
+ const game=games[i]??={pos:forestChess.initial(),seen:new Map(),last:null,moves:[]};
+ townPage(name+' · '+rank,'');
+ townHall.classList.add('atChess');
+ const grid=document.createElement('div');grid.id='chessGrid';townOptions.append(grid);
+ const controls=document.createElement('div');controls.id='chessButtons';townOptions.append(controls);
+ const buttons=Array.from({length:64},(_,n)=>{
+  const b=townButton('',()=>tap(n),grid);b.dataset.square=chessSquare(n);return b;
+ });
+ let selected=-1,moves;
+ function paint(){
+  const {pos,last,result}=game,checked=forestChess.check(pos);
+  townStatus.textContent=result||((checked?'Шах! ':'')+(pos.side<0?name+' думает…':selected<0?'Твой ход · белые':'Выбери поле для хода'));
+  for(const [n,b] of buttons.entries()){
+   const piece=pos.b[n],can=selected>=0&&moves.some(m=>m.from===selected&&m.to===n);
+   b.className=[(n+(n>>3))%2?'pine':'ivory',last&&(n===last.from||n===last.to)?'last':'',n===selected?'selected':'',can?(piece?'take':'target'):'',checked&&piece===6*pos.side?'check':''].join(' ');
+   b.innerHTML=(piece?chessIcon(piece):'')+(n%8?'':'<small>'+(8-(n>>3))+'</small>')+(n<56?'':'<em>'+'abcdefgh'[n%8]+'</em>');
+   b.setAttribute('aria-label',chessSquare(n)+(piece?' · '+chessNames[Math.abs(piece)]+(piece>0?' белых':' чёрных'):'')+(can?' · можно ходить':''));
+  }
+  controls.replaceChildren();
+  townButton('Соперники',chessMenu,controls).className='muted';
+  const reset=townButton(result?'Ещё раз':'Заново',()=>{
+   if(!result&&!reset.dataset.confirm){reset.dataset.confirm='yes';reset.textContent='Начать заново?';return}
+   delete games[i];chessTable(i);
+  },controls);
+ }
+ function turn(move){
+  if(!grid.isConnected||!townHall.open||game.result)return;
+  if(move){
+   game.moves.push(move.from*512+move.to*8+move.promote);
+   game.last=move;game.pos=forestChess.play(game.pos,move);
+  }
+  selected=-1;moves=forestChess.legal(game.pos);
+  const key=forestChess.key(game.pos,moves);
+  if(move||!game.seen.size)game.seen.set(key,(game.seen.get(key)||0)+1);
+  game.result=forestChess.outcome(game.pos,moves,game.seen.get(key));
+  paint();
+  if(game.result&&game.pos.side===-1&&!moves.length&&forestChess.check(game.pos)){
+   const result=document.createElement('small');result.id='chessResult';townStatus.append(result);
+   recordChessWin(i+1,game.moves);refreshChessScores();
+  }
+  if(!game.result&&game.pos.side===-1){
+   chessTimer=setTimeout(()=>{
+    if(grid.isConnected&&townHall.open)turn(forestChess.choose(game.pos,i+1));
+   },420);
+  }
+ }
+ function tap(n){
+  if(game.result||game.pos.side<0)return;
+  const options=moves.filter(m=>m.from===selected&&m.to===n);
+  if(options.length===1)return turn(options[0]);
+  if(options.length){
+   controls.replaceChildren();townStatus.textContent='В кого превратить пешку?';
+   for(const m of options){
+    const b=townButton('',()=>turn(m),controls);
+    b.setAttribute('aria-label',chessNames[m.promote]);b.innerHTML=chessIcon(m.promote);
+   }
+   return;
+  }
+  selected=game.pos.b[n]>0&&n!==selected?n:-1;paint();
+ }
+ turn();
+}
+function leaveChess(){
+ clearTimeout(chessTimer);townHall.classList.remove('atChess');
+}
+
 const champions=[
  {name:'Новичок Лёва',life:3,coat:'#cd4b33',trim:'#ffb23e'},
  {name:'Страж берега',life:4,coat:'#21688b',trim:'#59dcca'},
@@ -10630,6 +11502,8 @@ function arenaMenu(){
   townButton(opponent.name+' · '+label,()=>announce(i)).disabled=i>won;
  });
  if(world&&!world.cargo.friends.me)townStatus.textContent+=' Выбери соперника, чтобы создать открытый профиль «'+hero.name+'» и объявить бой.';
+ townButton('Шахматный двор · 5 соперников',chessVisit).id='visitChess';
+ townButton('Парк памяти · Герои III',parkVisit).id='visitPark';
  scoreCard(townOptions);
 }
 const ringHUD=el('ringHUD'),stick=el('ringStick');
@@ -11014,11 +11888,26 @@ function studyState(v){
 function studyPack(v,grade){
  return (v.id==='math'?mathPacks:v.id==='english'?englishPacks:sciencePacks)[grade];
 }
+function schoolPage(title,note){
+ townPage(title,note);townHall.classList.add('schoolDay');
+}
+function endSchoolDay(){
+ if(el('trailLesson').open)finishTrail();
+ if(el('classroom').open){
+  if(el('report').textContent==='До утра!')return;
+  el('lessonBody').replaceChildren();el('report').textContent='До утра!';
+  el('feedback').textContent='Ночью уроков нет. Приходи утром.';
+  return;
+ }
+ standUp();
+ townPage('Занятия закончились','Сейчас ночь. Утром можно продолжить с того же задания.');
+}
 function subjectMenu(v){
+ if(!schoolOpen())return endSchoolDay();
  standUp();
  const rec=studyState(v),grade=Math.min(rec.done,9),english=v.id==='english';
  const [title]=studyPack(v,grade);
- townPage(v.name,rec.done===10?'Все 10 классов пройдены! Открыты все тренировки.':
+ schoolPage(v.name,rec.done===10?'Все 10 классов пройдены! Открыты все тренировки.':
   (grade+1)+' класс · '+title+'\n'+(english&&!grade?'Три дня по четыре новых слова. Занимайся в своём темпе.':'Ответь на вопросы. За новый класс получишь 3 монеты.'));
  if(rec.done<10){
   const first=english&&!grade;
@@ -11087,16 +11976,19 @@ function wordCard([word,ru,hint]){
 }
 function wordBook(v,n){
  const [title,words]=englishPacks[n];
- townPage('Словарик',title+' · '+words.length+' слов');
+ schoolPage('Словарик',title+' · '+words.length+' слов');
  wordCard(words[0]);for(const row of words.slice(1))wordCard(row);
  townBack(()=>subjectMenu(v));
 }
 function boardLesson(v,text,step='',done=false){
- lessonSeat={v,text,step,done,started:performance.now(),frame:-Infinity};
+ const now=performance.now();
+ if(done){
+  classBells.set(v,{player:s,day:Math.floor(forestTime()/180),at:now,start:dismissalTime(v)});
+ }else classBells.delete(v);
+ lessonSeat={v,text,step,done,started:now,frame:-Infinity};
  townHall.classList.add('lesson');
  el('leaveTown').textContent='Встать';
- const answers=[...townOptions.querySelectorAll('[data-answer]')];
- townOptions.classList.toggle('long',answers.some(b=>b.textContent.length>10));
+
  el('lessonScene').setAttribute('aria-label',done?'Звонок. Урок окончен':text);
 }
 function standUp(){
@@ -11106,6 +11998,8 @@ function standUp(){
  if(p===player&&dist(p,personalDesk(v))<1)Object.assign(p,{x,y});
 }
 function leaveBoard(){
+ if(el('notebook').open)el('notebook').close();
+ el('notebookForm').onsubmit=null;el('notebookAnswer').value='';
  lessonSeat=null;
  el('leaveTown').textContent='Закрыть';
  townHall.classList.remove('lesson');townOptions.classList.remove('long');
@@ -11113,10 +12007,52 @@ function leaveBoard(){
 function renderLesson(now){
  if(document.hidden||now-lessonSeat.frame<80)return;
  lessonSeat.frame=now;
+ updateClassDoors();
  window.renderForest();
  el('lessonScene').getContext('2d').drawImage(c,0,0);
 }
+// The draft belongs to this question only. No typed text goes into world saves.
+function schoolAnswer(value){
+ return value.normalize('NFKC').trim().toLowerCase().replace(/ё/g,'е').replace(/−/g,'-')
+  .replace(/(\d)\.(?=\d)/g,'$1,').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+}
+function lessonNotebook(v,q,right,choices,check){
+ const book=el('notebook'),input=el('notebookAnswer'),hints=el('notebookHints'),toggle=el('showHints');
+ const opener=townButton('Открыть тетрадь',()=>{
+  if(!schoolOpen())return endSchoolDay();
+  book.showModal();input.focus();
+ });
+ opener.id='openNotebook';
+ opener.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 78 52"><path fill="#29675f" d="M2 7h66v43H2z"/><path fill="#fffdf5" stroke="#996d35" stroke-width="2" d="M5 4Q17 0 35 6Q49 0 65 4V43Q49 39 35 46Q19 39 5 43Z"/><path stroke="#74a0ba" stroke-width="2" d="M35 6v39M10 15h19m-19 7h19m-19 7h19m12-14h18m-18 7h18m-18 7h18"/><path fill="#ffb534" stroke="#98531c" stroke-width="2" d="M47 29 68 2l6 5-21 27-9 4z"/></svg>');
+ opener.insertAdjacentHTML('beforeend','<kbd>E</kbd>');
+ el('notebookTitle').textContent='Тетрадь · '+(v.short||v.name);
+ el('notebookProblem').textContent=q;
+ input.value='';input.inputMode=/^\d+$/.test(right)?'numeric':'text';
+ input.oninput=()=>input.setCustomValidity('');
+ input.setCustomValidity('');
+ el('closeNotebook').onclick=()=>book.close();
+ hints.replaceChildren();hints.hidden=true;toggle.setAttribute('aria-expanded','false');
+ toggle.onclick=()=>{hints.hidden=!hints.hidden;toggle.setAttribute('aria-expanded',String(!hints.hidden))};
+ for(const value of choices){
+  const button=townButton(value,()=>{
+   input.value=value;input.setCustomValidity('');input.focus();
+  },hints);
+  button.type='button';button.dataset.answer='yes';
+ }
+ el('notebookForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!book.open||!opener.isConnected)return;
+  if(!schoolOpen())return endSchoolDay();
+  const answer=schoolAnswer(input.value);
+  if(!answer){input.setCustomValidity('Напиши ответ.');input.reportValidity();return}
+  const expected=schoolAnswer(right);
+  const number=expected.match(/^(-?\d+(?:,\d+)?)\s*(?:м2?|%|°|км\/ч)$/);
+  book.close();
+  check(answer===expected||!!number&&answer===number[1]);
+ };
+}
 function studyLesson(v,n){
+ if(!schoolOpen())return endSchoolDay();
  const rec=studyState(v);
  if(n<0||n>rec.done||n>=10)return;
  const replay=n<rec.done,english=v.id==='english',starter=english&&n===0&&!replay;
@@ -11132,7 +12068,7 @@ function studyLesson(v,n){
  function next(){
   persist();
   if(run.card<end){
-   townPage(heading,'Посмотри, прочитай и повтори вслух · '+(run.card-begin+1)+' из '+(end-begin));
+   schoolPage(heading,'Посмотри, прочитай и повтори вслух · '+(run.card-begin+1)+' из '+(end-begin));
    wordCard(items[run.card]);
    townButton(run.card+1===end?'Играем!':'Следующее слово',()=>{run.card++;next()}).dataset.next='card';
    townBack(()=>subjectMenu(v));boardLesson(v,items[run.card][0],(run.card-begin+1)+' / '+(end-begin));return;
@@ -11150,7 +12086,7 @@ function studyLesson(v,n){
     persist();
    }
    if(s.enrolled===v.id){delete s.enrolled;saveForestRun()}
-   townPage('Отлично!',result);townButton('К занятиям',()=>subjectMenu(v)).dataset.done='yes';boardLesson(v,'Урок окончен', '',true);return;
+   schoolPage('Отлично!',result);townButton('К занятиям',()=>subjectMenu(v)).dataset.done='yes';boardLesson(v,'Урок окончен', '',true);return;
   }
   const id=run.queue[0],index=id%items.length,reverse=id>=items.length;
   let q,right,wrong,hint;
@@ -11163,7 +12099,7 @@ function studyLesson(v,n){
   }else{
    const row=items[index];q=row[0];right=row[1];wrong=row.slice(2,4);hint=row[4];
   }
-  townPage(heading,q);
+  schoolPage(heading,q);
   const bar=document.createElement('progress');bar.max=run.total;bar.value=run.total-run.queue.length;
   bar.setAttribute('aria-label','Правильные ответы');townOptions.append(bar);
   const shuffle=list=>{
@@ -11171,26 +12107,21 @@ function studyLesson(v,n){
    return list;
   };
   if(english&&!reverse)wordAudio(items[index][0],townOptions);
-  for(const answer of shuffle([right,...shuffle(wrong).slice(0,2)])){
-   const btn=townButton(answer,()=>{
-    const ok=answer===right;
+  lessonNotebook(v,q,right,shuffle([right,...shuffle(wrong).slice(0,2)]),ok=>{
     if(!ok){
      run.queue.push(run.queue.shift());persist();
-     townPage('Запомним вместе',q+'\n'+(english?hint:hint+' Ответ — '+right+'.'));
+     schoolPage('Запомним вместе',q+'\n'+(english?hint:hint+' Ответ — '+right+'.'));
      if(english)wordAudio(items[index][0],townOptions);
      townButton('Попробую ещё',next).dataset.next='retry';
     }else{
      run.queue.shift();
      if(!run.queue.length){next();return}
-     persist();townPage('Верно!',english?hint:hint+' Ответ — '+right+'.');
+     persist();schoolPage('Верно!',english?hint:hint+' Ответ — '+right+'.');
      townButton('Дальше · осталось '+run.queue.length,next).dataset.next='correct';
     }
     townBack(()=>subjectMenu(v));
     boardLesson(v,ok?'Верно!':right);
-   });
-   btn.dataset.answer='yes';
-   if(english&&reverse)btn.lang='en';
-  }
+  });
   townBack(()=>subjectMenu(v));
   boardLesson(v,q,(run.total-run.queue.length+1)+' / '+run.total);
  }
@@ -11199,9 +12130,10 @@ function studyLesson(v,n){
 
 function gradeTitle(v){const n=s.studies?.[v.id]?.done||0;return n>=10?'Выпускник':(n+1)+' класс'}
 function campusMenu(){
+ if(!schoolOpen())return endSchoolDay();
  const passed=s.exams??0;
- townPage('Школа · Главный кампус','Выбери предмет, чтобы записаться. Войди в домик и нажми прыжок у парты со своим именем.\nШкола · '+(s.lessons?.length||0)+' из 20 уроков. Экзамены · '+passed+' из 3. За три верных ответа подряд — диплом и 3 монеты один раз.');
- townButton('Школа · Уроки и дневник',()=>{townHall.close();lessonMenu();el('classroom').showModal()});
+ schoolPage('Школа · Главный кампус','Днём выбери предмет и прыгни у своей парты. Нажми E или «Открыть тетрадь» и напиши ответ.\nШкола · '+(s.lessons?.length||0)+' из 20 уроков. Экзамены · '+passed+' из 3. За три верных ответа подряд — диплом и 3 монеты один раз.');
+ townButton('Школа · Уроки и дневник',()=>{townHall.close();el('classroom').showModal();lessonMenu()});
  const trips=document.createElement('div');trips.className='schoolTrips';townOptions.before(trips);
  for(const v of studyHouses){
   const btn=townButton((s.enrolled===v.id?'✓ ':'')+v.sign+'   ·   '+(v.short||v.name)+' · '+gradeTitle(v),()=>rideTo(v),trips);
@@ -11213,20 +12145,21 @@ function campusMenu(){
  schoolPracticeButton();
 }
 function exam(i,n=0){
+ if(!schoolOpen())return endSchoolDay();
  const [name,questions]=courses[i];
  const [q,...answers]=questions[n];
- townPage(name+' · '+(n+1)+'/3',q);
+ schoolPage(name+' · '+(n+1)+'/3',q);
  const order=[0,1,2];
  for(let k=2;k>0;k--){const j=Math.floor(Math.random()*(k+1));[order[j],order[k]]=[order[k],order[j]]}
  for(const idx of order)townButton(answers[idx],()=>{
   if(idx!==0){
-   townPage('Разбор ошибки',q+' Правильный ответ — '+answers[0]+'.');
+   schoolPage('Разбор ошибки',q+' Правильный ответ — '+answers[0]+'.');
    townButton('Начать заново',()=>exam(i));
   }else if(n<2)return exam(i,n+1);
   else{
    const first=(s.exams??0)===i;
    if(first){s.exams=i+1;s.coins+=3;saveForestRun()}
-   townPage('Сдано · 3 из 3',name+(first?' · Диплом и 3 монеты!':' · Диплом уже получен.'));
+   schoolPage('Сдано · 3 из 3',name+(first?' · Диплом и 3 монеты!':' · Диплом уже получен.'));
   }
   townBack(campusMenu);
  });
@@ -11240,6 +12173,7 @@ function marketMenu(){
  townPage('Деревня торговли','У тебя '+s.coins+' мон. Выбери прилавок или садись за праздничный стол.');
  stalls.forEach(([name],i)=>townButton(name,()=>marketStall(i)));
  townButton('Пир · Праздничный стол',()=>feast());
+ townButton('К шахматистам · Деревня боёв',chessVisit).className='muted';
  if(petStage()!=='done')townButton('Мила · Пропавший щенок',petDialogue).id='petMarketTask';
 }
 function marketStall(i,note=''){
@@ -11301,7 +12235,7 @@ act=function(){
   if(panel)return openLodgePanel(panel);
  }
  if(s.hp>0&&playerVillageHouse()===school&&p.y<villageFront(school)-55){
-  keys={};lessonMenu();el('classroom').showModal();return;
+  keys={};el('classroom').showModal();lessonMenu();return;
  }
  const building=playerVillageHouse();
  if(visitTarget()){
@@ -11648,7 +12582,7 @@ button.guideAsk,#worksite button.guideAsk,#trades button.guideAsk,#easel .studio
    'Открой «Карта» (M) → «Школа» → «Доехать». На площади нажми E. В кампусе выбери урок, экзамен или один из трёх учебных домиков.',
    'Войди вслед за учениками в LETOVO JUNIOR. Слева математика (1+2), прямо английский (ABC), справа естествознание (H2O). В кабинете нажми E или «Начать урок».',
    'В домиках 1+2, ABC и H2O по 10 классов. Получай по 3 монеты за каждый новый класс. Прогресс по предметам отдельный. Кнопка «ABC · Английский» на карте ведёт сразу к словам.',
-   'Войди, пройди к середине класса и нажми «Действие» (E). Выбери предмет и ответ. Если ошибёшься, прочитай подсказку и попробуй снова.',
+   'Днём прыгни у парты со своим именем. Когда увидишь задачу, нажми E или «Открыть тетрадь». Введи ответ и нажми «Проверить». После звонка класс идёт на перемену.',
    'За каждый новый урок получишь монету. Пройди четыре предмета, чтобы закончить класс и получить аптечку. Всего пять классов.'],
   trail:['school','Как тренировать слова и счёт в школе','английские слова три математика примеры тренировка успехи родители школа','mapBtn',
    'Открой карту, выбери «Школа» и нажми «Доехать». На площади открой главный кампус и выбери «Тренировка · слова и счёт».',
